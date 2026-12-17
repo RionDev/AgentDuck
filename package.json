@@ -1,7 +1,7 @@
 {
   "name": "agentduck",
   "version": "0.0.1",
-  "description": "Agent.D (Agent Duck): 장비 없이 쓰는 Orca 용 스트림덱. iPad·PC 창에 모든 에이전트 세션을 타일로 띄우고 누르면 그 세션으로 전환",
+  "description": "Agent.D (Agent Duck): 장비 없이 쓰는 Orca 용 스트림덱. 모바일·PC 창에 모든 에이전트 세션을 타일로 띄우고 누르면 그 세션으로 전환",
   "type": "module",
   "bin": { "agentduck": "bin/agentduck.mjs", "agentd": "bin/agentduck.mjs" },
   "files": ["bin", "lib", "public", "orca-plugin", "README.md"],

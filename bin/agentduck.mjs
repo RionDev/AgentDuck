@@ -19,7 +19,7 @@ const HELP = `Agent.D — 장비 없이 쓰는 Orca 용 스트림덱
   agentduck              보드 서버 실행 + 이 PC 에 앱 창 열기
   agentduck serve        보드 서버만 실행 (창 없음)
   agentduck open         앱 창 열기 (서버가 꺼져 있으면 백그라운드로 켬)
-  agentduck url          iPad 접속 주소 출력
+  agentduck url          모바일·다른 기기 접속 주소 출력
   agentduck autostart    로그인 시 서버 자동 실행 등록
   agentduck doctor       orca CLI, Orca 연결, 원격 Orca, 포트 점검
 
