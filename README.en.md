@@ -73,8 +73,8 @@ agentduck autostart      # start automatically when you log in
 | Gray | Idle (can be hidden in settings) |
 | Thick white border + "보는 중" | The session currently shown in Orca on your PC |
 
-One tile per agent. The title is the agent name shown on the Orca tab, with the folder name · branch below it (settings can switch the title to the folder name).
-If a session runs two agents you get two tiles, marked `claude 1/2` and `claude 2/2`.
+One tile per agent. The title is `session name · branch`; the line below is the agent name shown on the Orca tab (and the note).
+If a session runs two agents you get two tiles, told apart by tab name. When tab names are missing or the same, they are marked `claude 1/2` and `claude 2/2`.
 
 ## Getting the hang of it
 
@@ -96,7 +96,7 @@ Positions and folders are saved on the PC and shared by every device.
 
 - The **pencil button** edits the Orca note and task status (todo, in progress, in review, done). The note shows on the tile as one line, handy for tracking progress.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
-- **Settings** set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen), tile title (tab name or folder name), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
+- **Settings** set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
 - Flip pages by swiping, the dots at the bottom, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
 - The host buttons in the bottom bar (`이 PC` = this PC, `Mac mini` …) hide or show that machine's sessions.
 
@@ -129,7 +129,7 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 
 ## Data and security
 
-- Agent conversation content (messages, prompts, tool input, terminal previews) is **read and dropped, never sent to the board.** A board can be seen by people around you. Only the tab name (the agent name shown on the Orca tab) is sent, for the tile title.
+- Agent conversation content (messages, prompts, tool input, terminal previews) is **read and dropped, never sent to the board.** A board can be seen by people around you. Only the tab name (the agent name shown on the Orca tab) is sent, for the tile.
 - The same PC needs no token; other devices need the token. Requests from other web pages are rejected. Don't use it on public Wi-Fi.
 - Settings live in `~/.agentduck/config.json` (Windows: `%APPDATA%\agentduck\`). To rotate the token, delete `token` and restart.
 
