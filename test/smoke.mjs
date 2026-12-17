@@ -159,6 +159,12 @@ try {
     folders: { fwork: { name: '회사\n일', keys: [k1, k4, k1] }, 'bad id!': { name: 'x', keys: [] } },
     grids: { '4x2': { top: { 'f:fwork': 0, [by['m1::/Users/me/git/app'].key]: 9, bad: -1 }, inner: { fwork: { [k1]: 0, [k4]: 3 }, nope: { [k1]: 0 } } }, '../x': { top: {} } },
   };
+  check('원격 갱신 간격 설정');
+  assert.equal((await get('/api/state')).remoteSec, 3, '기본 3초');
+  assert.equal((await post('/api/settings', { remoteSec: 5 })).status, 200);
+  assert.equal((await get('/api/state')).remoteSec, 5);
+  assert.equal((await post('/api/settings', { remoteSec: 1 })).status, 400, '2초보다 짧게는 안 됨');
+  assert.equal((await post('/api/settings', { remoteSec: '3' })).status, 400);
   assert.equal((await post('/api/board', { board: boardIn })).status, 200);
   const bd = (await get('/api/state')).board;
   assert.deepEqual(bd.folders, { fwork: { name: '회사 일', keys: [k1, k4] } }, '잘못된 폴더 id 는 버리고 중복 키 제거');

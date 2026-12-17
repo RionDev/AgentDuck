@@ -98,6 +98,7 @@ Positions and folders are saved on the PC and shared by every device.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
 - **Settings** set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen), tile content (pick session name, branch, tab name, note and more for each line), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
 - Flip pages by swiping, the dots at the bottom, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
+- Remote PC sessions refresh every 3 seconds by default; settings offer 2, 3, 5 or 10 seconds (shorter means more load on this PC).
 - The host buttons in the bottom bar (`이 PC` = this PC, `Mac mini` …) hide or show that machine's sessions.
 
 ## Turn a tablet into a board
