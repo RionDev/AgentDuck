@@ -216,14 +216,18 @@
   .btn.primary:hover { background: #fff; }
   .hint { font-size: 13px; color: var(--mute); margin-top: 8px; line-height: 1.6; }
   .tpl-prev { display: grid; grid-template-columns: 240px; grid-auto-rows: 178px; justify-content: center; --fs: 22px; margin-bottom: 12px; pointer-events: none; }
-  .tpl-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: start; padding: 6px 0; }
-  .tpl-row > span { font-size: 13px; color: var(--dim); padding-top: 6px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bucket { margin-top: 8px; }
+  .bucket > span { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 6px; border-radius: 10px; border: 1px dashed var(--line2); background: var(--bg);
+    transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+  .chips.over { border-color: var(--work); background: color-mix(in srgb, var(--work) 8%, var(--bg)); }
+  .bucket.pool .chips { border-style: solid; border-color: var(--line); }
+  .chip { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .chip.dragging { opacity: .55; outline: 2px solid var(--work); outline-offset: 1px; }
   .chip { height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid var(--line2); background: transparent; color: var(--mute);
     font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .chip:hover { color: var(--text); }
   .chip.on { background: var(--raised2); color: var(--text); border-color: transparent; }
-  .chip b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 11px; }
   .linkbtn { border: 0; background: none; color: var(--dim); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
   /* 설정 */
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
@@ -327,7 +331,7 @@
     <label>타일 내용</label>
     <div class="tpl-prev" id="sPrev"></div>
     <div id="sLines"></div>
-    <div class="hint">줄마다 보여 줄 항목을 누른 순서대로 이어 붙입니다. 빈 값과 앞에서 이미 나온 값은 건너뜁니다.
+    <div class="hint">칩을 끌어 줄에 넣고, 끌어서 순서를 바꿉니다. 줄 안의 칩을 누르면 빠집니다. 빈 값과 앞에서 이미 나온 값은 건너뜁니다.
       호스트는 PC 가 둘 이상일 때, 에이전트 번호는 탭 이름이 없거나 같은 세션에서 겹칠 때만 나옵니다.
       <button type="button" class="linkbtn" id="sLinesReset">기본값으로</button></div>
 
@@ -995,18 +999,45 @@
   function paintLines() {
     $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
     const used = new Set(Object.values(S.lines).flat());
-    $('sLines').innerHTML = LINES.map(([ln, label]) => `<div class="tpl-row"><span>${label}</span><div class="chips">${
-      [...S.lines[ln], ...Object.keys(FIELDS).filter((k) => !used.has(k))].map((k) => {
-        const i = S.lines[ln].indexOf(k);
-        return `<button type="button" class="chip${i >= 0 ? ' on' : ''}" data-line="${ln}" data-k="${k}">${i >= 0 ? `<b>${i + 1}</b>` : ''}${FIELDS[k]}</button>`;
-      }).join('')}</div></div>`).join('');
+    const chip = (k, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-k="${k}">${FIELDS[k]}</button>`;
+    $('sLines').innerHTML = LINES.map(([ln, label]) => `<div class="bucket"><span>${label}</span><div class="chips" data-line="${ln}">${
+      S.lines[ln].map((k) => chip(k, true)).join('')}</div></div>`).join('')
+      + `<div class="bucket pool"><span>안 씀 (여기서 끌어 위 줄에 넣기)</span><div class="chips" data-line="">${
+        Object.keys(FIELDS).filter((k) => !used.has(k)).map((k) => chip(k, false)).join('')}</div></div>`;
   }
-  $('sLines').onclick = (e) => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    const arr = S.lines[b.dataset.line], i = arr.indexOf(b.dataset.k);
-    if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.k);
-    apply();
-  };
+  // 칩 끌기: 칩을 직접 옮기며 놓을 자리를 보여 주고, 놓으면 버킷 순서대로 저장
+  let chipDrag = null;
+  const readBuckets = () => { for (const [ln] of LINES) S.lines[ln] = [...$('sLines').querySelectorAll(`.chips[data-line="${ln}"] .chip`)].map((c) => c.dataset.k); };
+  $('sLines').addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('.chip'); if (!c || e.button) return;
+    chipDrag = { c, x: e.clientX, y: e.clientY, moved: false };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!chipDrag) return;
+    const { c } = chipDrag;
+    if (!chipDrag.moved) { if (Math.hypot(e.clientX - chipDrag.x, e.clientY - chipDrag.y) < 6) return; chipDrag.moved = true; c.classList.add('dragging'); }
+    e.preventDefault();
+    const box = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sLines .chips');
+    $('sLines').querySelectorAll('.chips.over').forEach((b) => b !== box && b.classList.remove('over'));
+    if (!box) return;
+    box.classList.add('over');
+    // 포인터보다 뒤(읽는 순서)에 있는 첫 칩 앞에 넣는다
+    const after = [...box.querySelectorAll('.chip')].find((o) => {
+      if (o === c) return false;
+      const r = o.getBoundingClientRect();
+      return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2);
+    });
+    if (after) { if (after.previousElementSibling !== c) box.insertBefore(c, after); } else if (box.lastElementChild !== c) box.appendChild(c);
+  }, { passive: false });
+  window.addEventListener('pointerup', () => {
+    if (!chipDrag) return;
+    const { c, moved } = chipDrag; chipDrag = null;
+    $('sLines').querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over'));
+    c.classList.remove('dragging');
+    if (!moved) { if (c.closest('.chips').dataset.line) $('sLines').querySelector('.chips[data-line=""]').appendChild(c); else return; } // 줄 안의 칩을 누르면 빼기
+    readBuckets(); apply();
+  });
+  window.addEventListener('pointercancel', () => { if (chipDrag) { chipDrag.c.classList.remove('dragging'); chipDrag = null; paintLines(); } });
   $('sLinesReset').onclick = () => { S.lines = structuredClone(DEF_LINES); apply(); };
   $('setBtn').onclick = () => { if (jiggle) setJiggle(false); paintSettings(); $('settings').showModal(); };
   $('sGridMode').onclick = (e) => {
