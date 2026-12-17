@@ -29,32 +29,58 @@ iPad / PC 앱 창 ──> agentduck (Orca 가 도는 PC 한 대)
 
 ## 시작
 
+### 1. 터미널에서 실행 (Orca 가 도는 PC)
+
+한 번 써 보기 (설치 없이):
+
 ```
 npx github:RionDev/AgentDuck
 ```
 
-(npm 배포 후에는 `npx agentduck`)
-
-보드 서버가 켜지고, 이 PC 에 주소창 없는 작은 창(Edge·Chrome 앱 모드)이 열립니다.
-iPad 로 보려면 터미널에 나온 `iPad:` 주소(`http://<PC 주소>:7878/?k=<토큰>`)를 Safari 로 엽니다.
-
-- 처음 한 번은 토큰이 붙은 주소로 열어야 합니다 (이후 기억됨).
-- 공유 → **홈 화면에 추가** 하면 전체 화면 앱처럼 쓸 수 있습니다.
-- Windows 에서 방화벽 창이 뜨면 **개인 네트워크** 를 허용하세요.
-
-계속 쓸 때:
+계속 쓸 때는 설치하면 `agentduck` 명령이 생깁니다:
 
 ```
 npm i -g github:RionDev/AgentDuck     # npm 배포 후에는 npm i -g agentduck
-agentduck autostart      # 로그인 시 자동 실행 (macOS LaunchAgent / Windows 시작프로그램 / systemd --user)
-agentduck open           # 앱 창 열기 (서버가 꺼져 있으면 켬)
-agentduck url            # iPad 접속 주소
-agentduck doctor         # orca CLI · Orca 연결 · 원격 Orca · 포트 점검
+agentduck
 ```
 
-`agentd` 로 짧게 쳐도 됩니다.
+실행하면 보드 서버가 켜지고 터미널에 접속 주소가 나옵니다. 이 PC 에는 주소창 없는 작은 창(Edge·Chrome 앱 모드)이 자동으로 열립니다.
 
-## 사용
+```
+Agent.D 실행 중 (포트 7878)
+이 PC:   http://127.0.0.1:7878/
+iPad:    http://192.168.0.10:7878/?k=<토큰>
+```
+
+서버는 터미널을 닫으면 꺼집니다. 로그인할 때 자동으로 켜지게 하려면 `agentduck autostart`.
+
+### 2. 브라우저로 열기
+
+| 어디서 | 주소 | 토큰 |
+|---|---|---|
+| 이 PC 의 브라우저 | `http://127.0.0.1:7878/` | 필요 없음 |
+| iPad·다른 PC·휴대폰 | 터미널의 `iPad:` 주소 (`http://<PC 주소>:7878/?k=<토큰>`) | 처음 한 번 주소에 붙여서 (이후 기억됨) |
+
+- iPad 와 PC 가 같은 네트워크(같은 Wi-Fi 또는 Tailscale)에 있어야 합니다.
+- iPad Safari 에서 공유 → **홈 화면에 추가** 하면 전체 화면 앱처럼 쓸 수 있습니다.
+- Windows 에서 방화벽 창이 뜨면 **개인 네트워크** 를 허용하세요.
+- iPad 주소를 다시 보려면 `agentduck url`.
+- 포트를 바꾸려면 환경변수 `AGENTDUCK_PORT` (기본 7878).
+
+### 3. 명령 모음
+
+설치(`npm i -g`)한 뒤 쓸 수 있습니다. `agentd` 로 짧게 쳐도 됩니다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `agentduck` | 보드 서버 실행 + 이 PC 에 앱 창 열기 |
+| `agentduck serve` | 보드 서버만 실행 (창 없음) |
+| `agentduck open` | 앱 창만 열기 (서버가 꺼져 있으면 백그라운드로 켬) |
+| `agentduck url` | iPad·다른 기기 접속 주소 출력 |
+| `agentduck autostart` | 로그인 시 서버 자동 실행 등록 (macOS LaunchAgent / Windows 시작프로그램 / systemd --user) |
+| `agentduck doctor` | orca CLI, Orca 연결, 원격 Orca, 포트 점검 |
+
+## 보드 사용법
 
 - **누르기**: PC 의 Orca 가 그 세션(에이전트 터미널)으로 전환. 성공하면 테두리가 초록, 실패하면 빨강.
   에이전트 하나당 타일 하나. 지금 Orca 창에 떠 있는 세션은 굵은 흰 테두리와 "보는 중"(눈 아이콘).
