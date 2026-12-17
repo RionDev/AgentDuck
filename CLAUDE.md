@@ -1,0 +1,109 @@
+# Agent.D — Claude Code 작업 안내
+
+Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. Orca(stablyai/orca)의 모든 에이전트 세션
+(이 PC + SSH 원격 + 짝 맺은 다른 Orca)을 iPad·PC 앱 모드 창에 타일로 띄우고, 누르면 PC 의 Orca 를 그 세션으로 전환한다.
+사용자: 한국어로 소통. 화면 문구·문서는 한국어. 공개 배포 예정 (star 목표).
+
+## 이름 규칙
+- 화면/문서 표시 이름: `Agent.D` (부제 Agent Duck). 아이콘: 선글라스·턱시도 비밀요원 오리 (`public/icon.svg`). "007"·총구 무늬는 상표라 쓰지 않음
+- npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
+- Orca 플러그인 id: `agentduck`
+- 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
+- 버전: 0.0.1 (미배포)
+
+## 범위 (결정된 것)
+- 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
+- 진행도는 Orca worktree 메모(`comment`)를 타일에 보여주는 것으로 대신. 보드에서 메모·작업 상태(`workspaceStatus`)를 고칠 수 있음
+- 구조: Orca 가 도는 PC 한 대에서만 실행 (방법 1). 다른 PC 에는 설치하지 않는다. PC 사이는 Orca 짝 맺기가 맡음
+- 로컬 화면은 네이티브 앱 대신 Edge/Chrome `--app` 창. 필요해지면 나중에 Tauri 래퍼를 별도 선택 사항으로
+- 사용자의 비공개 도구 이름·경로를 코드나 문서에 넣지 않는다
+
+## 구조
+```
+bin/agentduck.mjs   CLI: (인자 없음)=serve+앱 창 / serve / open / url / autostart / doctor
+lib/config.mjs      config.json (port, token, order=타일 자리)
+lib/orca.mjs        orca CLI 실행 (OS별 경로, Windows .cmd 처리, ORCA_BIN, env → --environment)
+lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 2초, 원격 5초, 진행 중이면 합침) + 타일 변환
+lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
+lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
+lib/server.mjs      HTTP·SSE·인증·보안
+public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage), 상태·페이지·호스트·설정은 아래 한 줄, 알림음, wake lock
+public/icon.svg     아이콘
+                    디자인: 흑연 무채색 바탕 + 상태 색 테두리·배경(사용자 요구, 스트림덱 느낌). 입력 대기=배경 깜빡, 작업 중=오로라 테두리(@property --a), 완료+안 읽음=테두리 깜빡. 아이콘은 lucide 선 아이콘(인라인 SVG, `ICON`/`ic()`), 이모지·글리프 금지. 간격 4px 격자, 곡선 하나(--ease)
+orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N 대기"
+test/fake-orca.cjs  가짜 orca CLI (1.4.310 형식, 원격 env-mac 정상 / env-dead 실패, 내용 필드에 SECRET)
+test/smoke.mjs      전체 흐름 테스트 (`npm test`)
+docs/design-v2.md   설계 문서 (3판)
+```
+의존성 없음(Node 20+ 내장 모듈만). 이 원칙 유지.
+
+## 데이터 흐름
+- 속도: `orca` CLI 실행은 한 번에 0.5~0.7초. 그래서 이 PC 쪽(worktree.ps 1초 폴링, terminal.list/focus, 원격 reveal)은 상시 작업자(`desktopCall`)로 보내고,
+  실패하면 CLI 로 돌아간다(30초 동안 CLI). 원격 폴링·메모 변경·activate 는 CLI. `AGENTDUCK_NO_DESKTOP=1` 이면 CLI 만
+- 이 PC: `orca worktree ps --json` (SSH 대상 포함). 원격: `orca environment list --json` → 각 id 로 `worktree ps --environment <id> --json`
+- 상태 매핑(`agentState`): `mainAgent.state ?? state`. `waiting`/`blocked` → needs_input, `working`(+interactivePrompt 에 questions/approval) → needs_input,
+  `done`+`outcome: failure` → error, `done` → done, 그 외 idle. 타일 상태는 worktree 안 에이전트 중 가장 급한 것
+- 타일은 **에이전트 하나당 하나** (사용자 요구). 키 `<hostId>|<worktreeId>|<paneKey>`, 에이전트 없는 worktree 는 `<hostId>|<worktreeId>` 하나.
+  `nth/siblings` 로 같은 세션의 몇 번째인지 표시. 메모·작업 상태는 worktree 단위라 형제 타일이 함께 바뀜.
+  안 읽음(`unread`)은 에이전트마다 `agents[].activity.unread` (없으면 worktree `unread`). worktree 값을 쓰면 한쪽만 새 결과여도 형제 모두 표시됨
+- "보는 중"(tile.active, 굵은 흰 테두리): 작업자로 `window.list` → main 창 `view.activeWorkspace {hostId: local|runtime:<envId>, workspaceKey}`.
+  이 PC 세션은 `terminal.list {includeVisualLayouts}` 의 activeTabId/activeLeafId 로 칸까지. 원격은 Orca 가 이 PC 창의 칸을 안 알려줘서
+  보드에서 마지막으로 누른 타일로, 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)
+- 타일 이름: displayName → 브랜치 → 폴더 중 main/master/develop 같은 기본 이름이 아닌 첫 값
+- 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
+- 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
+  보드 화면이 계산해 `POST /api/board` 로 통째로 보내고 서버는 `sanitizeBoard` 로 검사만. 폴더 소속은 하나, 칸은 배열 크기마다.
+  숨겨진(유휴·호스트 숨김) 세션의 칸은 비워 둠(사용자 결정). 자리 없는 항목은 앞쪽 빈칸부터. 사라진 세션 칸은 다음 저장 때 정리
+- 포커스: `terminal list --worktree id:<worktreeId>` 에서 paneKey(`tabId:leafId`) 맞는 터미널
+  - 이 PC: 작업자로 `terminal.list {worktree}` → `terminal.focus {terminal, navigation:'host'}` (안 되면 CLI `terminal switch`)
+  - 원격: `lib/orca-desktop.cjs` 가 Orca 번들의 CLI 모듈(`app.asar.unpacked/out/cli/runtime/client.js`, `ORCA_CLIENT_JS` 로 지정 가능)로
+    paneKey 로 바로(터미널 목록 조회 없이) 이 PC 앱에 내부 RPC `terminal.reveal {worktreeId, tabId, leafId, executionHostId: "runtime:<envId>"}` 를 보낸다 (Orca CLI 의
+    paired-terminal-desktop-reveal 과 같은 방식). 실패하면 `terminal switch --environment` (원격 서버 창이 바뀜)
+  - 터미널 없으면 `worktree activate --worktree id:<worktreeId>`. macOS `open -b com.stablyai.orca`, Linux `wmctrl -a Orca`
+- 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
+- **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview 등)는 타일로 복사하지 않는다** (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
+
+## 보안
+- 루프백은 토큰 없이. 단 프록시 헤더(x-forwarded-for, forwarded, x-real-ip, tailscale-user-login)가 있으면 원격 취급 (tailscale serve 대비)
+- 그 외 `?k=<token>` 또는 `x-agentd-key`, `timingSafeEqual`
+- POST: content-type JSON 만(415), Origin 이 있으면 같은 호스트만(403), 본문 1 MB 초과 413
+
+## Orca 실측 결과 (1.4.310, 2026-12-16, Windows)
+- `worktree ps`: `worktreeId`(`<repoId>::<path>`), `path`, `displayName`, `branch`(`refs/heads/` 붙어 올 수 있음), `comment`, `workspaceStatus`, `unread`,
+  `environment{id,name}`, `agents[]{paneKey(uuid:uuid), state, agentType, stateStartedAt, mainAgent{state,stateStartedAt}, taskTitle, ...}`. 잘림 없음(`truncated`)
+- `interactivePrompt` 는 관측 못 함 (질문·승인 대기 때만 나오는지 미확인)
+- `terminal list`: `handle, worktreeId, worktreePath, tabId, leafId, connected` 등. 터미널 있는 worktree 는 일부뿐
+- `worktree current`: `result.worktree.id`. worktree 밖이면 `selector_not_found`
+- **`terminal reveal` 은 없음** (Unknown command). `terminal switch --terminal <handle>` 사용
+- `worktree set --comment` 쓰기/읽기 동작 확인. `--environment "Mac mini"` 로 원격 조회 동작 확인
+- 플러그인 타입(`orca plugin types`): 상태 `working|blocked|waiting|done`, outcome `success|failure|cancellation|superseded|interruption|unconfirmed`,
+  statusBar 아이콘에 `bell`, `link` 있음. 매니페스트 `orca plugin validate` 통과. 설치는 `--approve <지문>` 필요
+- host API 에 `terminal.focus`, `workspace.open`, `notifications.show`, `agent.tool.before/after` 이벤트도 있음 (나중 검토)
+
+## 아직 확인 안 된 것
+1. (확인됨 2026-12-17) `terminal switch --environment` 는 원격 서버 창(Mac mini)을 바꾸고 `navigated:true` 면 이 PC 앱은 안 바꾼다.
+   그래서 원격은 `terminal.reveal` 을 직접 쓴다. 이 PC 앱 전환은 실측 성공(Windows). Orca 내부 모듈이라 Orca 업데이트 때 다시 확인
+2. Chat 세션에서 `worktree activate` 가 그 세션까지 여는지
+3. Windows 에서 전환 시 Orca 창이 앞으로 오는지
+4. iPad Safari 홈 화면 앱: 소리, wake lock(HTTPS 필요), SVG apple-touch-icon (iOS 는 PNG 만 받을 수 있음)
+5. 플러그인 실제 설치 후 상태 표시줄
+6. `tailscale serve` 명령 형식
+
+## 저장소·브랜치
+- GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
+- Actions: `ci.yml` (main·develop push/PR, 3 OS × Node 20·22, npm test), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
+- 커밋 작성자는 이 저장소 로컬 설정(GitHub noreply 주소). 전역 git 이메일을 쓰지 않는다
+
+## 개발/테스트
+- `npm test` — 가짜 orca 로 서버 띄우고 상태·원격·비노출·포커스·메모·자리·보안 검사. 변경 후 항상 실행.
+- 수동: `ORCA_BIN=test/fake-orca.cjs AGENTDUCK_HOME=/tmp/agentduck node bin/agentduck.mjs serve` 후 http://127.0.0.1:7878
+- 실제 Orca 확인: `node bin/agentduck.mjs doctor`
+- 헤드리스 Edge 캡처는 SSE 때문에 로딩이 안 끝난다. 데이터를 넣은 정적 복사본으로 캡처할 것
+- UI 변경은 iPad 가로(1194x834)·세로, 앱 창(560x820)에서 확인
+
+## 다음 아이디어 (사용자와 상의 후)
+- 터미널 QR 코드 (iPad 연결)
+- iOS 용 PNG 아이콘
+- Claude Code 단독(hook)·tmux 세션도 타일로 (Orca 밖 사용자까지)
+- 웹 푸시, Tauri 데스크톱 래퍼 (항상 위·트레이·단축키)

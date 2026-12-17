@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+// Agent.D (agentduck): 장비 없이 쓰는 Orca 용 스트림덱
+import { loadConfig, DATA_DIR, LOG_PATH } from '../lib/config.mjs';
+import { orca, orcaBin } from '../lib/orca.mjs';
+import { writeFileSync, mkdirSync, openSync, accessSync, constants } from 'node:fs';
+import { join, dirname, resolve, delimiter } from 'node:path';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { execFileSync, spawn } from 'node:child_process';
+
+const SCRIPT = resolve(fileURLToPath(import.meta.url));
+const [cmd, ...args] = process.argv.slice(2);
+const cfg = loadConfig();
+const BASE = `http://127.0.0.1:${cfg.port}`;
+
+const HELP = `Agent.D — 장비 없이 쓰는 Orca 용 스트림덱
+
+사용법:
+  agentduck              보드 서버 실행 + 이 PC 에 앱 창 열기
+  agentduck serve        보드 서버만 실행 (창 없음)
+  agentduck open         앱 창 열기 (서버가 꺼져 있으면 백그라운드로 켬)
+  agentduck url          iPad 접속 주소 출력
+  agentduck autostart    로그인 시 서버 자동 실행 등록
+  agentduck doctor       orca CLI, Orca 연결, 원격 Orca, 포트 점검
+
+짧게 agentd 로도 실행할 수 있습니다.`;
+
+const isUp = async () => {
+  try { return (await fetch(`${BASE}/api/state`, { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; }
+};
+
+switch (cmd) {
+  case undefined: {
+    const { serve } = await import('../lib/server.mjs');
+    await serve().catch(portBusy);
+    openWindow();
+    break;
+  }
+  case 'serve': {
+    const { serve } = await import('../lib/server.mjs');
+    await serve().catch(portBusy);
+    break;
+  }
+  case 'open': await open(); break;
+  case 'url': {
+    const { lanUrls } = await import('../lib/server.mjs');
+    const urls = lanUrls();
+    if (!urls.length) console.log('네트워크 주소를 찾지 못했습니다. Wi-Fi 또는 Tailscale 연결을 확인하세요.');
+    for (const u of urls) console.log(u);
+    process.exit(0);
+  }
+  case 'autostart': autostart(); break;
+  case 'doctor': await doctor(); process.exit(0);
+  case 'help': case '-h': case '--help': console.log(HELP); break;
+  default: console.log(HELP); process.exit(1);
+}
+
+function portBusy(e) {
+  if (e?.code === 'EADDRINUSE') {
+    console.error(`포트 ${cfg.port} 를 이미 쓰고 있습니다. Agent.D 가 이미 켜져 있으면 \`agentduck open\` 으로 창만 여세요.`);
+  } else console.error(e?.message || e);
+  process.exit(1);
+}
+
+// ---------- 앱 모드 창 ----------
+async function open() {
+  if (!(await isUp())) {
+    mkdirSync(DATA_DIR, { recursive: true });
+    const log = openSync(LOG_PATH, 'a');
+    spawn(process.execPath, [SCRIPT, 'serve'], { detached: true, stdio: ['ignore', log, log], windowsHide: true }).unref();
+    for (let i = 0; i < 40 && !(await isUp()); i++) await new Promise((r) => setTimeout(r, 250));
+    if (!(await isUp())) { console.error(`서버를 켜지 못했습니다. 로그: ${LOG_PATH}`); process.exit(1); }
+  }
+  openWindow();
+}
+
+function exists(p) { try { accessSync(p, constants.F_OK); return true; } catch { return false; } }
+function onPath(names) {
+  for (const dir of (process.env.PATH || '').split(delimiter))
+    for (const n of names) { const p = join(dir, n); if (exists(p)) return p; }
+  return null;
+}
+
+/** 주소창·탭 없는 단독 창 (Chromium 계열 --app). 없으면 기본 브라우저 */
+function openWindow() {
+  const url = `${BASE}/`;
+  const env = process.env;
+  let bin = null;
+  if (process.platform === 'win32') {
+    bin = [
+      `${env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'}\\Microsoft\\Edge\\Application\\msedge.exe`,
+      `${env.ProgramFiles || 'C:\\Program Files'}\\Microsoft\\Edge\\Application\\msedge.exe`,
+      `${env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`,
+      `${env.ProgramFiles || 'C:\\Program Files'}\\Google\\Chrome\\Application\\chrome.exe`,
+    ].find(exists);
+  } else if (process.platform === 'darwin') {
+    bin = ['Google Chrome', 'Microsoft Edge', 'Chromium', 'Brave Browser']
+      .map((a) => `/Applications/${a}.app/Contents/MacOS/${a}`).find(exists);
+  } else {
+    bin = onPath(['google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser']);
+  }
+  const detach = (file, argv) => spawn(file, argv, { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  if (bin) return detach(bin, [`--app=${url}`, '--window-size=560,820']);
+  if (process.platform === 'win32') return detach('explorer.exe', [url]);
+  if (process.platform === 'darwin') return detach('open', [url]);
+  return detach('xdg-open', [url]);
+}
+
+// ---------- 점검 ----------
+async function doctor() {
+  const ok = (m) => console.log(`  ✓ ${m}`), bad = (m) => console.log(`  ✗ ${m}`), info = (m) => console.log(`    ${m}`);
+  console.log('Agent.D 점검');
+  console.log(`데이터 폴더: ${DATA_DIR}`);
+  console.log(`orca CLI: ${orcaBin()}`);
+  try {
+    const s = await orca(['status']);
+    const rt = s?.runtime || {};
+    if (rt.reachable) ok(`Orca 연결됨 (버전 ${rt.appVersion || '?'})`);
+    else bad(`Orca 런타임에 연결 못 함 (${rt.state || '알 수 없음'}). Orca 를 켜 두세요.`);
+  } catch (e) {
+    bad(`orca CLI 실행 실패: ${e.message}`);
+    info('Orca → Settings → Experimental → CLI 에서 orca 명령을 등록하거나, ORCA_BIN 에 경로를 지정하세요.');
+    return;
+  }
+  try {
+    const ps = await orca(['worktree', 'ps']);
+    ok(`이 PC 세션 ${ps?.worktrees?.length ?? 0}개`);
+  } catch (e) { bad(`worktree ps 실패: ${e.message}`); }
+  try {
+    const r = await orca(['environment', 'list']);
+    const envs = r?.environments || [];
+    if (!envs.length) info('짝 맺은 원격 Orca 없음 (이 PC 만 표시)');
+    for (const e of envs) {
+      try {
+        const ps = await orca(['worktree', 'ps'], { env: e.id, timeout: 15000 });
+        ok(`원격 "${e.name}" 세션 ${ps?.worktrees?.length ?? 0}개`);
+      } catch (err) { bad(`원격 "${e.name}" 응답 없음: ${err.message}`); }
+    }
+  } catch { info('원격 Orca 목록을 읽지 못함 (이 Orca 버전이 지원하지 않을 수 있음)'); }
+  if (await isUp()) ok(`보드 서버 실행 중: ${BASE}/`);
+  else info(`보드 서버 꺼짐 (포트 ${cfg.port}). agentduck 또는 agentduck serve 로 실행`);
+}
+
+// ---------- 자동 실행 ----------
+function autostart() {
+  const node = process.execPath;
+  if (process.platform === 'darwin') {
+    const plist = join(homedir(), 'Library', 'LaunchAgents', 'dev.agentduck.plist');
+    mkdirSync(dirname(plist), { recursive: true });
+    writeFileSync(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>dev.agentduck</string>
+  <key>ProgramArguments</key><array><string>${node}</string><string>${SCRIPT}</string><string>serve</string></array>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>${LOG_PATH}</string><key>StandardErrorPath</key><string>${LOG_PATH}</string>
+</dict></plist>
+`);
+    try { execFileSync('launchctl', ['unload', plist], { stdio: 'ignore' }); } catch {}
+    execFileSync('launchctl', ['load', plist]);
+    console.log(`등록 완료: ${plist}\n해제: launchctl unload "${plist}" 후 파일 삭제`);
+  } else if (process.platform === 'win32') {
+    const startup = join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'agentduck.vbs');
+    // 콘솔 창 없이 백그라운드 실행. 서버가 죽으면 5초 뒤 다시 실행
+    writeFileSync(startup, [
+      'Set sh = CreateObject("WScript.Shell")',
+      'Do',
+      `  sh.Run """${node}"" ""${SCRIPT}"" serve", 0, True`,
+      '  WScript.Sleep 5000',
+      'Loop', ''].join('\r\n'));
+    console.log(`등록 완료: ${startup}\n지금 바로 켜려면 그 파일을 더블클릭하세요. 해제: 작업 관리자에서 wscript 종료 후 파일 삭제`);
+  } else {
+    const unit = join(homedir(), '.config', 'systemd', 'user', 'agentduck.service');
+    mkdirSync(dirname(unit), { recursive: true });
+    writeFileSync(unit, `[Unit]\nDescription=Agent.D\n\n[Service]\nExecStart="${node}" "${SCRIPT}" serve\nRestart=always\n\n[Install]\nWantedBy=default.target\n`);
+    execFileSync('systemctl', ['--user', 'daemon-reload']);
+    execFileSync('systemctl', ['--user', 'enable', '--now', 'agentduck.service']);
+    console.log(`등록 완료: ${unit}\n해제: systemctl --user disable --now agentduck`);
+  }
+}

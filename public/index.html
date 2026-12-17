@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent.D">
+<meta name="theme-color" content="#141415">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Agent.D</title>
+<style>
+  /*
+   * 방향: 밤 책상 위의 하드웨어 컨트롤 데크. 흑연색 패널에 물리 키, 키마다 작은 상태 LED.
+   * 표면은 무채색, 색은 상태가 말할 때만 (입력 대기·오류 키, LED). "보는 중" 키는 밝은 테두리.
+   * 간격은 4px 격자, 움직임은 한 가지 곡선.
+   */
+  :root {
+    color-scheme: dark;
+    /* 흑연 램프 */
+    --deep: #0f0f10; --bg: #141415; --key: #19191b; --raised: #232325; --raised2: #2c2c2f;
+    --line: rgba(237, 237, 237, .08); --line2: rgba(237, 237, 237, .14);
+    --text: #ededed; --dim: #a1a1a6; --mute: #85858b;
+    /* 상태 (램프 안에 앉도록 채도를 낮춤) */
+    --need: #f0883e; --err: #e5484d; --work: #6b9cf5; --done: #4cc38a; --idle: #6f6f76; --unread: #b48cff;
+    --gap: 12px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: rgba(237, 237, 237, .22); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font: 15px/1.5 "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; word-break: keep-all; overflow-wrap: anywhere; }
+  body { display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- 아래 한 줄: 왼쪽 연결·개수 / 가운데 페이지 / 오른쪽 호스트·설정 ---- */
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 16px 12px; }
+  .bar-l, .bar-r { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+  .bar-r { justify-content: flex-end; gap: 8px; }
+  .brand { position: relative; display: inline-flex; flex: none; }
+  .brand img { width: 24px; height: 24px; border-radius: 6px; display: block; }
+  .brand .led { position: absolute; right: -3px; bottom: -3px; box-shadow: 0 0 0 2px var(--bg); }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); display: inline-block; flex: none; }
+  .led.on { background: var(--done); } .led.off { background: var(--err); }
+  .counts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .count { display: inline-flex; align-items: center; gap: 8px; }
+  .count b { font-weight: 600; color: var(--text); }
+  .count.hot { color: var(--need); } .count.hot b { color: var(--need); }
+  @media (max-width: 760px) {
+    .count .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .counts { gap: 12px; } .count { gap: 6px; }
+    .host { padding: 0 10px; }
+  }
+  .hosts { display: flex; gap: 4px; flex-wrap: wrap; }
+  .host { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: transparent; color: var(--dim); font-size: 13px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .host:hover { background: var(--raised); color: var(--text); }
+  .host.off { color: var(--mute); border-style: dashed; }
+  .host.off .led { background: transparent; box-shadow: inset 0 0 0 1px var(--mute); }
+  .host.down { color: var(--err); }
+  .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--key); color: var(--dim); padding: 0; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .icon-btn:hover { background: var(--raised); color: var(--text); }
+  .done-btn { border: 0; border-radius: 8px; height: 36px; padding: 0 16px; font-weight: 600; font-size: 14px;
+    background: var(--text); color: var(--bg); display: none; cursor: pointer; }
+  body.jiggle .done-btn { display: inline-block; }
+
+  .banner { margin: 12px 16px 0; padding: 12px 16px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--err) 40%, transparent);
+    background: color-mix(in srgb, var(--err) 10%, var(--key)); font-size: 14px; display: none; }
+  main { flex: 1; min-height: 0; padding: var(--gap) 16px; display: grid; gap: var(--gap); align-content: start; overflow: auto;
+    scrollbar-color: var(--raised2) transparent; }
+  main.paged { overflow: hidden; touch-action: none; }
+  body.jiggle main { touch-action: none; }
+
+  /* ---- 페이지 ---- */
+  .pager { display: flex; justify-content: center; align-items: center; gap: 0; min-height: 36px; }
+  .pager:not(.show) { visibility: hidden; }
+  .pager button { border: 0; background: none; width: 24px; height: 32px; padding: 0; cursor: pointer; display: grid; place-items: center; border-radius: 6px; }
+  .pager button i { width: 8px; height: 8px; border-radius: 50%; background: var(--raised2); display: block; transition: transform .15s var(--ease), background-color .15s var(--ease); }
+  .pager button.cur i { background: var(--text); transform: scale(1.25); }
+  .pager button.need i { background: var(--need); }
+  .pager button.err i { background: var(--err); }
+  .pager .arrow { width: 32px; color: var(--dim); }
+  .pager .arrow:hover:not(:disabled) { color: var(--text); background: var(--raised); }
+  .pager .arrow:disabled { opacity: .3; cursor: default; }
+
+  /* ---- 키 (타일) ---- */
+  .tile { position: relative; border-radius: 12px; overflow: hidden; cursor: pointer; min-width: 0;
+    background: var(--key); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+    padding: calc(var(--fs) * .7) calc(var(--fs) * .75);
+    display: flex; flex-direction: column; gap: calc(var(--fs) * .3); font-size: var(--fs);
+    transition: transform .15s var(--ease), background-color .15s var(--ease), border-color .15s var(--ease); }
+  .tile:hover { filter: brightness(1.12); }
+  .tile:active { transform: scale(.97); }
+  /* 스트림덱처럼 상태 색 테두리 + 옅은 상태 색 배경 (유휴는 무채색) */
+  .tile:not(.idle) { --bw: 2px; border: var(--bw) solid color-mix(in srgb, var(--c) 70%, transparent);
+    background: color-mix(in srgb, var(--c) 12%, var(--key)); }
+  /* 입력 대기: 배경이 깜빡, 테두리는 그대로 */
+  .tile.needs_input { animation: bgblink 1.2s ease-in-out infinite; }
+  @keyframes bgblink { 50% { background: color-mix(in srgb, var(--c) 34%, var(--key)); } }
+  /* 완료했는데 아직 안 봤음(확인하러 와야 함): 테두리가 깜빡 */
+  .tile.done.unseen { animation: borderblink 1.2s ease-in-out infinite; }
+  @keyframes borderblink { 50% { border-color: color-mix(in srgb, var(--c) 12%, transparent); } }
+  /* 작업 중: 파란 테두리에 오로라가 흐르고, 배경에도 푸른 빛이 천천히 움직임 */
+  @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @property --ax { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
+  .tile.working { border-color: transparent;
+    background:
+      radial-gradient(120% 90% at var(--ax) 0%, color-mix(in srgb, #39c6e8 16%, transparent), transparent 70%) padding-box,
+      linear-gradient(color-mix(in srgb, var(--c) 14%, var(--key)), color-mix(in srgb, var(--c) 14%, var(--key))) padding-box,
+      conic-gradient(from var(--a), #4c7dff, #39c6e8, #8a7bff, #2f9bff, #4c7dff) border-box;
+    animation: aurora 3s linear infinite, drift 5s ease-in-out infinite alternate; }
+  @keyframes aurora { to { --a: 360deg; } }
+  @keyframes drift { from { --ax: 10%; } to { --ax: 90%; } }
+  .tile.fresh { animation: flash .6s var(--ease) 3; }
+  @keyframes flash { 50% { background: color-mix(in srgb, var(--c) 40%, var(--key)); } }
+  /* 지금 Orca 창에 떠 있는 키: 밝은 테두리 (상태 색과 별개) */
+  .tile.active { box-shadow: inset 0 0 0 calc(var(--fs) * .2) var(--text); }
+  .tile.offline { opacity: .45; filter: grayscale(.8); }
+  .tile.busy { outline: 2px solid var(--dim); outline-offset: -2px; }
+  .tile.ok { outline: 2px solid var(--done); outline-offset: -2px; }
+  .tile.fail { outline: 2px solid var(--err); outline-offset: -2px; }
+  .tile:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  /* 상태 줄: LED + 상태 + 경과 시간 */
+  .t-state { display: flex; gap: .5em; align-items: center; font-size: .8em; font-weight: 600; color: var(--dim);
+    font-variant-numeric: tabular-nums; padding-right: 2.8em; min-height: 1.5em; white-space: nowrap; }
+  .t-state .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .t-state .led { flex: none; }
+  .t-state .led { width: .62em; height: .62em; background: var(--c); }
+  .tile:not(.idle) .t-state { color: var(--c); }
+  .t-name { font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .t-line { color: var(--dim); font-size: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile > * { flex-shrink: 0; }
+  .t-foot { margin-top: auto; display: flex; gap: .75em; align-items: center; font-size: .72em; color: var(--mute); min-width: 0; overflow: hidden; }
+  .t-foot .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 4em; }
+  .t-foot .meta:last-child { flex-shrink: 0; }
+  .t-now { display: none; align-items: center; gap: .35em; color: var(--text); font-weight: 600; white-space: nowrap; }
+  .t-now .ic { width: 1.25em; height: 1.25em; }
+  .tile.active .t-now { display: inline-flex; }
+  /* 안 읽음 (사용자가 고른 표시: 보라색 원 안의 !) */
+  .unread { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%;
+    background: var(--unread); color: #1a1030; font-weight: 800; line-height: 1; flex: none; }
+  /* 키별 설정 */
+  .t-edit { position: absolute; top: calc(var(--fs) * .35); right: calc(var(--fs) * .35); width: max(28px, calc(var(--fs) * 2)); height: max(28px, calc(var(--fs) * 2));
+    border-radius: 8px; border: 0; background: transparent; color: var(--mute);
+    display: grid; place-items: center; padding: 0; cursor: pointer; z-index: 1; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .t-edit .ic { width: max(14px, calc(var(--fs) * .95)); height: max(14px, calc(var(--fs) * .95)); }
+  .t-edit:hover { background: var(--raised); color: var(--text); }
+  body.jiggle .t-edit { display: none; }
+  .empty { grid-column: 1/-1; text-align: center; color: var(--dim); padding: 64px 24px; font-size: 15px; }
+
+  /* ---- 폴더 키 ---- */
+  .tile.folder.idle { background: #1c1c1f; }
+  .t-name .ic { width: 1em; height: 1em; vertical-align: -.12em; margin-right: .3em; color: var(--dim); }
+  .f-dots { display: flex; flex-wrap: wrap; gap: .35em; }
+  .f-dots i { width: .55em; height: .55em; border-radius: 50%; display: block; }
+
+  /* ---- 흔들기 (자리 바꾸기·폴더) ---- */
+  body.jiggle .tile { animation: jiggle .26s ease-in-out infinite alternate; cursor: grab; }
+  body.jiggle .tile:nth-child(2n) { animation-delay: -.13s; animation-direction: alternate-reverse; }
+  body.jiggle .tile:active { transform: none; }
+  @keyframes jiggle { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+  .tile.placeholder { opacity: .2; animation: none !important; }
+  .slot { border-radius: 12px; min-width: 0; }
+  body.jiggle .slot { border: 1px dashed var(--line2); }
+  .slot.drop, .tile.drop { outline: 2px solid var(--text); outline-offset: -2px; }
+  .tile.merge { outline: 3px solid var(--unread); outline-offset: -3px; transform: scale(1.05) !important; animation: none !important; }
+  .drag-ghost { position: fixed; z-index: 50; pointer-events: none; transform: scale(1.05) rotate(-2deg);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, .5); opacity: .96; animation: none !important; }
+  .edge { position: fixed; top: 0; bottom: 0; width: 48px; z-index: 40; display: none; pointer-events: none;
+    background: linear-gradient(to right, rgba(237, 237, 237, .12), transparent); }
+  .edge.right { right: 0; transform: scaleX(-1); }
+  .edge.left { left: 0; }
+  body.dragging .edge.on { display: block; }
+
+  /* ---- 폴더 안 위쪽 줄 ---- */
+  .fbar { display: none; align-items: center; gap: 12px; padding: 12px 16px 0; }
+  body.in-folder .fbar { display: flex; }
+  .fbar button { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 8px; border: 1px solid var(--line);
+    background: var(--key); border-radius: 8px; font-size: 14px; cursor: pointer; color: var(--text); }
+  .fbar button:hover { background: var(--raised); }
+  .fbar b { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  .fbar b .ic { color: var(--dim); }
+  .fbar .out { display: none; color: var(--dim); font-size: 13px; }
+  body.jiggle .fbar .out { display: inline; }
+  .fbar.drop { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 10px; }
+
+  /* ---- 창 (설정·세션·폴더) ---- */
+  dialog { border: 1px solid var(--line2); border-radius: 16px; background: var(--key); color: var(--text); width: min(520px, 92vw);
+    padding: 24px; -webkit-user-select: text; user-select: text; box-shadow: 0 24px 48px rgba(0, 0, 0, .5); }
+  dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+  .sub { color: var(--dim); font-size: 13px; }
+  dialog label { display: block; font-size: 13px; font-weight: 600; color: var(--dim); margin: 20px 0 8px; }
+  dialog input, dialog select { width: 100%; height: 40px; background: var(--bg); color: var(--text); border: 1px solid var(--line2);
+    border-radius: 8px; padding: 0 12px; font: inherit; }
+  dialog input:focus-visible, dialog select:focus-visible { outline: 2px solid var(--text); outline-offset: 0; }
+  .agents { display: grid; gap: 4px; margin-top: 16px; font-size: 14px; color: var(--dim); }
+  .agents div { display: flex; gap: 8px; align-items: center; }
+  .agents i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .row { display: flex; gap: 8px; margin-top: 24px; }
+  .btn { flex: 1; height: 44px; border: 1px solid var(--line2); border-radius: 10px; padding: 0 12px; font-weight: 600; font-size: 14px;
+    background: var(--raised); color: var(--text); cursor: pointer; transition: background-color .15s var(--ease); }
+  .btn:hover { background: var(--raised2); }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn.primary:hover { background: #fff; }
+  .hint { font-size: 13px; color: var(--mute); margin-top: 8px; line-height: 1.6; }
+  /* 설정 */
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+  .seg button { flex: 1; min-width: 0; height: 36px; border: 0; background: transparent; color: var(--dim); border-radius: 8px;
+    padding: 0 8px; font-size: 14px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { color: var(--text); background: var(--raised2); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+  .gridpick { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--dim); }
+  .gridpick select { width: auto; flex: 1; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line);
+    margin-top: 20px; font-size: 15px; cursor: pointer; }
+  .switch + .switch { margin-top: 0; }
+  .switch small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; margin: 0; flex: none; border-radius: 13px;
+    background: var(--raised2); position: relative; cursor: pointer; transition: background-color .15s var(--ease); }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--dim); transition: transform .15s var(--ease), background-color .15s var(--ease); }
+  .switch input:checked { background: var(--text); }
+  .switch input:checked::after { transform: translateX(18px); background: var(--bg); }
+  .toast { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 8px); background: var(--raised); border: 1px solid var(--line2);
+    padding: 8px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; z-index: 60;
+    transition: opacity .18s var(--ease), transform .18s var(--ease); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner"></div>
+<div class="fbar" id="fbar"><button id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>뒤로</button><b id="fName"></b><span class="out">여기에 놓으면 폴더에서 꺼냅니다</span></div>
+<main id="grid"></main>
+<footer class="bar">
+  <div class="bar-l">
+    <span class="brand"><img src="/icon.svg" alt="Agent.D" title="Agent.D"><span class="led" id="conn" title="보드 서버 연결" role="img" aria-label="보드 서버 연결"></span></span>
+    <div class="counts" id="counts"></div>
+  </div>
+  <nav class="pager" id="pager"></nav>
+  <div class="bar-r">
+    <div class="hosts" id="hosts"></div>
+    <button class="done-btn" id="doneBtn">완료</button>
+    <button class="icon-btn" id="setBtn" title="설정" aria-label="설정"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
+  </div>
+</footer>
+<div class="edge left" id="edgeL"></div><div class="edge right" id="edgeR"></div>
+
+<dialog id="detail">
+  <form method="dialog">
+    <h2 id="dName"></h2>
+    <div class="sub" id="dSub"></div>
+    <div class="agents" id="dAgents"></div>
+    <label for="dComment">메모 (Orca worktree 메모)</label>
+    <input id="dComment" maxlength="300" placeholder="예: 3/5 · 테스트 작성 중">
+    <label for="dStatus">작업 상태 (Orca 보드)</label>
+    <select id="dStatus"></select>
+    <div class="hint">여기서 바꾸면 Orca 에도 바로 반영됩니다.</div>
+    <div class="row">
+      <button class="btn" value="close">닫기</button>
+      <button class="btn" value="save">저장</button>
+      <button class="btn primary" value="focus">PC에서 열기</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>설정</h2>
+    <div class="sub">이 기기에만 저장됩니다 (iPad 와 PC 를 따로 맞출 수 있음).</div>
+
+    <label>타일 배열</label>
+    <div class="seg" id="sGridMode">
+      <button type="button" data-v="fixed">고정 칸</button>
+      <button type="button" data-v="auto">자동 (한 화면에 모두)</button>
+    </div>
+    <div class="gridpick" id="sGridPick">
+      <select id="sCols" aria-label="가로 칸"></select><span>×</span><select id="sRows" aria-label="세로 칸"></select>
+    </div>
+    <div class="hint" id="sGridHint"></div>
+
+    <label>타일 크기</label>
+    <div class="seg" id="sSize">
+      <button type="button" data-v="s">소</button>
+      <button type="button" data-v="m">중</button>
+      <button type="button" data-v="l">대</button>
+      <button type="button" data-v="fill">화면 맞춤</button>
+    </div>
+    <div class="hint">소·중·대는 창 크기가 바뀌어도 그대로입니다 (창이 작아 다 안 들어갈 때만 줄어듦). 화면 맞춤은 남는 공간을 채웁니다.</div>
+
+    <label>순서</label>
+    <div class="seg" id="sSort">
+      <button type="button" data-v="fixed">자리 고정</button>
+      <button type="button" data-v="urgent">급한 순</button>
+    </div>
+    <div class="hint">자리 고정: 타일을 꾹 누르면 흔들리고, 끌어서 빈칸이나 다른 타일 자리로 옮깁니다.
+      다른 타일 위에 잠깐 대고 있다가 놓으면 폴더가 됩니다.</div>
+
+    <div class="switch"><span>유휴 세션 숨기기<small>에이전트가 없거나 쉬고 있는 세션</small></span><input type="checkbox" id="sIdle"></div>
+    <div class="switch"><span>알림음<small>새 입력 대기·오류가 생기면</small></span><input type="checkbox" id="sSound"></div>
+
+    <div class="row"><button class="btn primary" value="close">닫기</button></div>
+  </form>
+</dialog>
+<dialog id="fdlg">
+  <form method="dialog">
+    <h2>폴더</h2>
+    <div class="sub" id="fSub"></div>
+    <label for="fNameIn">이름</label>
+    <input id="fNameIn" maxlength="40">
+    <div class="row">
+      <button class="btn" value="close">닫기</button>
+      <button class="btn" value="unfold">폴더 풀기</button>
+      <button class="btn primary" value="save">저장</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---- 토큰: URL ?k= 로 처음 받으면 저장 ----
+  const qs = new URLSearchParams(location.search);
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+               set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  if (qs.get('k')) { ls.set('agentdKey', qs.get('k')); history.replaceState(null, '', '/'); }
+  const KEY = ls.get('agentdKey') || '';
+  const H = { 'content-type': 'application/json', 'x-agentd-key': KEY };
+
+  const LABEL = { needs_input: '입력 대기', error: '오류', working: '작업 중', done: '완료', idle: '유휴' };
+  const COLOR = { needs_input: 'var(--need)', error: 'var(--err)', working: 'var(--work)', done: 'var(--done)', idle: 'var(--idle)' };
+  const PRIORITY = { needs_input: 0, error: 1, working: 2, done: 3, idle: 4 };
+  const STATUS = { todo: '할 일', 'in-progress': '진행 중', 'in-review': '검토 중', completed: '완료' };
+  const MERGE_MS = 500; // 다른 타일 위에 이만큼 대고 있으면 폴더 만들기
+
+  // ---- 설정 (기기별 localStorage) ----
+  const S = {
+    sort: ls.get('sort') === 'urgent' ? 'urgent' : 'fixed',
+    hideIdle: ls.get('hideIdle') !== '0',               // 기본: 유휴 숨김
+    sound: ls.get('sound') === '1',
+    grid: /^(auto|\d+x\d+)$/.test(ls.get('grid') || '') ? ls.get('grid') : '4x3', // 기본: 가로 4 × 세로 3
+    size: ['s', 'm', 'l', 'fill'].includes(ls.get('size')) ? ls.get('size') : 'm',     // 타일 크기, 기본 중
+  };
+  const save = () => { ls.set('sort', S.sort); ls.set('hideIdle', S.hideIdle ? '1' : '0'); ls.set('sound', S.sound ? '1' : '0'); ls.set('grid', S.grid); ls.set('size', S.size); };
+  const dims = () => { const m = /^(\d+)x(\d+)$/.exec(S.grid); return m ? { cols: +m[1], rows: +m[2] } : null; };
+
+  let data = null, prevAlert = null, editing = null, fediting = null;
+  let page = 0, topPage = 0, openFolder = null;
+  let hiddenHosts = new Set(JSON.parse(ls.get('hiddenHosts') || '[]'));
+  let jiggle = false, drag = null;
+  // 보드 배치(자리·폴더). 서버 것을 쓰되, 내가 바꾼 직후에는 서버 응답이 올 때까지 내 것을 쓴다
+  let board = { folders: {}, grids: {} }, holdBoardUntil = 0;
+  const marks = new Map();   // key → { cls, until }  (전환 결과 표시, 새 알림 깜빡임)
+
+  const $ = (id) => document.getElementById(id);
+  // 아이콘: lucide 선 아이콘 (1.5 획), 글자 색을 따름
+  const ICON = {
+    edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+  };
+  const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ago = (t) => {
+    if (!t) return '';
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return `${s}초`; if (s < 3600) return `${Math.floor(s / 60)}분`;
+    if (s < 86400) return `${Math.floor(s / 3600)}시간`;
+    return `${Math.floor(s / 86400)}일`;
+  };
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
+  const mark = (key, cls, ms) => { marks.set(key, { cls, until: Date.now() + ms }); render(); setTimeout(render, ms + 50); };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // ---- 배치 계산 ----
+  const shownTile = (t) => !hiddenHosts.has(t.hostId) && !(S.hideIdle && t.state === 'idle');
+  const gridOf = (b = board) => (b.grids[S.grid] ||= { top: {}, inner: {} });
+  function folderOf() {
+    const m = new Map();
+    for (const [id, f] of Object.entries(board.folders)) for (const k of f.keys) if (!m.has(k)) m.set(k, id);
+    return m;
+  }
+  const worst = (tiles) => tiles.reduce((a, t) => (!a || PRIORITY[t.state] < PRIORITY[a.state] ? t : a), null);
+
+  /**
+   * 지금 화면(맨 위 또는 열린 폴더)에 놓을 항목과 칸.
+   * 항목: 타일 { id: 키, tile } 또는 폴더 { id: "f:<id>", folder }.
+   * 자리 있는 항목은 그 칸에, 숨겨진 세션의 칸은 비워 두고(reserved), 자리 없는 항목은 앞쪽 빈칸부터 채운다.
+   */
+  function currentView() {
+    const byKey = new Map(data.tiles.map((t) => [t.key, t]));
+    if (S.sort === 'urgent' && !jiggle) {
+      const list = data.tiles.filter(shownTile).sort((a, b) => PRIORITY[a.state] - PRIORITY[b.state] || (b.since || 0) - (a.since || 0));
+      return { flat: true, cells: new Map(list.map((t, i) => [i, { id: t.key, tile: t }])), reserved: new Set(), slots: {} };
+    }
+    if (openFolder && !board.folders[openFolder]) openFolder = null;
+    let items, slots;
+    if (openFolder) {
+      const f = board.folders[openFolder];
+      items = f.keys.map((k) => byKey.get(k)).filter(Boolean).map((t) => ({ id: t.key, tile: t, show: shownTile(t) }));
+      slots = gridOf().inner[openFolder] || {};
+    } else {
+      const fo = folderOf();
+      items = Object.entries(board.folders).map(([id, f]) => {
+        const all = f.keys.map((k) => byKey.get(k)).filter(Boolean);
+        return { id: `f:${id}`, folder: { id, name: f.name, all, shown: all.filter(shownTile) }, show: true };
+      });
+      for (const t of data.tiles) if (!fo.has(t.key)) items.push({ id: t.key, tile: t, show: shownTile(t) });
+      slots = gridOf().top;
+    }
+    const cells = new Map(), reserved = new Set(), unplaced = [];
+    for (const it of items) {
+      const s = slots[it.id];
+      if (Number.isInteger(s) && !cells.has(s) && !reserved.has(s)) { if (it.show) cells.set(s, it); else reserved.add(s); }
+      else if (it.show) unplaced.push(it);
+    }
+    let i = 0;
+    for (const it of unplaced) { while (cells.has(i) || reserved.has(i)) i++; cells.set(i, it); }
+    return { flat: false, cells, reserved, slots, items };
+  }
+
+  const perPage = () => { const d = dims(); return d ? d.cols * d.rows : Infinity; };
+  function pageCount(v) {
+    if (!dims()) return 1;
+    const per = perPage();
+    const max = Math.max(-1, ...v.cells.keys(), ...v.reserved);
+    let n = Math.max(1, Math.ceil((max + 1) / per));
+    if (jiggle && !v.flat && [...v.cells.keys()].some((s) => s >= (n - 1) * per)) n++; // 흔들기 중엔 빈 페이지 하나 더 (옮길 곳)
+    return n;
+  }
+
+  // ---- 크기 계산 ----
+  // 타일 크기 (소·중·대는 고정 크기, 화면 맞춤은 남는 공간을 채움)
+  const SIZES = { s: { w: 160, h: 118 }, m: { w: 210, h: 156 }, l: { w: 270, h: 200 } };
+  function layout(n) {
+    const g = $('grid'), gap = 10, d = dims(), size = SIZES[S.size];
+    const W = g.clientWidth - gap * 2, Hh = g.clientHeight - gap * 2;
+    g.classList.toggle('paged', !!d);
+    let cols, w, h;
+    if (d && size) {
+      // 고정 칸 + 고정 크기: 창이 커져도 그대로, 칸이 다 안 들어갈 때만 같은 비율로 줄임
+      cols = d.cols;
+      const k = Math.min(1, (W - gap * (cols - 1)) / (size.w * cols), (Hh - gap * (d.rows - 1)) / (size.h * d.rows));
+      w = size.w * k; h = size.h * k;
+    } else if (d) {
+      cols = d.cols;
+      w = (W - gap * (cols - 1)) / cols;
+      h = (Hh - gap * (d.rows - 1)) / d.rows;
+    } else if (size) {
+      // 자동 배열 + 고정 크기: 한 줄에 들어가는 만큼, 넘치면 스크롤
+      cols = Math.max(1, Math.min(n || 1, Math.floor((W + gap) / (size.w + gap))));
+      const k = Math.min(1, (W - gap * (cols - 1)) / (size.w * cols));
+      w = size.w * k; h = size.h * k;
+    } else {
+      let best = { cols: 1, w: W, h: 120, score: 0 };
+      for (let c = 1; c <= Math.max(1, n); c++) {
+        const rows = Math.ceil(n / c);
+        const tw = (W - gap * (c - 1)) / c, th = Math.min((Hh - gap * (rows - 1)) / rows, tw * 0.9);
+        const score = Math.min(tw, th * 1.25);
+        if (score > best.score) best = { cols: c, w: tw, h: th, score };
+      }
+      if (best.w < 132 || best.h < 104) { const c = Math.max(1, Math.floor((W + gap) / (132 + gap))); best = { cols: c, w: (W - gap * (c - 1)) / c, h: 104 }; }
+      ({ cols, w, h } = best);
+    }
+    const fixed = !!size;
+    g.style.gridTemplateColumns = fixed ? `repeat(${cols}, ${Math.floor(w)}px)` : `repeat(${cols}, minmax(0, 1fr))`;
+    g.style.gridAutoRows = `${Math.max(40, Math.floor(h))}px`;
+    g.style.justifyContent = fixed ? 'center' : '';
+    g.style.alignContent = fixed && d ? 'center' : 'start';
+    const fs = Math.max(11, Math.min(26, Math.min(w / 10.5, h / 6.2)));
+    g.style.setProperty('--fs', `${fs.toFixed(1)}px`);
+  }
+
+  function tileHtml(t, slot, multi, now) {
+    const m = marks.get(t.key); const extra = m && m.until > now ? m.cls : '';
+    const line = (t.siblings > 1 ? t.task || t.comment : t.comment || t.task) || [t.repo, t.branch !== t.name ? t.branch : ''].filter(Boolean).join(' · ');
+    const st = t.offline ? '연결 끊김' : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
+    return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
+      <button class="t-edit" data-edit="${esc(t.key)}" title="이 세션 설정" aria-label="이 세션 설정">${ic('edit')}</button>
+      <div class="t-state"><i class="led"></i><span class="st">${esc(st)}</span>${t.unread ? '<span class="unread" title="안 읽음: Orca에서 아직 열어보지 않은 새 결과">!</span>' : ''}</div>
+      <div class="t-name">${esc(t.name)}</div>
+      ${line ? `<div class="t-line">${esc(line)}</div>` : ''}
+      <div class="t-foot">
+        <span class="t-now">${ic('eye')}보는 중</span>
+        ${multi ? `<span class="meta">${esc(t.hostName)}</span>` : ''}
+        ${t.status && STATUS[t.status] !== undefined && t.status !== 'in-progress' ? `<span class="meta">${esc(STATUS[t.status])}</span>` : ''}
+        ${t.siblings > 1 ? `<span class="meta">${esc(t.type || 'agent')} ${t.nth}/${t.siblings}</span>` : ''}
+      </div>
+    </section>`;
+  }
+
+  function folderHtml(f, id, slot) {
+    const w = worst(f.shown);
+    const state = w ? w.state : 'idle';
+    const n = (s) => f.shown.filter((t) => t.state === s && !t.offline).length;
+    const sum = ['needs_input', 'error', 'working', 'done'].map((s) => [s, n(s)]).filter(([, c]) => c).map(([s, c]) => `${LABEL[s]} ${c}`).slice(0, 2).join(' · ') || '쉬는 중';
+    const active = f.all.some((t) => t.active), unread = f.shown.some((t) => t.unread);
+    return `<section class="tile folder ${state} ${unread ? 'unseen' : ''} ${active ? 'active' : ''} ${drag?.id === id ? 'placeholder' : ''}" style="--c:${COLOR[state]}" data-id="${esc(id)}" data-slot="${slot}">
+      <button class="t-edit" data-fedit="${esc(f.id)}" title="폴더 설정" aria-label="폴더 설정">${ic('edit')}</button>
+      <div class="t-state"><i class="led"></i><span class="st">${esc(sum)}</span>${unread ? '<span class="unread" title="안 읽음이 있음">!</span>' : ''}</div>
+      <div class="t-name">${ic('folder')}${esc(f.name)}</div>
+      <div class="f-dots">${f.shown.slice(0, 16).map((t) => `<i style="background:${COLOR[t.state]}"></i>`).join('')}</div>
+      <div class="t-foot"><span class="t-now">${ic('eye')}보는 중</span><span class="meta">세션 ${f.all.length}${f.shown.length !== f.all.length ? ` (보이는 것 ${f.shown.length})` : ''}</span></div>
+    </section>`;
+  }
+
+  function render() {
+    if (!data) return;
+    const c = data.counts;
+    $('counts').innerHTML = [['needs_input', c.needs_input], ['error', c.error], ['working', c.working], ['done', c.done]]
+      .filter(([k, n]) => n || k === 'needs_input')
+      .map(([k, n]) => `<span class="count ${k === 'needs_input' && n ? 'hot' : ''}" title="${LABEL[k]} ${n}"><i class="led" style="background:${COLOR[k]}"></i><span class="lbl">${LABEL[k]}</span> <b>${n}</b></span>`).join('');
+    document.title = c.needs_input + c.error ? `(${c.needs_input + c.error}) Agent.D` : 'Agent.D';
+
+    const multi = data.hosts.length > 1;
+    $('hosts').innerHTML = multi ? data.hosts.map((h) =>
+      `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? '숨김. 눌러서 보이기' : '눌러서 숨기기') : '연결 끊김: ' + h.error)}"><i class="led ${h.up ? 'on' : 'off'}"></i>${esc(h.name)}</button>`).join('') : '';
+
+    const local = data.hosts.find((h) => h.id === 'local');
+    const b = $('banner');
+    b.style.display = local && !local.up ? 'block' : 'none';
+    if (local && !local.up) b.textContent = 'Orca에 연결하지 못했습니다. PC에서 Orca가 켜져 있는지, CLI가 등록돼 있는지 확인하세요. ' + (local.error || '');
+
+    const v = currentView();
+    document.body.classList.toggle('in-folder', !!openFolder);
+    if (openFolder) $('fName').innerHTML = ic('folder') + esc(board.folders[openFolder]?.name || '');
+    const pages = pageCount(v);
+    page = Math.min(Math.max(0, page), pages - 1);
+    renderPager(v, pages);
+    const now = Date.now();
+    const cell = (s) => {
+      const it = v.cells.get(s);
+      if (!it) return `<div class="slot" data-slot="${s}"></div>`;
+      return it.folder ? folderHtml(it.folder, it.id, s) : tileHtml(it.tile, v.flat ? null : s, multi, now);
+    };
+    let html;
+    if (dims()) {
+      const per = perPage(), from = page * per;
+      layout(per);
+      html = Array.from({ length: per }, (_, i) => cell(from + i)).join('');
+    } else {
+      const slots = [...v.cells.keys()].sort((a, b) => a - b);
+      layout(slots.length);
+      html = slots.map(cell).join('');
+    }
+    $('grid').innerHTML = v.cells.size || dims() ? html
+      : `<div class="empty">${openFolder ? '이 폴더에 보이는 세션이 없습니다.' : data.tiles.length ? '숨긴 세션만 있습니다.' : '표시할 세션이 없습니다.'}</div>`;
+    if (!v.cells.size && dims() && !jiggle) $('grid').insertAdjacentHTML('afterbegin', `<div class="empty" style="grid-row:1">${data.tiles.length ? '숨긴 세션만 있습니다.' : '표시할 세션이 없습니다.'}</div>`);
+  }
+
+  function renderPager(v, pages) {
+    const p = $('pager');
+    p.classList.toggle('show', pages > 1);
+    if (pages <= 1) { p.innerHTML = ''; return; }
+    const per = perPage();
+    const stateOf = (it) => (it.folder ? worst(it.folder.shown)?.state : it.tile.offline ? 'idle' : it.tile.state);
+    const dotsHtml = Array.from({ length: pages }, (_, i) => {
+      const st = [...v.cells].filter(([s]) => s >= i * per && s < (i + 1) * per).map(([, it]) => stateOf(it));
+      const cls = st.includes('needs_input') ? 'need' : st.includes('error') ? 'err' : '';
+      return `<button data-page="${i}" class="${i === page ? 'cur' : cls}" aria-label="${i + 1} 페이지"><i></i></button>`;
+    }).join('');
+    p.innerHTML = `<button class="arrow" data-page="${page - 1}" ${page === 0 ? 'disabled' : ''} aria-label="이전 페이지">${ic('left')}</button>${dotsHtml}<button class="arrow" data-page="${page + 1}" ${page === pages - 1 ? 'disabled' : ''} aria-label="다음 페이지">${ic('right')}</button>`;
+  }
+  const goPage = (i) => { const n = pageCount(currentView()); const np = Math.min(Math.max(0, i), n - 1); if (np !== page) { page = np; render(); } };
+  $('pager').onclick = (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) goPage(+b.dataset.page); };
+  addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') goPage(page + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goPage(page - 1);
+    else if (e.key === 'Escape') { if (jiggle) setJiggle(false); else if (openFolder) closeFolder(); }
+  });
+  $('grid').addEventListener('wheel', (e) => {
+    if (!dims() || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 30 || Date.now() - (goPage.t || 0) < 400) return;
+    goPage.t = Date.now(); goPage(page + ((e.deltaY || e.deltaX) > 0 ? 1 : -1));
+  }, { passive: true });
+
+  // ---- 폴더 열기/닫기 ----
+  function openFolderView(id) { topPage = page; openFolder = id; page = 0; render(); }
+  function closeFolder() { openFolder = null; page = topPage; render(); }
+  $('backBtn').onclick = () => { if (!drag) closeFolder(); };
+
+  // ---- 알림: 새 입력 대기/오류 ----
+  function onData(d) {
+    const alert = new Set(d.tiles.filter((t) => !t.offline && (t.state === 'needs_input' || t.state === 'error')).map((t) => t.key));
+    if (prevAlert) {
+      const fresh = [...alert].filter((k) => !prevAlert.has(k));
+      fresh.forEach((k) => marks.set(k, { cls: 'fresh', until: Date.now() + 2600 }));
+      if (fresh.length) { beep(); setTimeout(render, 2700); }
+    }
+    prevAlert = alert; data = d;
+    if (d.board && !drag && Date.now() > holdBoardUntil) board = clone(d.board);
+    if (!drag) render();
+  }
+
+  function beep() {
+    if (!S.sound) return;
+    try {
+      const ctx = beep.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      [0, 0.18].forEach((d) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + d);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.15);
+        o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.16);
+      });
+    } catch {}
+  }
+  // 브라우저는 사용자가 한 번 누른 뒤에야 소리를 낼 수 있다: 첫 누름에 소리 장치를 깨워 둔다
+  addEventListener('pointerdown', () => {
+    if (!S.sound || beep.ctx) return;
+    try { beep.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  }, { passive: true });
+
+  // ---- 실시간 연결 (끊기면 브라우저가 자동 재접속) ----
+  const es = new EventSource('/api/stream?k=' + encodeURIComponent(KEY));
+  es.onopen = () => { $('conn').className = 'led on'; };
+  es.onmessage = (e) => onData(JSON.parse(e.data));
+  es.onerror = () => { $('conn').className = 'led off'; };
+  setInterval(() => { if (!drag) render(); }, 15000); // 경과 시간
+  addEventListener('resize', () => { if (!drag) render(); });
+
+  const post = (path, body) => fetch(path, { method: 'POST', headers: H, body: JSON.stringify(body) });
+
+  async function saveBoard() {
+    holdBoardUntil = Date.now() + 4000;
+    const r = await post('/api/board', { board }).catch(() => null);
+    if (!r?.ok) { toast('배치 저장 실패'); holdBoardUntil = 0; }
+  }
+
+  async function focus(key) {
+    mark(key, 'busy', 5000); // 누른 즉시 표시 (결과가 오면 ok/fail 로 바뀜)
+    try {
+      const r = await post('/api/focus', { key });
+      mark(key, r.ok ? 'ok' : 'fail', 1200);
+      if (!r.ok) toast('열지 못했습니다: ' + ((await r.json().catch(() => ({}))).error || r.status));
+    } catch { mark(key, 'fail', 1200); toast('서버에 연결하지 못했습니다'); }
+  }
+
+  // ---- 누르기 = 전환·폴더 열기 / 꾹 누르기 = 흔들기 / 좌우로 밀기 = 페이지 / ✎ = 설정 ----
+  const LONG_MS = 550;
+  let press = null;
+  const grid = $('grid');
+  const elById = (id) => grid.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  grid.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    if (e.target.closest('.t-edit')) return;
+    const el = e.target.closest('.tile');
+    press = { id: el?.dataset.id || null, el, x: e.clientX, y: e.clientY, moved: false, long: false, t: null };
+    if (jiggle && el) { startDrag(e, el); return; }
+    if (el) press.t = setTimeout(() => {
+      if (!press) return;
+      press.long = true;
+      if (S.sort === 'urgent') { toast('"급한 순"에서는 자리를 바꿀 수 없습니다. 설정에서 "자리 고정"으로 바꾸세요'); return; }
+      setJiggle(true);
+      if (navigator.vibrate) navigator.vibrate(15);
+      startDrag(e, press.el);
+    }, LONG_MS);
+  });
+  addEventListener('pointermove', (e) => {
+    if (drag) return moveDrag(e);
+    if (!press || press.long) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) { press.moved = true; clearTimeout(press.t); }
+  });
+  addEventListener('pointerup', (e) => {
+    if (drag) return endDrag(e);
+    if (!press) return;
+    clearTimeout(press.t);
+    const p = press; press = null;
+    if (p.long) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dims() && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) return goPage(page + (dx < 0 ? 1 : -1));
+    if (p.moved) return;
+    if (jiggle) { if (!p.el) setJiggle(false); return; } // 흔들기 중 빈 곳 누르면 끝
+    if (!p.id) return;
+    if (p.id.startsWith('f:')) return openFolderView(p.id.slice(2));
+    focus(p.id);
+  });
+  addEventListener('pointercancel', () => { if (press) clearTimeout(press.t); press = null; if (drag) cancelDrag(); });
+  grid.addEventListener('contextmenu', (e) => e.preventDefault());
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('.t-edit'); if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.fedit) openFolderDlg(b.dataset.fedit); else openDetail(b.dataset.edit);
+  });
+
+  // ---- 흔들기 (자리 바꾸기·폴더) ----
+  function setJiggle(on) {
+    jiggle = on;
+    document.body.classList.toggle('jiggle', on);
+    if (!on) cancelDrag();
+    if (on) toast('끌어서 옮기세요. 다른 타일 위에 잠깐 대면 폴더. 화면 끝에 대면 옆 페이지');
+    render();
+  }
+  $('doneBtn').onclick = () => setJiggle(false);
+
+  function startDrag(e, el) {
+    if (!el || drag) return;
+    if (!el.isConnected) el = elById(el.dataset.id); // 흔들기를 켜며 다시 그렸으면 화면에 있는 새 요소로
+    if (!el || el.dataset.slot == null) return;
+    const r = el.getBoundingClientRect();
+    const ghost = el.cloneNode(true);
+    ghost.classList.add('drag-ghost'); ghost.classList.remove('active');
+    Object.assign(ghost.style, { width: r.width + 'px', height: r.height + 'px', left: r.left + 'px', top: r.top + 'px' });
+    ghost.style.setProperty('--fs', getComputedStyle(grid).getPropertyValue('--fs'));
+    document.body.appendChild(ghost);
+    drag = { id: el.dataset.id, from: +el.dataset.slot, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top,
+      moved: false, edgeT: null, edgeDir: 0, over: null, overT: null, merge: false };
+    document.body.classList.add('dragging');
+    render();
+  }
+
+  function setOver(d, target) {
+    const key = target ? (target.id === 'fbar' ? 'fbar' : target.dataset.slot) : null;
+    if (d.over?.key === key) return;
+    document.querySelectorAll('.drop,.merge').forEach((x) => x.classList.remove('drop', 'merge'));
+    clearTimeout(d.overT); d.merge = false;
+    d.over = key == null ? null : { key, el: target };
+    if (!target) return;
+    target.classList.add('drop');
+    // 타일(폴더 아님) 을 다른 항목 위에 잠깐 대면 폴더 (폴더 안에서는 폴더를 만들지 않음)
+    const onItem = target.classList.contains('tile') && target.dataset.id !== d.id;
+    if (onItem && !d.id.startsWith('f:') && !openFolder) {
+      d.overT = setTimeout(() => { if (drag === d && d.over?.el === target) { d.merge = true; target.classList.remove('drop'); target.classList.add('merge'); } }, MERGE_MS);
+    }
+  }
+
+  function moveDrag(e) {
+    const d = drag;
+    d.ghost.style.left = (e.clientX - d.ox) + 'px';
+    d.ghost.style.top = (e.clientY - d.oy) + 'px';
+    d.moved = true;
+    const gr = grid.getBoundingClientRect();
+    const dir = !dims() ? 0 : e.clientX < gr.left + 40 ? -1 : e.clientX > gr.right - 40 ? 1 : 0;
+    $('edgeL').classList.toggle('on', dir === -1); $('edgeR').classList.toggle('on', dir === 1);
+    if (dir !== d.edgeDir) {
+      clearTimeout(d.edgeT); d.edgeDir = dir;
+      if (dir) d.edgeT = setTimeout(function flip() {
+        if (drag !== d || d.edgeDir !== dir) return;
+        const before = page; goPage(page + dir); d.over = null;
+        if (page !== before) d.edgeT = setTimeout(flip, 900);
+      }, 600);
+    }
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = openFolder && under?.closest('#fbar') ? $('fbar') : under?.closest('[data-slot]');
+    setOver(d, target && target.dataset?.id === d.id ? null : target);
+  }
+
+  function endDrag() {
+    const d = drag; drag = null; press = null;
+    clearTimeout(d.edgeT); clearTimeout(d.overT);
+    d.ghost.remove();
+    document.body.classList.remove('dragging');
+    $('edgeL').classList.remove('on'); $('edgeR').classList.remove('on');
+    document.querySelectorAll('.drop,.merge').forEach((x) => x.classList.remove('drop', 'merge'));
+    if (d.moved && d.over) applyDrop(d);
+    render();
+  }
+  function cancelDrag() {
+    if (drag) { clearTimeout(drag.edgeT); clearTimeout(drag.overT); drag.ghost.remove(); drag = null; }
+    document.body.classList.remove('dragging');
+    $('edgeL').classList.remove('on'); $('edgeR').classList.remove('on');
+  }
+
+  /** 지금 보이는 배치(자동으로 채운 칸 포함)를 그대로 저장용 칸 표로 */
+  function materialize(v, slots) {
+    const ids = new Set(v.items.map((it) => it.id));
+    for (const k of Object.keys(slots)) if (!ids.has(k)) delete slots[k]; // 사라진 세션·폴더 자리는 비움
+    for (const [s, it] of v.cells) slots[it.id] = s;
+  }
+  const firstFree = (slots, reservedSet = new Set()) => {
+    const used = new Set([...Object.values(slots), ...reservedSet]);
+    let i = 0; while (used.has(i)) i++; return i;
+  };
+
+  function applyDrop(d) {
+    const v = currentView();
+    if (v.flat) return;
+    const g = gridOf();
+    const slots = openFolder ? (g.inner[openFolder] ||= {}) : g.top;
+    materialize(v, slots);
+
+    // 폴더 밖으로
+    if (d.over.key === 'fbar' && openFolder) {
+      const f = board.folders[openFolder];
+      f.keys = f.keys.filter((k) => k !== d.id);
+      delete slots[d.id];
+      for (const gg of Object.values(board.grids)) delete gg.inner?.[openFolder]?.[d.id];
+      const top = currentTopView();
+      materialize(top, g.top);
+      g.top[d.id] = firstFree(g.top);
+      if (!f.keys.length) { removeFolder(openFolder); closeFolder(); toast('폴더가 비어서 없앴습니다'); }
+      return saveBoard();
+    }
+
+    const to = +d.over.key;
+    const target = v.cells.get(to);
+    if (!target) { slots[d.id] = to; return saveBoard(); }        // 빈칸으로
+    if (target.id === d.id) return;
+
+    if (d.merge && !openFolder && !d.id.startsWith('f:')) {
+      if (target.folder) {                                       // 폴더에 넣기
+        const f = board.folders[target.folder.id];
+        f.keys.push(d.id);
+        const inner = (g.inner[target.folder.id] ||= {});
+        inner[d.id] = firstFree(inner);
+        delete slots[d.id];
+        toast(`"${f.name}" 폴더에 넣었습니다`);
+      } else {                                                   // 새 폴더
+        const id = 'f' + Date.now().toString(36);
+        const a = target.tile, b = data.tiles.find((t) => t.key === d.id);
+        const name = (a.repo && a.repo === b?.repo ? a.repo : a.hostName === b?.hostName && a.hostName !== '이 PC' ? a.hostName : '폴더').slice(0, 40);
+        board.folders[id] = { name, keys: [target.id, d.id] };
+        g.inner[id] = { [target.id]: 0, [d.id]: 1 };
+        delete slots[target.id]; delete slots[d.id];
+        slots[`f:${id}`] = to;
+        toast(`"${name}" 폴더를 만들었습니다. 연필 버튼으로 이름을 바꿀 수 있습니다`);
+      }
+      return saveBoard();
+    }
+    // 자리 맞바꾸기
+    slots[target.id] = d.from;
+    slots[d.id] = to;
+    saveBoard();
+  }
+  function currentTopView() { const f = openFolder; openFolder = null; const v = currentView(); openFolder = f; return v; }
+  function removeFolder(id) {
+    delete board.folders[id];
+    for (const gg of Object.values(board.grids)) { delete gg.inner?.[id]; delete gg.top?.[`f:${id}`]; }
+  }
+
+  // ---- 세션 설정 ----
+  function openDetail(key) {
+    const t = data.tiles.find((x) => x.key === key); if (!t) return;
+    editing = key;
+    $('dName').textContent = t.name;
+    $('dSub').textContent = [t.repo, t.branch, data.hosts.length > 1 ? t.hostName : '', t.folder].filter(Boolean).join(' · ');
+    $('dAgents').innerHTML = t.agents.length
+      ? t.agents.map((a) => `<div><i style="background:${COLOR[a.state]}"></i>${esc(a.type || 'agent')} · ${LABEL[a.state]}${a.since ? ' · ' + ago(a.since) : ''}${a.task ? ' · ' + esc(a.task) : ''}</div>`).join('')
+      : '<div class="sub">열린 에이전트 없음</div>';
+    if (t.siblings > 1) $('dAgents').innerHTML += `<div class="sub">같은 세션의 에이전트 ${t.siblings}개 중 ${t.nth}번. 메모와 작업 상태는 세션 단위라 함께 바뀝니다.</div>`;
+    $('dComment').value = t.comment || '';
+    const opts = Object.entries(STATUS);
+    if (t.status && !STATUS[t.status]) opts.push([t.status, t.status]);
+    $('dStatus').innerHTML = `<option value="">(그대로)</option>` + opts.map(([v, l]) => `<option value="${esc(v)}" ${v === t.status ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    $('detail').returnValue = '';
+    $('detail').showModal();
+  }
+  $('detail').addEventListener('close', async () => {
+    const v = $('detail').returnValue, key = editing; editing = null;
+    if (!key) return;
+    if (v === 'focus') return focus(key);
+    if (v !== 'save') return;
+    const t = data.tiles.find((x) => x.key === key);
+    const body = { key };
+    if ($('dComment').value !== (t?.comment || '')) body.comment = $('dComment').value;
+    if ($('dStatus').value && $('dStatus').value !== t?.status) body.status = $('dStatus').value;
+    if (Object.keys(body).length === 1) return;
+    const r = await post('/api/meta', body).catch(() => null);
+    toast(r?.ok ? '저장했습니다' : '저장 실패');
+  });
+
+  // ---- 폴더 설정 ----
+  function openFolderDlg(id) {
+    const f = board.folders[id]; if (!f) return;
+    fediting = id;
+    $('fNameIn').value = f.name;
+    $('fSub').textContent = `세션 ${f.keys.length}개. 폴더를 풀면 안의 세션은 맨 위 화면의 빈칸으로 돌아갑니다.`;
+    $('fdlg').returnValue = '';
+    $('fdlg').showModal();
+  }
+  $('fdlg').addEventListener('close', () => {
+    const v = $('fdlg').returnValue, id = fediting; fediting = null;
+    const f = board.folders[id]; if (!f) return;
+    if (v === 'save') {
+      const name = $('fNameIn').value.trim().slice(0, 40);
+      if (name && name !== f.name) { f.name = name; saveBoard(); render(); }
+    } else if (v === 'unfold') {
+      const g = gridOf();
+      const top = currentTopView();
+      materialize(top, g.top);
+      const at = g.top[`f:${id}`];
+      const keys = f.keys.slice();
+      removeFolder(id);
+      keys.forEach((k, i) => { g.top[k] = i === 0 && Number.isInteger(at) ? at : firstFree(g.top); });
+      if (openFolder === id) closeFolder();
+      saveBoard(); render();
+      toast('폴더를 풀었습니다');
+    }
+  });
+
+  // ---- 설정 창 ----
+  const opt = (n, sel) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${i + 1}</option>`).join('');
+  const segSet = (id, v) => $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  function paintSettings() {
+    const d = dims() || { cols: +(ls.get('lastCols') || 4), rows: +(ls.get('lastRows') || 3) };
+    segSet('sGridMode', dims() ? 'fixed' : 'auto');
+    $('sCols').innerHTML = opt(8, d.cols); $('sRows').innerHTML = opt(6, d.rows);
+    $('sGridPick').style.display = dims() ? 'flex' : 'none';
+    const v = data ? currentView() : null;
+    $('sGridHint').textContent = dims()
+      ? `한 페이지 ${d.cols * d.rows}칸${v ? ` · 지금 ${pageCount(v)}페이지` : ''} (좌우로 밀거나 아래 점을 눌러 넘김). 배열 크기마다 자리를 따로 기억합니다.`
+      : '타일 수에 맞춰 크기를 줄여 한 화면에 모두 보여 줍니다. 너무 많으면 스크롤.';
+    segSet('sSort', S.sort);
+    segSet('sSize', S.size);
+    $('sIdle').checked = S.hideIdle;
+    $('sSound').checked = S.sound;
+  }
+  const apply = () => { save(); paintSettings(); render(); };
+  $('setBtn').onclick = () => { if (jiggle) setJiggle(false); paintSettings(); $('settings').showModal(); };
+  $('sGridMode').onclick = (e) => {
+    const v = e.target.closest('button')?.dataset.v; if (!v) return;
+    S.grid = v === 'auto' ? 'auto' : `${ls.get('lastCols') || 4}x${ls.get('lastRows') || 3}`; page = 0; apply();
+  };
+  const pickGrid = () => { ls.set('lastCols', $('sCols').value); ls.set('lastRows', $('sRows').value); S.grid = `${$('sCols').value}x${$('sRows').value}`; page = 0; apply(); };
+  $('sCols').onchange = pickGrid; $('sRows').onchange = pickGrid;
+  $('sSize').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { S.size = v; apply(); } };
+  $('sSort').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { S.sort = v; page = 0; apply(); } };
+  $('sIdle').onchange = (e) => { S.hideIdle = e.target.checked; apply(); };
+  $('sSound').onchange = (e) => { S.sound = e.target.checked; apply(); if (S.sound) beep(); };
+  if (dims()) { ls.set('lastCols', String(dims().cols)); ls.set('lastRows', String(dims().rows)); }
+
+  $('hosts').onclick = (e) => {
+    const b = e.target.closest('[data-host]'); if (!b) return;
+    const id = b.dataset.host;
+    hiddenHosts.has(id) ? hiddenHosts.delete(id) : hiddenHosts.add(id);
+    ls.set('hiddenHosts', JSON.stringify([...hiddenHosts])); render();
+  };
+
+  // ---- 화면 꺼짐 방지 (HTTPS 또는 이 PC 에서만 동작) ----
+  const keepAwake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+  keepAwake();
+})();
+</script>
+</body>
+</html>

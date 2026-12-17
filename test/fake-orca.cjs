@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// 테스트용 가짜 orca CLI. 실제 Orca 없이 서버를 돌려볼 때 ORCA_BIN 으로 지정.
+// 출력 형식은 Orca 1.4.310 실측 기준 (worktree ps / terminal list / environment list 등).
+// 원격: env-mac(정상), env-dead(응답 실패). 대화 내용 필드에는 SECRET 을 넣어 유출 여부를 검사한다.
+const fs = require('fs');
+const raw = process.argv.slice(2).filter((x) => x !== '--json');
+const opt = (name) => { const i = raw.indexOf(name); return i >= 0 ? raw[i + 1] : null; };
+const env = opt('--environment');
+const words = [];
+for (const x of raw) { if (x.startsWith('--')) break; words.push(x); }
+const k = words.slice(0, 2).join(' ');
+const now = Date.now();
+const STATE = process.env.FAKE_ORCA_STATE;
+const meta = STATE && fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : {};
+if (process.env.FAKE_ORCA_LOG) fs.appendFileSync(process.env.FAKE_ORCA_LOG, raw.join(' ') + '\n');
+const out = (r) => console.log(JSON.stringify({ id: 'x', ok: true, result: r }));
+const fail = (code, message) => { console.log(JSON.stringify({ id: 'x', ok: false, error: { code, message } })); process.exit(1); };
+
+const agent = (paneKey, state, extra = {}) => ({
+  paneKey, address: 'term_x', orcaSessionId: 'sess', state, agentType: 'claude', stateStartedAt: now - 60000,
+  prompt: 'SECRET-PROMPT', lastAssistantMessage: 'SECRET-MESSAGE', toolInput: 'SECRET-TOOL', updatedAt: now,
+  ...extra,
+});
+const wt = (worktreeId, path, branch, agents, extra = {}) => ({
+  workspaceKind: 'git', worktreeId, repoId: worktreeId.split('::')[0], hostId: 'local', repo: path.split('/')[2], path, branch,
+  displayName: '', workspaceStatus: 'in-progress', comment: meta[worktreeId]?.comment ?? '', unread: false, isActive: false, isPinned: false,
+  preview: 'SECRET-PREVIEW', status: 'active', agents, environment: { id: 'local', name: 'local' }, ...extra,
+  ...(meta[worktreeId]?.status ? { workspaceStatus: meta[worktreeId].status } : {}),
+});
+
+const LOCAL = [
+  wt('r1::C:/git/shop-api', 'C:/git/shop-api', 'fix/token-refresh', [agent('tabA:leaf1', 'waiting')], { unread: true }),
+  wt('r2::C:/git/shop-web', 'C:/git/shop-web', 'feat/checkout', [
+    agent('tabB:leaf1', 'working', { mainAgent: { state: 'working', stateStartedAt: now - 400000 }, activity: { status: 'working', unread: false } }),
+    agent('tabB:leaf2', 'done', { activity: { status: 'done', unread: true } })], { unread: true }),
+  wt('r3::C:/git/docs', 'C:/git/docs', 'main', []),
+  wt('r4::C:/git/infra', 'C:/git/infra', 'chore/k8s', [agent('tabD:l', 'done', { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now - 5000 } })]),
+  wt('r5::C:/git/chat', 'C:/git/chat', 'feat/chat-only', [agent('chatX:l', 'working', { taskTitle: '결제 리팩터링' })]),
+];
+const MAC = [
+  wt('m1::/Users/me/git/app', '/Users/me/git/app', 'fix/ios-crash', [agent('mtab:mleaf', 'blocked')]),
+  wt('m2::/Users/me/git/site', '/Users/me/git/site', 'feat/blog', [agent('mtab2:l', 'working')]),
+];
+const TERMS = {
+  local: [
+    { handle: 'h1', worktreeId: 'r1::C:/git/shop-api', worktreePath: 'C:/git/shop-api', tabId: 'tabA', leafId: 'leaf1', connected: true },
+    { handle: 'h2', worktreeId: 'r2::C:/git/shop-web', worktreePath: 'C:/git/shop-web', tabId: 'tabB', leafId: 'leaf1', connected: true },
+    { handle: 'h3', worktreeId: 'r2::C:/git/shop-web', worktreePath: 'C:/git/shop-web', tabId: 'tabB', leafId: 'leaf2', connected: true },
+  ],
+  'env-mac': [{ handle: 'mh1', worktreeId: 'm1::/Users/me/git/app', worktreePath: '/Users/me/git/app', tabId: 'mtab', leafId: 'mleaf', connected: true }],
+};
+
+if (env === 'env-dead') fail('environment_unreachable', 'Old box 에 연결할 수 없습니다');
+const rows = env === 'env-mac' ? MAC : LOCAL;
+const sel = (opt('--worktree') || '').replace(/^id:/, '');
+
+if (k === 'status') out({ app: { running: true }, runtime: { state: 'ready', reachable: true, appVersion: '1.4.310-fake' } });
+else if (k === 'environment list') out({ environments: [{ id: 'env-mac', name: 'Mac mini' }, { id: 'env-dead', name: 'Old box' }] });
+else if (k === 'worktree ps') out({ worktrees: rows, totalCount: rows.length, truncated: false });
+else if (k === 'terminal list') out({ terminals: (TERMS[env || 'local'] || []).filter((t) => !sel || t.worktreeId === sel), truncated: false });
+else if (k === 'terminal switch') out({ switched: true });
+else if (k === 'worktree activate') out({ activated: true });
+else if (k === 'worktree set') {
+  const m = (meta[sel] ||= {});
+  const c = raw.find((x) => x.startsWith('--comment='));
+  if (c !== undefined) m.comment = c.slice('--comment='.length);
+  if (opt('--workspace-status')) m.status = opt('--workspace-status');
+  if (STATE) fs.writeFileSync(STATE, JSON.stringify(meta));
+  out({ worktree: { id: sel } });
+}
+else fail('unknown_command', `Unknown command: ${k}`); // terminal reveal 등 (1.4.310 에 없음)

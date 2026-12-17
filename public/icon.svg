@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Agent.D: 선글라스를 쓴 비밀요원 오리">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2433"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd84d"/>
+      <stop offset="1" stop-color="#f5b82e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- 턱시도 몸통 -->
+  <path d="M96 512 C104 404 170 352 256 352 C342 352 408 404 416 512 Z" fill="#11151c"/>
+  <!-- 셔츠 -->
+  <path d="M206 360 L256 470 L306 360 Z" fill="#f4f6fa"/>
+  <!-- 라펠 -->
+  <path d="M206 360 L246 452 L196 410 L222 398 Z" fill="#232a36"/>
+  <path d="M306 360 L266 452 L316 410 L290 398 Z" fill="#232a36"/>
+  <!-- 나비넥타이 -->
+  <path d="M256 384 L214 362 L214 410 Z M256 384 L298 362 L298 410 Z" fill="#0b0d11"/>
+  <circle cx="256" cy="386" r="11" fill="#0b0d11"/>
+  <!-- 머리 -->
+  <circle cx="256" cy="226" r="134" fill="url(#head)"/>
+  <!-- 깃털 한 가닥 -->
+  <path d="M250 94 C238 64 258 46 276 54 C262 62 262 78 268 94 Z" fill="#f5b82e"/>
+  <!-- 부리 -->
+  <path d="M176 276 C176 252 214 244 256 244 C298 244 336 252 336 276 C336 300 298 314 256 314 C214 314 176 300 176 276 Z" fill="#ff8a1f"/>
+  <path d="M184 280 C214 292 298 292 328 280" stroke="#d96a0a" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- 선글라스 -->
+  <path d="M136 186 H376" stroke="#0b0d11" stroke-width="16" stroke-linecap="round"/>
+  <path d="M146 182 H246 C246 224 228 240 196 240 C162 240 146 220 146 182 Z" fill="#0b0d11"/>
+  <path d="M266 182 H366 C366 220 350 240 316 240 C284 240 266 224 266 182 Z" fill="#0b0d11"/>
+  <path d="M164 194 L196 194" stroke="#5b6b85" stroke-width="8" stroke-linecap="round"/>
+  <path d="M284 194 L316 194" stroke="#5b6b85" stroke-width="8" stroke-linecap="round"/>
+</svg>

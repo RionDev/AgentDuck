@@ -1,0 +1,175 @@
+// 실제 Orca 없이 전체 흐름 확인: 가짜 orca CLI 로 서버를 띄우고 API 결과를 검사한다.
+// 실행: node test/smoke.mjs   (macOS / Windows / Linux)
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const tmp = mkdtempSync(join(tmpdir(), 'agentduck-'));
+const PORT = String(17000 + Math.floor(Math.random() * 1000));
+const LOG = join(tmp, 'calls.log');
+const env = {
+  ...process.env, AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
+  ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'),
+};
+const BASE = `http://127.0.0.1:${PORT}`;
+const get = async (p) => (await fetch(BASE + p)).json();
+const post = (p, body, headers = { 'content-type': 'application/json' }) =>
+  fetch(BASE + p, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body ?? {}) });
+const calls = () => (existsSync(LOG) ? readFileSync(LOG, 'utf8') : '');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let step = '';
+const check = (name) => { step = name; };
+
+const server = spawn(process.execPath, [join(ROOT, 'bin', 'agentduck.mjs'), 'serve'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+let stderr = '';
+server.stderr.on('data', (d) => { stderr += d; });
+try {
+  check('서버 기동 + 이 PC·원격 타일 수집');
+  let s = null;
+  for (let i = 0; i < 60; i++) {
+    try { s = await get('/api/state'); if (s.tiles.some((t) => t.hostName === 'Mac mini') && s.hosts.some((h) => h.id === 'env-dead' && h.error)) break; } catch {}
+    await sleep(250);
+  }
+  assert.ok(s, '서버 응답 없음');
+  const by = Object.fromEntries(s.tiles.map((t) => [t.worktreeId, t]));
+
+  check('에이전트 하나당 타일 하나');
+  const web = s.tiles.filter((t) => t.worktreeId === 'r2::C:/git/shop-web');
+  assert.equal(web.length, 2, '에이전트 2개인 세션은 타일 2개');
+  assert.deepEqual(web.map((t) => t.state).sort(), ['done', 'working']);
+  assert.deepEqual(web.map((t) => `${t.nth}/${t.siblings}`).sort(), ['1/2', '2/2']);
+  assert.notEqual(web[0].key, web[1].key);
+  assert.equal(s.tiles.filter((t) => t.worktreeId === 'r3::C:/git/docs').length, 1, '에이전트 없는 세션은 타일 1개');
+
+  check('상태 매핑');
+  assert.equal(by['r1::C:/git/shop-api'].state, 'needs_input');
+  assert.equal(by['r1::C:/git/shop-api'].unread, true);
+  // 안 읽음은 에이전트마다: shop-web 은 worktree 가 unread 여도 1번(작업 중)은 아니고 2번(완료)만
+  const sw = s.tiles.filter((t) => t.worktreeId === 'r2::C:/git/shop-web').sort((a, b) => a.nth - b.nth);
+  assert.deepEqual(sw.map((t) => t.unread), [false, true], '안 읽음은 에이전트 단위');
+  assert.equal(by['r3::C:/git/docs'].state, 'idle');
+  assert.equal(by['r4::C:/git/infra'].state, 'error', 'done + outcome failure → 오류');
+  assert.equal(by['r5::C:/git/chat'].task, '결제 리팩터링');
+  assert.equal(by['r1::C:/git/shop-api'].name, 'fix/token-refresh', 'displayName 이 없으면 브랜치');
+  assert.equal(by['r3::C:/git/docs'].name, 'docs', 'main 같은 기본 브랜치면 폴더 이름');
+
+  check('원격 호스트');
+  const m1 = by['m1::/Users/me/git/app'];
+  assert.equal(m1.hostName, 'Mac mini');
+  assert.equal(m1.state, 'needs_input', 'blocked → 입력 대기');
+  const dead = s.hosts.find((h) => h.id === 'env-dead');
+  assert.equal(dead.up, false, '응답 없는 원격은 끊김 표시');
+  assert.equal(s.counts.needs_input, 2);
+  assert.equal(s.counts.error, 1);
+
+  check('대화 내용·내부 키 비노출');
+  const text = JSON.stringify(s);
+  assert.ok(!/SECRET/.test(text), '대화 내용 필드가 응답에 있으면 안 됨');
+  assert.ok(!/paneKey/.test(text), 'paneKey 는 서버 내부용');
+
+  check('지금 Orca 창에 떠 있는 세션 표시');
+  const activeKeys = () => get('/api/state').then((x) => x.tiles.filter((t) => t.active).map((t) => t.key));
+  await sleep(1300);
+  assert.deepEqual(await activeKeys(), [web.find((t) => t.state === 'done').key],
+    '창에 떠 있는 칸(tabB:leaf2)의 타일만, 같은 세션의 다른 에이전트는 아님');
+
+  check('포커스: 이 PC (paneKey 에 맞는 터미널)');
+  let r = await (await post('/api/focus', { key: by['r1::C:/git/shop-api'].key })).json();
+  assert.equal(r.how, 'switch');
+  assert.match(calls(), /desktop terminal.focus h1 host/, "이 PC 는 열어 둔 연결로 전환");
+  assert.ok(!/terminal reveal/.test(calls()), '1.4.310 에 없는 terminal reveal 을 쓰면 안 됨');
+  assert.deepEqual(await activeKeys(), [by['r1::C:/git/shop-api'].key], '누른 타일이 바로 보는 중');
+  await sleep(1300);
+  assert.deepEqual(await activeKeys(), [by['r1::C:/git/shop-api'].key], 'Orca 창 상태를 다시 읽어도 그대로');
+
+  check('포커스: 같은 세션의 두 번째 에이전트');
+  const done2 = web.find((t) => t.state === 'done');
+  r = await (await post('/api/focus', { key: done2.key })).json();
+  assert.equal(r.how, 'switch');
+  assert.match(calls(), /desktop terminal.focus h3 host/);
+
+  check('포커스: 원격 → 이 PC 앱에 띄움');
+  r = await (await post('/api/focus', { key: m1.key })).json();
+  assert.equal(r.how, 'reveal');
+  assert.match(calls(), /desktop terminal\.reveal m1::\/Users\/me\/git\/app mtab mleaf runtime:env-mac/);
+  assert.ok(!/terminal switch --terminal mh1/.test(calls()), '이 PC 앱에 띄웠으면 원격 창은 건드리지 않음');
+  await sleep(1300);
+  assert.deepEqual(await activeKeys(), [m1.key], '원격 세션도 보는 중 표시 (어느 칸인지는 마지막으로 누른 타일)');
+
+  check('포커스: 원격, 이 PC 앱이 못 띄우면 원격 쪽으로');
+  r = await (await post('/api/focus', { key: by['m2::/Users/me/git/site'].key })).json();
+  assert.equal(r.how, 'activate');
+  assert.match(calls(), /worktree activate --worktree id:m2::\/Users\/me\/git\/site --environment env-mac/);
+  assert.deepEqual(await activeKeys(), [m1.key], '원격 창만 바뀐 경우 이 PC 창 표시는 그대로');
+
+  check('포커스: 터미널 없는 세션 (Chat)');
+  r = await (await post('/api/focus', { key: by['r5::C:/git/chat'].key })).json();
+  assert.equal(r.how, 'activate');
+  assert.match(calls(), /worktree activate --worktree id:r5::C:\/git\/chat/);
+
+  check('메모·작업 상태 변경 → Orca 반영');
+  const res = await post('/api/meta', { key: by['r2::C:/git/shop-web'].key, comment: '3/5 · 테스트 작성 중', status: 'in-review' });
+  assert.equal(res.status, 200);
+  assert.match(calls(), /worktree set --worktree id:r2::C:\/git\/shop-web --comment=3\/5 · 테스트 작성 중 --workspace-status in-review/);
+  s = await get('/api/state');
+  const w2 = s.tiles.find((t) => t.worktreeId === 'r2::C:/git/shop-web');
+  assert.equal(w2.comment, '3/5 · 테스트 작성 중');
+  assert.equal(w2.status, 'in-review');
+
+  check('타일 자리 저장');
+  const order = s.tiles.map((t) => t.key).reverse();
+  assert.equal((await post('/api/layout', { order })).status, 200);
+  s = await get('/api/state');
+  assert.deepEqual(s.tiles.map((t) => t.key), order);
+  const saved = JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8'));
+  assert.equal(saved.order[0], order[0]);
+  assert.equal(saved.port, 7878, '환경변수 포트는 설정 파일에 쓰지 않음');
+
+  check('보드 배치(빈칸 자리·폴더) 저장');
+  const k1 = by['r1::C:/git/shop-api'].key, k4 = by['r4::C:/git/infra'].key;
+  const boardIn = {
+    folders: { fwork: { name: '회사\n일', keys: [k1, k4, k1] }, 'bad id!': { name: 'x', keys: [] } },
+    grids: { '4x2': { top: { 'f:fwork': 0, [by['m1::/Users/me/git/app'].key]: 9, bad: -1 }, inner: { fwork: { [k1]: 0, [k4]: 3 }, nope: { [k1]: 0 } } }, '../x': { top: {} } },
+  };
+  assert.equal((await post('/api/board', { board: boardIn })).status, 200);
+  const bd = (await get('/api/state')).board;
+  assert.deepEqual(bd.folders, { fwork: { name: '회사 일', keys: [k1, k4] } }, '잘못된 폴더 id 는 버리고 중복 키 제거');
+  assert.deepEqual(Object.keys(bd.grids), ['4x2'], '잘못된 배열 이름은 버림');
+  assert.equal(bd.grids['4x2'].top[by['m1::/Users/me/git/app'].key], 9, '빈칸을 건너뛴 자리(9)도 그대로');
+  assert.equal(bd.grids['4x2'].top.bad, undefined, '음수 칸은 버림');
+  assert.deepEqual(Object.keys(bd.grids['4x2'].inner), ['fwork'], '없는 폴더의 안쪽 배치는 버림');
+  assert.deepEqual(JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).board, bd, '설정 파일에 저장');
+
+  check('플러그인 ping');
+  r = await (await post('/api/ping', {})).json();
+  assert.equal(r.needs_input, 2);
+
+  check('보안');
+  assert.equal((await post('/api/ping', '{}', { 'content-type': 'text/plain' })).status, 415, 'JSON 이 아닌 POST 거부');
+  assert.equal((await post('/api/ping', {}, { 'content-type': 'application/json', origin: 'http://evil.example' })).status, 403, '다른 출처 거부');
+  assert.equal((await post('/api/ping', {}, { 'content-type': 'application/json', origin: BASE })).status, 200, '같은 출처 허용');
+  assert.equal((await fetch(BASE + '/api/focus')).status, 405);
+  assert.equal((await fetch(BASE + '/api/state', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401, '프록시 경유 요청은 토큰 필요');
+  const token = JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).token;
+  assert.equal((await fetch(BASE + '/api/state?k=' + token, { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 200, '토큰이 있으면 허용');
+  assert.equal((await post('/api/layout', 'x'.repeat(1.2e6))).status, 413, '큰 본문 거부');
+  assert.equal((await post('/api/focus', { key: 'nope' })).status, 404);
+
+  check('정적 파일');
+  assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
+  assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);
+
+  console.log('smoke OK', s.counts, `hosts=${s.hosts.map((h) => `${h.name}:${h.up ? 'up' : 'down'}`).join(',')}`);
+} catch (e) {
+  console.error(`실패 단계: ${step}`);
+  if (stderr) console.error('서버 stderr:\n' + stderr);
+  throw e;
+} finally {
+  server.kill();
+  await sleep(200);
+  rmSync(tmp, { recursive: true, force: true });
+}

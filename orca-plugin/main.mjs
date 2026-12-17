@@ -1,0 +1,59 @@
+// Agent.D 플러그인: 에이전트 상태가 바뀌면 보드 서버에 즉시 다시 읽기를 요청하고,
+// Orca 상태 표시줄에 기다리는 세션 수를 보여준다.
+// 서버가 없어도 Orca 동작에는 영향이 없다 (보드는 2초 폴링으로도 갱신됨).
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+const DATA_DIR = process.env.AGENTDUCK_HOME || (process.platform === 'win32'
+  ? join(process.env.APPDATA || join(homedir(), 'AppData', 'Roaming'), 'agentduck')
+  : join(homedir(), '.agentduck'));
+
+async function base() {
+  try { return `http://127.0.0.1:${JSON.parse(await readFile(join(DATA_DIR, 'config.json'), 'utf8')).port || 7878}`; }
+  catch { return 'http://127.0.0.1:7878'; }
+}
+
+export default async function activate(orca) {
+  const canItem = orca.host?.has?.('statusBar.update') === true;
+  let shown = '';
+  let timer = null;
+
+  async function refresh() {
+    const url = await base();
+    try {
+      // ping 은 서버가 이 PC 를 다시 읽은 뒤 개수를 돌려준다
+      const r = await fetch(url + '/api/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      const c = await r.json();
+      const n = (c.needs_input || 0) + (c.error || 0);
+      setItem(n > 0
+        ? { text: `${n} 대기`, tone: 'warning', icon: 'bell', tooltip: `Agent.D: ${n}개 세션이 기다리는 중` }
+        : { text: 'Agent.D', tone: 'neutral', icon: 'link', tooltip: 'Agent.D' });
+      return c;
+    } catch {
+      setItem({ text: 'Agent.D 꺼짐', tone: 'warning', icon: 'link', tooltip: '보드 서버가 꺼져 있음: agentduck open' });
+      return null;
+    }
+  }
+  function setItem(item) {
+    if (!canItem) return;
+    const sig = JSON.stringify(item);
+    if (sig === shown) return;
+    shown = sig;
+    orca.host.call('statusBar.update', { id: 'agentduck', ...item }).catch(() => { shown = ''; });
+  }
+
+  // 같은 전이가 2~3번 연달아 오므로 짧게 묶어서 한 번만 보낸다
+  orca.events.on('agent.status.changed', () => {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 150);
+  });
+
+  orca.commands.register('agentduck.status', async () => {
+    const c = await refresh();
+    if (!c) return 'Agent.D 서버가 꺼져 있습니다. 터미널에서 agentduck open 을 실행하세요.';
+    return `대기 ${c.needs_input || 0} · 오류 ${c.error || 0} · 작업 ${c.working || 0} · 완료 ${c.done || 0}`;
+  });
+
+  void refresh();
+}
