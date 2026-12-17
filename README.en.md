@@ -73,7 +73,7 @@ agentduck autostart      # start automatically when you log in
 | Gray | Idle (can be hidden in settings) |
 | Thick white border + "보는 중" | The session currently shown in Orca on your PC |
 
-One tile per agent. The title is `session name · branch`; the line below is the agent name shown on the Orca tab (and the note).
+One tile per agent. By default the title is `session name · branch` and the line below is the agent name shown on the Orca tab (and the note); **Tile content** in settings changes each line.
 If a session runs two agents you get two tiles, told apart by tab name. When tab names are missing or the same, they are marked `claude 1/2` and `claude 2/2`.
 
 ## Getting the hang of it
@@ -96,7 +96,7 @@ Positions and folders are saved on the PC and shared by every device.
 
 - The **pencil button** edits the Orca note and task status (todo, in progress, in review, done). The note shows on the tile as one line, handy for tracking progress.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
-- **Settings** set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
+- **Settings** set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen), tile content (pick session name, branch, tab name, note and more for each line), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
 - Flip pages by swiping, the dots at the bottom, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
 - The host buttons in the bottom bar (`이 PC` = this PC, `Mac mini` …) hide or show that machine's sessions.
 

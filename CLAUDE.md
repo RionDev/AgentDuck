@@ -55,7 +55,8 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   보이는 칸 모두(`visiblePanes`: 탭 그룹마다 활성 탭, 탭 안 분할이면 그 칸들). 배치를 못 받으면 보드에서 마지막으로 누른 타일, 그것도 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)
 - 타일 이름(`name`): displayName → 브랜치 → 폴더 중 main/master/develop 같은 기본 이름이 아닌 첫 값
 - 탭 이름(`tab`): 에이전트 `displayName` → `conversationName` (이 PC 실측에서 Orca 탭 이름과 같음. 원격도 worktree ps 에 늘 옴).
-  타일: 제목 = `name · 브랜치`(같으면 하나), 둘째 줄 = `탭 이름 · 메모`. `claude 1/2` 는 탭 이름이 없거나 같은 세션에서 겹칠 때만 (사용자 결정)
+  타일 내용은 보드 설정 "타일 내용"(기기별 localStorage `tileLines`)에서 줄(제목·둘째·아래)마다 항목 칩을 골라 순서대로. 빈 값·앞에서 나온 값은 건너뜀.
+  기본: 제목 `세션 이름 · 브랜치`, 둘째 `탭 이름 · 메모`, 아래 `에이전트 번호 · 작업 상태 · 호스트`. 에이전트 번호는 탭 이름이 없거나 같은 세션에서 겹칠 때만, 호스트는 PC 가 둘 이상일 때만 (사용자 결정)
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
   보드 화면이 계산해 `POST /api/board` 로 통째로 보내고 서버는 `sanitizeBoard` 로 검사만. 폴더 소속은 하나, 칸은 배열 크기마다.

@@ -215,6 +215,16 @@
   .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
   .btn.primary:hover { background: #fff; }
   .hint { font-size: 13px; color: var(--mute); margin-top: 8px; line-height: 1.6; }
+  .tpl-prev { display: grid; grid-template-columns: 240px; grid-auto-rows: 178px; justify-content: center; --fs: 22px; margin-bottom: 12px; pointer-events: none; }
+  .tpl-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: start; padding: 6px 0; }
+  .tpl-row > span { font-size: 13px; color: var(--dim); padding-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid var(--line2); background: transparent; color: var(--mute);
+    font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .chip:hover { color: var(--text); }
+  .chip.on { background: var(--raised2); color: var(--text); border-color: transparent; }
+  .chip b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 11px; }
+  .linkbtn { border: 0; background: none; color: var(--dim); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
   /* 설정 */
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
   .seg button { flex: 1; min-width: 0; height: 36px; border: 0; background: transparent; color: var(--dim); border-radius: 8px;
@@ -312,7 +322,14 @@
       <button type="button" data-v="l">대</button>
       <button type="button" data-v="fill">화면 맞춤</button>
     </div>
-    <div class="hint">소·중·대는 창 크기가 바뀌어도 그대로입니다 (창이 작아 다 안 들어갈 때만 줄어듦). 화면 맞춤은 남는 공간을 채웁니다.</div>
+    <div class="hint">소·중·대는 창 크기가 바뀌어도 그대로입니다 (창이 작아 다 안 들어갈 때만 줄어듦). 화면 맞춤은 비율을 유지한 채 창에 맞게 키웁니다.</div>
+
+    <label>타일 내용</label>
+    <div class="tpl-prev" id="sPrev"></div>
+    <div id="sLines"></div>
+    <div class="hint">줄마다 보여 줄 항목을 누른 순서대로 이어 붙입니다. 빈 값과 앞에서 이미 나온 값은 건너뜁니다.
+      호스트는 PC 가 둘 이상일 때, 에이전트 번호는 탭 이름이 없거나 같은 세션에서 겹칠 때만 나옵니다.
+      <button type="button" class="linkbtn" id="sLinesReset">기본값으로</button></div>
 
     <label>순서</label>
     <div class="seg" id="sSort">
@@ -367,7 +384,20 @@
     grid: /^(auto|\d+x\d+)$/.test(ls.get('grid') || '') ? ls.get('grid') : '4x3', // 기본: 가로 4 × 세로 3
     size: ['s', 'm', 'l', 'fill'].includes(ls.get('size')) ? ls.get('size') : 'm',     // 타일 크기, 기본 중
   };
-  const save = () => { ls.set('sort', S.sort); ls.set('hideIdle', S.hideIdle ? '1' : '0'); ls.set('sound', S.sound ? '1' : '0'); ls.set('grid', S.grid); ls.set('size', S.size); };
+  // 타일 내용: 줄마다 보여 줄 항목 (기기별)
+  const FIELDS = { session: '세션 이름', branch: '브랜치', tab: '탭 이름', folder: '폴더', repo: '저장소', memo: '메모',
+    task: '작업 제목', host: '호스트', status: '작업 상태', agent: '에이전트 번호' };
+  const LINES = [['title', '제목 줄'], ['sub', '둘째 줄'], ['foot', '아래 줄']];
+  const DEF_LINES = { title: ['session', 'branch'], sub: ['tab', 'memo'], foot: ['agent', 'status', 'host'] };
+  const readLines = () => {
+    try {
+      const v = JSON.parse(ls.get('tileLines') || 'null'), out = {}, used = new Set();
+      for (const [ln] of LINES) out[ln] = (Array.isArray(v?.[ln]) ? v[ln] : []).filter((k) => FIELDS[k] && !used.has(k) && used.add(k));
+      return v ? out : structuredClone(DEF_LINES);
+    } catch { return structuredClone(DEF_LINES); }
+  };
+  S.lines = readLines();
+  const save = () => { ls.set('tileLines', JSON.stringify(S.lines)); ls.set('sort', S.sort); ls.set('hideIdle', S.hideIdle ? '1' : '0'); ls.set('sound', S.sound ? '1' : '0'); ls.set('grid', S.grid); ls.set('size', S.size); };
   const dims = () => { const m = /^(\d+)x(\d+)$/.exec(S.grid); return m ? { cols: +m[1], rows: +m[2] } : null; };
 
   let data = null, prevAlert = null, editing = null, fediting = null;
@@ -459,6 +489,7 @@
   // ---- 크기 계산 ----
   // 타일 크기 (소·중·대는 고정 크기, 화면 맞춤은 남는 공간을 채움)
   const SIZES = { s: { w: 160, h: 118 }, m: { w: 210, h: 156 }, l: { w: 270, h: 200 } };
+  const RATIO = 210 / 156, MIN_W = 150; // 타일 가로세로 비율 (화면 맞춤도 이 비율), 자동 배열의 최소 너비
   function layout(n) {
     const g = $('grid'), gap = 10, d = dims(), size = SIZES[S.size];
     const W = g.clientWidth - gap * 2, Hh = g.clientHeight - gap * 2;
@@ -470,41 +501,60 @@
       const k = Math.min(1, (W - gap * (cols - 1)) / (size.w * cols), (Hh - gap * (d.rows - 1)) / (size.h * d.rows));
       w = size.w * k; h = size.h * k;
     } else if (d) {
+      // 고정 칸 + 화면 맞춤: 칸이 창에 꽉 차도록 키우되 타일 비율은 그대로
       cols = d.cols;
-      w = (W - gap * (cols - 1)) / cols;
-      h = (Hh - gap * (d.rows - 1)) / d.rows;
+      const cw = (W - gap * (cols - 1)) / cols, ch = (Hh - gap * (d.rows - 1)) / d.rows;
+      w = Math.min(cw, ch * RATIO); h = w / RATIO;
     } else if (size) {
       // 자동 배열 + 고정 크기: 한 줄에 들어가는 만큼, 넘치면 스크롤
       cols = Math.max(1, Math.min(n || 1, Math.floor((W + gap) / (size.w + gap))));
       const k = Math.min(1, (W - gap * (cols - 1)) / (size.w * cols));
       w = size.w * k; h = size.h * k;
     } else {
-      let best = { cols: 1, w: W, h: 120, score: 0 };
+      // 자동 배열 + 화면 맞춤: 타일이 가장 커지는 열 수, 비율은 그대로. 너무 작아지면 최소 크기로 스크롤
+      let best = { cols: 1, w: 0 };
       for (let c = 1; c <= Math.max(1, n); c++) {
         const rows = Math.ceil(n / c);
-        const tw = (W - gap * (c - 1)) / c, th = Math.min((Hh - gap * (rows - 1)) / rows, tw * 0.9);
-        const score = Math.min(tw, th * 1.25);
-        if (score > best.score) best = { cols: c, w: tw, h: th, score };
+        const tw = Math.min((W - gap * (c - 1)) / c, ((Hh - gap * (rows - 1)) / rows) * RATIO);
+        if (tw > best.w) best = { cols: c, w: tw };
       }
-      if (best.w < 132 || best.h < 104) { const c = Math.max(1, Math.floor((W + gap) / (132 + gap))); best = { cols: c, w: (W - gap * (c - 1)) / c, h: 104 }; }
-      ({ cols, w, h } = best);
+      if (best.w < MIN_W) { const c = Math.max(1, Math.min(n || 1, Math.floor((W + gap) / (MIN_W + gap)))); best = { cols: c, w: Math.min(MIN_W, (W - gap * (c - 1)) / c) }; }
+      cols = best.cols; w = best.w; h = w / RATIO;
     }
-    const fixed = !!size;
-    g.style.gridTemplateColumns = fixed ? `repeat(${cols}, ${Math.floor(w)}px)` : `repeat(${cols}, minmax(0, 1fr))`;
+    g.style.gridTemplateColumns = `repeat(${cols}, ${Math.floor(w)}px)`;
     g.style.gridAutoRows = `${Math.max(40, Math.floor(h))}px`;
-    g.style.justifyContent = fixed ? 'center' : '';
-    g.style.alignContent = fixed && d ? 'center' : 'start';
+    g.style.justifyContent = 'center';
+    g.style.alignContent = d ? 'center' : 'start';
     const fs = Math.max(11, Math.min(26, Math.min(w / 10.5, h / 6.2)));
     g.style.setProperty('--fs', `${fs.toFixed(1)}px`);
   }
 
+  function fieldVal(t, k, multi) {
+    switch (k) {
+      case 'session': return t.name;
+      case 'branch': return t.branch;
+      case 'tab': return t.tab;
+      case 'folder': return t.folder;
+      case 'repo': return t.repo;
+      case 'memo': return t.comment;
+      case 'task': return t.task;
+      case 'host': return multi ? t.hostName : '';
+      case 'status': return t.status && t.status !== 'in-progress' ? STATUS[t.status] || '' : '';
+      case 'agent': // 같은 세션 에이전트는 탭 이름으로 구분. 탭 이름이 없거나 겹칠 때만
+        return t.siblings > 1 && (!t.tab || (data?.tiles || []).some((x) => x !== t && x.worktreeId === t.worktreeId && x.hostId === t.hostId && x.tab === t.tab))
+          ? `${t.type || 'agent'} ${t.nth}/${t.siblings}` : '';
+    }
+    return '';
+  }
+
   function tileHtml(t, slot, multi, now) {
     const m = marks.get(t.key); const extra = m && m.until > now ? m.cls : '';
-    // 제목: 세션 이름 · 브랜치. 아래 줄: 탭 이름(에이전트 이름) · 메모
-    const title = [t.name, t.branch !== t.name ? t.branch : ''].filter(Boolean).join(' · ');
-    const line = [t.tab || (t.siblings > 1 ? t.task : ''), t.comment].filter(Boolean).join(' · ');
-    // 같은 세션 에이전트는 탭 이름으로 구분. 탭 이름이 없거나 겹칠 때만 claude 1/2
-    const nthShown = t.siblings > 1 && (!t.tab || (data?.tiles || []).some((x) => x !== t && x.worktreeId === t.worktreeId && x.hostId === t.hostId && x.tab === t.tab));
+    // 줄마다 설정한 항목. 빈 값과 앞에서 나온 값은 건너뜀
+    const seen = new Set();
+    const pick = (ln) => S.lines[ln].map((k) => ({ k, v: fieldVal(t, k, multi) })).filter((x) => x.v && !seen.has(x.v) && seen.add(x.v));
+    const tl = pick('title'), sl = pick('sub'), fl = pick('foot');
+    const title = tl.map((x) => x.v).join(' · ') || t.name;
+    const line = sl.map((x) => x.v).join(' · ');
     const st = t.offline ? '연결 끊김' : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
     return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
       <button class="t-edit" data-edit="${esc(t.key)}" title="이 세션 설정" aria-label="이 세션 설정">${ic('edit')}</button>
@@ -513,9 +563,7 @@
       ${line ? `<div class="t-line">${esc(line)}</div>` : ''}
       <div class="t-foot">
         <span class="t-now">${ic('eye')}보는 중</span>
-        ${nthShown ? `<span class="meta">${esc(t.type || 'agent')} ${t.nth}/${t.siblings}</span>` : ''}
-        ${t.status && STATUS[t.status] !== undefined && t.status !== 'in-progress' ? `<span class="meta">${esc(STATUS[t.status])}</span>` : ''}
-        ${multi ? `<span class="meta hn">${esc(t.hostName)}</span>` : ''}
+        ${fl.map((x) => `<span class="meta${x.k === 'host' ? ' hn' : ''}">${esc(x.v)}</span>`).join('')}
         ${t.unread ? '<span class="unread" title="안 읽음: Orca에서 아직 열어보지 않은 새 결과">!</span>' : ''}
       </div>
     </section>`;
@@ -935,11 +983,31 @@
       ? `한 페이지 ${d.cols * d.rows}칸${v ? ` · 지금 ${pageCount(v)}페이지` : ''} (좌우로 밀거나 아래 점을 눌러 넘김). 배열 크기마다 자리를 따로 기억합니다.`
       : '타일 수에 맞춰 크기를 줄여 한 화면에 모두 보여 줍니다. 너무 많으면 스크롤.';
     segSet('sSort', S.sort);
+    paintLines();
     segSet('sSize', S.size);
     $('sIdle').checked = S.hideIdle;
     $('sSound').checked = S.sound;
   }
   const apply = () => { save(); paintSettings(); render(); };
+  const PREVIEW = { key: 'preview', hostId: 'p', hostName: 'Mac mini', worktreeId: 'p', name: 'iRMS_FE', branch: 'main', tab: '로그인 버그 수정',
+    folder: 'iRMS_FE', repo: 'irms-frontend', comment: '3/5 · 테스트 작성', task: '', status: 'in-review', state: 'working', type: 'claude',
+    nth: 1, siblings: 1, unread: true, active: false, agents: [] };
+  function paintLines() {
+    $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
+    const used = new Set(Object.values(S.lines).flat());
+    $('sLines').innerHTML = LINES.map(([ln, label]) => `<div class="tpl-row"><span>${label}</span><div class="chips">${
+      [...S.lines[ln], ...Object.keys(FIELDS).filter((k) => !used.has(k))].map((k) => {
+        const i = S.lines[ln].indexOf(k);
+        return `<button type="button" class="chip${i >= 0 ? ' on' : ''}" data-line="${ln}" data-k="${k}">${i >= 0 ? `<b>${i + 1}</b>` : ''}${FIELDS[k]}</button>`;
+      }).join('')}</div></div>`).join('');
+  }
+  $('sLines').onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const arr = S.lines[b.dataset.line], i = arr.indexOf(b.dataset.k);
+    if (i >= 0) arr.splice(i, 1); else arr.push(b.dataset.k);
+    apply();
+  };
+  $('sLinesReset').onclick = () => { S.lines = structuredClone(DEF_LINES); apply(); };
   $('setBtn').onclick = () => { if (jiggle) setJiggle(false); paintSettings(); $('settings').showModal(); };
   $('sGridMode').onclick = (e) => {
     const v = e.target.closest('button')?.dataset.v; if (!v) return;
