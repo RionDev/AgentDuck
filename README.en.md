@@ -86,17 +86,18 @@ Long-press a tile and the board starts to jiggle; drag tiles anywhere. Empty slo
 Hold a tile over another one for a moment and drop it to make a folder. A folder tile takes the color of the most urgent session inside.
 Positions and folders are saved on the PC and shared by every device.
 
-### Notes and task status, a layout for each device
+### Notes and task status, what each tile shows
 
 <p align="center">
 <img src="docs/images/edit.png" height="400" alt="Dialog for editing a session's note and task status">
 &nbsp;&nbsp;
-<img src="docs/images/settings.png" height="400" alt="Settings dialog">
+<img src="docs/images/content.png" height="400" alt="Tile content settings: drag chips into each line">
 </p>
 
 - The **pencil button** edits the Orca note and task status (todo, in progress, in review, done). The note shows on the tile as one line, handy for tracking progress.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
-- **Settings** set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen), tile content (pick session name, branch, tab name, note and more for each line), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
+- **Tile content** (settings): drag chips such as session name, branch, tab name, folder, repo, note, task status and host into the title line, second line or bottom line, and order them. The preview updates as you go.
+- **Settings** also set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
 - Flip pages by swiping, the dots at the bottom, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
 - Remote PC sessions refresh every 3 seconds by default; settings offer 2, 3, 5 or 10 seconds (shorter means more load on this PC).
 - The host buttons in the bottom bar (`이 PC` = this PC, `Mac mini` …) hide or show that machine's sessions.
