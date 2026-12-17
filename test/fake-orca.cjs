@@ -32,7 +32,7 @@ const LOCAL = [
   wt('r1::C:/git/shop-api', 'C:/git/shop-api', 'fix/token-refresh', [agent('tabA:leaf1', 'waiting')], { unread: true }),
   wt('r2::C:/git/shop-web', 'C:/git/shop-web', 'feat/checkout', [
     agent('tabB:leaf1', 'working', { mainAgent: { state: 'working', stateStartedAt: now - 400000 }, activity: { status: 'working', unread: false } }),
-    agent('tabB:leaf2', 'done', { activity: { status: 'done', unread: true } })], { unread: true }),
+    agent('tabC:leaf2', 'done', { activity: { status: 'done', unread: true } })], { unread: true }),
   wt('r3::C:/git/docs', 'C:/git/docs', 'main', []),
   wt('r4::C:/git/infra', 'C:/git/infra', 'chore/k8s', [agent('tabD:l', 'done', { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now - 5000 }, activity: { unread: true } })]),
   wt('r5::C:/git/chat', 'C:/git/chat', 'feat/chat-only', [agent('chatX:l', 'working', { taskTitle: '결제 리팩터링' })]),
@@ -45,7 +45,7 @@ const TERMS = {
   local: [
     { handle: 'h1', worktreeId: 'r1::C:/git/shop-api', worktreePath: 'C:/git/shop-api', tabId: 'tabA', leafId: 'leaf1', connected: true },
     { handle: 'h2', worktreeId: 'r2::C:/git/shop-web', worktreePath: 'C:/git/shop-web', tabId: 'tabB', leafId: 'leaf1', connected: true },
-    { handle: 'h3', worktreeId: 'r2::C:/git/shop-web', worktreePath: 'C:/git/shop-web', tabId: 'tabB', leafId: 'leaf2', connected: true },
+    { handle: 'h3', worktreeId: 'r2::C:/git/shop-web', worktreePath: 'C:/git/shop-web', tabId: 'tabC', leafId: 'leaf2', connected: true },
   ],
   'env-mac': [{ handle: 'mh1', worktreeId: 'm1::/Users/me/git/app', worktreePath: '/Users/me/git/app', tabId: 'mtab', leafId: 'mleaf', connected: true }],
 };

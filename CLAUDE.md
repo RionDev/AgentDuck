@@ -44,14 +44,15 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   실패하면 CLI 로 돌아간다(30초 동안 CLI). 원격 폴링·메모 변경·activate 는 CLI. `AGENTDUCK_NO_DESKTOP=1` 이면 CLI 만
 - 이 PC: `orca worktree ps --json` (SSH 대상 포함). 원격: `orca environment list --json` → 각 id 로 `worktree ps --environment <id> --json`
 - 상태 매핑(`agentState`): `mainAgent.state ?? state`. `waiting`/`blocked` → needs_input, `working`(+interactivePrompt 에 questions/approval) → needs_input,
+  메인이 끝났어도 `state` 나 `programStatus.state` 가 `working` 이면 working (서브 에이전트·터미널이 아직 일함),
   `done`+`outcome: failure` → error, `done` → done, 그 외 idle. 타일 상태는 worktree 안 에이전트 중 가장 급한 것
 - 타일은 **에이전트 하나당 하나** (사용자 요구). 키 `<hostId>|<worktreeId>|<paneKey>`, 에이전트 없는 worktree 는 `<hostId>|<worktreeId>` 하나.
   `nth/siblings` 로 같은 세션의 몇 번째인지 표시. 메모·작업 상태는 worktree 단위라 형제 타일이 함께 바뀜.
   안 읽음(`unread`) = worktree `unread` 이고 그 에이전트의 `activity.unread` 가 false 가 아닐 때. worktree 값만 쓰면 한쪽만 새 결과여도 형제 모두 표시되고,
   activity.unread 만 쓰면 이미 본 세션도 Orca 활동 목록에서 안 지운 항목 때문에 계속 안 읽음(실측 2026-12-17)
 - "보는 중"(tile.active, 굵은 흰 테두리): 작업자로 `window.list` → main 창 `view.activeWorkspace {hostId: local|runtime:<envId>, workspaceKey}`.
-  이 PC 세션은 `terminal.list {includeVisualLayouts}` 의 activeTabId/activeLeafId 로 칸까지. 원격은 Orca 가 이 PC 창의 칸을 안 알려줘서
-  보드에서 마지막으로 누른 타일로, 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)
+  `terminal.list {worktree, includeVisualLayouts}` (원격은 `executionHostId: runtime:<envId>` 를 붙이면 이 PC 창 배치가 옴)에서
+  보이는 칸 모두(`visiblePanes`: 탭 그룹마다 활성 탭, 탭 안 분할이면 그 칸들). 배치를 못 받으면 보드에서 마지막으로 누른 타일, 그것도 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)
 - 타일 이름: displayName → 브랜치 → 폴더 중 main/master/develop 같은 기본 이름이 아닌 첫 값
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.

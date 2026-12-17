@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const FAKE = path.join(__dirname, 'fake-orca.cjs');
 const log = (s) => process.env.FAKE_ORCA_LOG && fs.appendFileSync(process.env.FAKE_ORCA_LOG, s + '\n');
 const cli = (args) => JSON.parse(execFileSync(process.execPath, [FAKE, ...args, '--json'], { env: { ...process.env, FAKE_ORCA_LOG: '' } }));
-let shown = { hostId: 'local', worktreeId: 'r2::C:/git/shop-web', tabId: 'tabB', leafId: 'leaf2' };
+let shown = { hostId: 'local', worktreeId: 'r2::C:/git/shop-web', tabId: 'tabC', leafId: 'leaf2' };
 
 class RuntimeClient {
   async call(method, p) {
@@ -26,8 +26,14 @@ class RuntimeClient {
       log(`desktop terminal.list ${p.worktree}`);
       const r = cli(['terminal', 'list', ...(p.worktree ? ['--worktree', p.worktree] : [])]);
       if (p.includeVisualLayouts && shown.hostId === 'local') {
+        // 실제 Orca 형식: 탭 그룹 → 탭마다 panes(터미널 하나 또는 분할). 같은 탭의 칸들은 화면 분할이라 함께 보인다
+        const terms = r.result.terminals.filter((t) => t.worktreeId === shown.worktreeId);
+        const tabIds = [...new Set(terms.map((t) => t.tabId))];
+        const node = (t) => ({ type: 'terminal', handle: t.handle, tabId: t.tabId, leafId: t.leafId, connected: true });
         r.result.visualLayouts = [{ worktreeId: shown.worktreeId, root: { type: 'group', activeTabId: shown.tabId,
-          tabs: [{ tabId: shown.tabId, activeLeafId: shown.leafId, panes: { type: 'split', children: [] } }] } }];
+          tabs: tabIds.map((id) => { const ts = terms.filter((t) => t.tabId === id);
+            return { tabId: id, activeLeafId: id === shown.tabId ? shown.leafId : ts[0].leafId,
+              panes: ts.length === 1 ? node(ts[0]) : { type: 'split', direction: 'horizontal', children: ts.map(node) } }; }) } }];
       }
       return r;
     }

@@ -77,7 +77,22 @@ try {
   const activeKeys = () => get('/api/state').then((x) => x.tiles.filter((t) => t.active).map((t) => t.key));
   await sleep(1300);
   assert.deepEqual(await activeKeys(), [web.find((t) => t.state === 'done').key],
-    '창에 떠 있는 칸(tabB:leaf2)의 타일만, 같은 세션의 다른 에이전트는 아님');
+    '보이는 탭(tabC)의 타일만, 다른 탭의 에이전트는 아님');
+  {
+    const { visiblePanes } = await import('../lib/hosts.mjs');
+    const term = (tab, leaf) => ({ type: 'terminal', tabId: tab, leafId: leaf });
+    // 화면 두 칸(그룹 둘) + 왼쪽 탭 안 분할: 보이는 칸 모두, 가려진 탭은 아님
+    const root = { type: 'split', children: [
+      { type: 'group', activeTabId: 't1', tabs: [
+        { tabId: 't1', activeLeafId: 'a', panes: { type: 'split', children: [term('t1', 'a'), term('t1', 'b')] } },
+        { tabId: 't2', activeLeafId: 'c', panes: term('t2', 'c') }] },
+      { type: 'group', activeTabId: 't3', tabs: [{ tabId: 't3', activeLeafId: 'd', panes: term('t3', 'd') }] }] };
+    assert.deepEqual([...visiblePanes(root)].sort(), ['t1:a', 't1:b', 't3:d'], '분할 화면이면 보이는 칸 모두');
+    const { agentState } = await import('../lib/hosts.mjs');
+    assert.equal(agentState({ state: 'working', mainAgent: { state: 'done' } }), 'working', '메인은 끝났어도 서브 에이전트가 일하면 작업 중');
+    assert.equal(agentState({ state: 'done', mainAgent: { state: 'done' }, programStatus: { state: 'working' } }), 'working', '터미널이 일하는 중이면 작업 중');
+    assert.equal(agentState({ state: 'done', mainAgent: { state: 'waiting' }, programStatus: { state: 'working' } }), 'needs_input', '입력 대기가 먼저');
+  }
 
   check('포커스: 이 PC (paneKey 에 맞는 터미널)');
   let r = await (await post('/api/focus', { key: by['r1::C:/git/shop-api'].key })).json();
