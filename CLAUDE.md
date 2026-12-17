@@ -92,7 +92,7 @@ docs/design-v2.md   설계 문서 (3판)
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
-- Actions: `ci.yml` (main·develop push/PR, 3 OS × Node 20·22, npm test), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
+- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 20·22, npm test). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
 - 커밋 작성자는 이 저장소 로컬 설정(GitHub noreply 주소). 전역 git 이메일을 쓰지 않는다
 
 ## 개발/테스트

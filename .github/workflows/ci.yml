@@ -1,11 +1,10 @@
-# 테스트: develop·main 에 올라오는 커밋과 PR 마다 세 OS × Node 20·22 에서 npm test
+# 테스트: main(릴리즈 브랜치)에 병합될 때만 세 OS × Node 20·22 에서 npm test
 name: CI
 
 on:
   push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
