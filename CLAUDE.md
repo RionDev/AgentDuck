@@ -53,7 +53,9 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - "보는 중"(tile.active, 굵은 흰 테두리): 작업자로 `window.list` → main 창 `view.activeWorkspace {hostId: local|runtime:<envId>, workspaceKey}`.
   `terminal.list {worktree, includeVisualLayouts}` (원격은 `executionHostId: runtime:<envId>` 를 붙이면 이 PC 창 배치가 옴)에서
   보이는 칸 모두(`visiblePanes`: 탭 그룹마다 활성 탭, 탭 안 분할이면 그 칸들). 배치를 못 받으면 보드에서 마지막으로 누른 타일, 그것도 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)
-- 타일 이름: displayName → 브랜치 → 폴더 중 main/master/develop 같은 기본 이름이 아닌 첫 값
+- 타일 이름(`name`): displayName → 브랜치 → 폴더 중 main/master/develop 같은 기본 이름이 아닌 첫 값
+- 탭 이름(`tab`): 에이전트 `displayName` → `conversationName` (이 PC 실측에서 Orca 탭 이름과 같음. 원격도 worktree ps 에 늘 옴).
+  보드 설정 "타일 제목" 기본 = 탭 이름(아래 줄 폴더 이름 · 브랜치), 폴더 이름 선택 가능. 아래 줄은 제목과 겹치지 않게
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
   보드 화면이 계산해 `POST /api/board` 로 통째로 보내고 서버는 `sanitizeBoard` 로 검사만. 폴더 소속은 하나, 칸은 배열 크기마다.
@@ -65,7 +67,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
     paired-terminal-desktop-reveal 과 같은 방식). 실패하면 `terminal switch --environment` (원격 서버 창이 바뀜)
   - 터미널 없으면 `worktree activate --worktree id:<worktreeId>`. macOS `open -b com.stablyai.orca`, Linux `wmctrl -a Orca`
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
-- **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview 등)는 타일로 복사하지 않는다** (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
+- **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview, programStatus.message, 칸 제목 등)는 타일로 복사하지 않는다** (탭 이름은 사용자 결정으로 보냄) (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
 
 ## 보안
 - 루프백은 토큰 없이. 단 프록시 헤더(x-forwarded-for, forwarded, x-real-ip, tailscale-user-login)가 있으면 원격 취급 (tailscale serve 대비)

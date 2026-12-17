@@ -31,7 +31,7 @@ const wt = (worktreeId, path, branch, agents, extra = {}) => ({
 const LOCAL = [
   wt('r1::C:/git/shop-api', 'C:/git/shop-api', 'fix/token-refresh', [agent('tabA:leaf1', 'waiting')], { unread: true }),
   wt('r2::C:/git/shop-web', 'C:/git/shop-web', 'feat/checkout', [
-    agent('tabB:leaf1', 'working', { mainAgent: { state: 'working', stateStartedAt: now - 400000 }, activity: { status: 'working', unread: false } }),
+    agent('tabB:leaf1', 'working', { conversationName: '로그인 버그', mainAgent: { state: 'working', stateStartedAt: now - 400000 }, activity: { status: 'working', unread: false } }),
     agent('tabC:leaf2', 'done', { activity: { status: 'done', unread: true } })], { unread: true }),
   wt('r3::C:/git/docs', 'C:/git/docs', 'main', []),
   wt('r4::C:/git/infra', 'C:/git/infra', 'chore/k8s', [agent('tabD:l', 'done', { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now - 5000 }, activity: { unread: true } })]),

@@ -51,6 +51,7 @@ try {
   // 안 읽음은 에이전트마다: shop-web 은 worktree 가 unread 여도 1번(작업 중)은 아니고 2번(완료)만
   const sw = s.tiles.filter((t) => t.worktreeId === 'r2::C:/git/shop-web').sort((a, b) => a.nth - b.nth);
   assert.deepEqual(sw.map((t) => t.unread), [false, true], '안 읽음은 에이전트 단위');
+  assert.deepEqual(sw.map((t) => t.tab), ['로그인 버그', ''], '탭 이름은 에이전트마다 (없으면 빈 값)');
   // 세션은 읽었는데 활동 목록에만 안 읽음이 남은 경우는 안 읽음이 아님
   assert.equal(by['r4::C:/git/infra'].unread, false, 'worktree 를 읽었으면 activity.unread 가 남아도 안 읽음 아님');
   assert.equal(by['r3::C:/git/docs'].state, 'idle');
@@ -132,8 +133,14 @@ try {
   const res = await post('/api/meta', { key: by['r2::C:/git/shop-web'].key, comment: '3/5 · 테스트 작성 중', status: 'in-review' });
   assert.equal(res.status, 200);
   assert.match(calls(), /worktree set --worktree id:r2::C:\/git\/shop-web --comment=3\/5 · 테스트 작성 중 --workspace-status in-review/);
-  s = await get('/api/state');
-  const w2 = s.tiles.find((t) => t.worktreeId === 'r2::C:/git/shop-web');
+  // 다음 폴링 결과를 기다림 (바로 읽으면 이전 폴링 값일 수 있음)
+  let w2;
+  for (let i = 0; i < 30; i++) {
+    s = await get('/api/state');
+    w2 = s.tiles.find((t) => t.worktreeId === 'r2::C:/git/shop-web');
+    if (w2.comment) break;
+    await sleep(200);
+  }
   assert.equal(w2.comment, '3/5 · 테스트 작성 중');
   assert.equal(w2.status, 'in-review');
 
