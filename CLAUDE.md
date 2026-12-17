@@ -35,6 +35,7 @@ orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N
 test/fake-orca.cjs  가짜 orca CLI (1.4.310 형식, 원격 env-mac 정상 / env-dead 실패, 내용 필드에 SECRET)
 test/smoke.mjs      전체 흐름 테스트 (`npm test`)
 docs/design-v2.md   설계 문서 (3판)
+docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF. 실제 세션 화면은 저장소 이름이 보이므로 쓰지 않는다)
 ```
 의존성 없음(Node 20+ 내장 모듈만). 이 원칙 유지.
 

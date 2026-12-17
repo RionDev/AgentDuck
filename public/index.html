@@ -56,7 +56,6 @@
   @media (max-width: 760px) {
     .count .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .counts { gap: 12px; } .count { gap: 6px; }
-    .host { padding: 0 10px; }
   }
   .hosts { display: flex; gap: 4px; flex-wrap: wrap; }
   .host { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
@@ -139,9 +138,12 @@
   .t-name { font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .t-line { color: var(--dim); font-size: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile > * { flex-shrink: 0; }
+  .tile > .t-line { flex-shrink: 1; min-height: 0; }
   .t-foot { margin-top: auto; display: flex; gap: .75em; align-items: center; font-size: .72em; color: var(--mute); min-width: 0; overflow: hidden; }
-  .t-foot .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 4em; }
-  .t-foot .meta:last-child { flex-shrink: 0; }
+  .t-foot .meta { white-space: nowrap; flex-shrink: 0; }
+  .t-foot .meta.hn { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; min-width: 2.5em; }
+  .t-foot .unread { margin-left: auto; font-size: 1.15em; }
+  .tile.active .t-foot .hn { display: none; }
   .t-now { display: none; align-items: center; gap: .35em; color: var(--text); font-weight: 600; white-space: nowrap; }
   .t-now .ic { width: 1.25em; height: 1.25em; }
   .tile.active .t-now { display: inline-flex; }
@@ -235,6 +237,17 @@
     padding: 8px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; z-index: 60;
     transition: opacity .18s var(--ease), transform .18s var(--ease); }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 좁은 화면(휴대폰): 아래 줄을 한 줄로, 호스트 버튼은 점만 */
+  @media (max-width: 760px) { .host { padding: 0 10px; } }
+  @media (max-width: 560px) {
+    .bar { grid-template-columns: auto 1fr auto; gap: 8px; padding: 4px 12px 12px; }
+    .bar-l, .bar-r { flex-wrap: nowrap; gap: 8px; }
+    .counts { flex-wrap: nowrap; gap: 10px; }
+    .hosts { flex-wrap: nowrap; }
+    .host .hname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .host { gap: 0; width: 32px; padding: 0; justify-content: center; }
+    .pager .arrow { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
@@ -491,14 +504,15 @@
     const st = t.offline ? '연결 끊김' : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
     return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
       <button class="t-edit" data-edit="${esc(t.key)}" title="이 세션 설정" aria-label="이 세션 설정">${ic('edit')}</button>
-      <div class="t-state"><i class="led"></i><span class="st">${esc(st)}</span>${t.unread ? '<span class="unread" title="안 읽음: Orca에서 아직 열어보지 않은 새 결과">!</span>' : ''}</div>
+      <div class="t-state"><i class="led"></i><span class="st">${esc(st)}</span></div>
       <div class="t-name">${esc(t.name)}</div>
       ${line ? `<div class="t-line">${esc(line)}</div>` : ''}
       <div class="t-foot">
         <span class="t-now">${ic('eye')}보는 중</span>
-        ${multi ? `<span class="meta">${esc(t.hostName)}</span>` : ''}
-        ${t.status && STATUS[t.status] !== undefined && t.status !== 'in-progress' ? `<span class="meta">${esc(STATUS[t.status])}</span>` : ''}
         ${t.siblings > 1 ? `<span class="meta">${esc(t.type || 'agent')} ${t.nth}/${t.siblings}</span>` : ''}
+        ${t.status && STATUS[t.status] !== undefined && t.status !== 'in-progress' ? `<span class="meta">${esc(STATUS[t.status])}</span>` : ''}
+        ${multi ? `<span class="meta hn">${esc(t.hostName)}</span>` : ''}
+        ${t.unread ? '<span class="unread" title="안 읽음: Orca에서 아직 열어보지 않은 새 결과">!</span>' : ''}
       </div>
     </section>`;
   }
@@ -507,14 +521,14 @@
     const w = worst(f.shown);
     const state = w ? w.state : 'idle';
     const n = (s) => f.shown.filter((t) => t.state === s && !t.offline).length;
-    const sum = ['needs_input', 'error', 'working', 'done'].map((s) => [s, n(s)]).filter(([, c]) => c).map(([s, c]) => `${LABEL[s]} ${c}`).slice(0, 2).join(' · ') || '쉬는 중';
+    const sum = state === 'idle' ? '쉬는 중' : `${LABEL[state]} ${n(state)}`;
     const active = f.all.some((t) => t.active), unread = f.shown.some((t) => t.unread);
     return `<section class="tile folder ${state} ${unread ? 'unseen' : ''} ${active ? 'active' : ''} ${drag?.id === id ? 'placeholder' : ''}" style="--c:${COLOR[state]}" data-id="${esc(id)}" data-slot="${slot}">
       <button class="t-edit" data-fedit="${esc(f.id)}" title="폴더 설정" aria-label="폴더 설정">${ic('edit')}</button>
-      <div class="t-state"><i class="led"></i><span class="st">${esc(sum)}</span>${unread ? '<span class="unread" title="안 읽음이 있음">!</span>' : ''}</div>
+      <div class="t-state"><i class="led"></i><span class="st">${esc(sum)}</span></div>
       <div class="t-name">${ic('folder')}${esc(f.name)}</div>
       <div class="f-dots">${f.shown.slice(0, 16).map((t) => `<i style="background:${COLOR[t.state]}"></i>`).join('')}</div>
-      <div class="t-foot"><span class="t-now">${ic('eye')}보는 중</span><span class="meta">세션 ${f.all.length}${f.shown.length !== f.all.length ? ` (보이는 것 ${f.shown.length})` : ''}</span></div>
+      <div class="t-foot"><span class="t-now">${ic('eye')}보는 중</span><span class="meta">세션 ${f.all.length}${f.shown.length !== f.all.length ? ` (보이는 것 ${f.shown.length})` : ''}</span>${unread ? '<span class="unread" title="안 읽음이 있음">!</span>' : ''}</div>
     </section>`;
   }
 
@@ -528,7 +542,7 @@
 
     const multi = data.hosts.length > 1;
     $('hosts').innerHTML = multi ? data.hosts.map((h) =>
-      `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? '숨김. 눌러서 보이기' : '눌러서 숨기기') : '연결 끊김: ' + h.error)}"><i class="led ${h.up ? 'on' : 'off'}"></i>${esc(h.name)}</button>`).join('') : '';
+      `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? '숨김. 눌러서 보이기' : '눌러서 숨기기') : '연결 끊김: ' + h.error)}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
 
     const local = data.hosts.find((h) => h.id === 'local');
     const b = $('banner');
