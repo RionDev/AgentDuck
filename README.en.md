@@ -11,7 +11,7 @@ See who is waiting for you at a glance, and tap to jump Orca on your PC straight
 
 [![CI](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RionDev/AgentDuck?color=4c8dff)](https://github.com/RionDev/AgentDuck/releases)
-![Node](https://img.shields.io/badge/node-%E2%89%A520-3fb950)
+![Node](https://img.shields.io/badge/node-%E2%89%A522-3fb950)
 [![License](https://img.shields.io/badge/license-MIT-a1a1a6)](LICENSE)
 
 [한국어](README.md) · **English**
@@ -28,7 +28,7 @@ See who is waiting for you at a glance, and tap to jump Orca on your PC straight
 
 ## Quick start
 
-> Requires Orca 1.4.248 or later (register the `orca` command in Settings → Experimental → CLI) and Node.js 20 or later.
+> Requires Orca 1.4.248 or later (register the `orca` command in Settings → Experimental → CLI) and Node.js 22 or later.
 
 **1. Run it in a terminal on the PC where Orca runs**
 

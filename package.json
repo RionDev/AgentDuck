@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "agentduck": "bin/agentduck.mjs", "agentd": "bin/agentduck.mjs" },
   "files": ["bin", "lib", "public", "orca-plugin", "README.md"],
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "scripts": { "start": "node bin/agentduck.mjs", "test": "node test/smoke.mjs" },
   "keywords": ["orca", "stream-deck", "ai-agents", "claude-code", "codex", "dashboard", "ipad"],
   "license": "MIT"

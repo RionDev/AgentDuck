@@ -11,7 +11,7 @@
 
 [![CI](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RionDev/AgentDuck?color=4c8dff)](https://github.com/RionDev/AgentDuck/releases)
-![Node](https://img.shields.io/badge/node-%E2%89%A520-3fb950)
+![Node](https://img.shields.io/badge/node-%E2%89%A522-3fb950)
 [![License](https://img.shields.io/badge/license-MIT-a1a1a6)](LICENSE)
 
 **한국어** · [English](README.en.md)
@@ -26,7 +26,7 @@
 
 ## 빠른 시작
 
-> 준비물: Orca 1.4.248 이상 (Settings → Experimental → CLI 에서 `orca` 명령 등록), Node.js 20 이상
+> 준비물: Orca 1.4.248 이상 (Settings → Experimental → CLI 에서 `orca` 명령 등록), Node.js 22 이상
 
 **1. Orca 가 도는 PC 의 터미널에서 실행**
 

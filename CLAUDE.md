@@ -37,7 +37,7 @@ test/smoke.mjs      전체 흐름 테스트 (`npm test`)
 docs/design-v2.md   설계 문서 (3판)
 docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF. 실제 세션 화면은 저장소 이름이 보이므로 쓰지 않는다)
 ```
-의존성 없음(Node 20+ 내장 모듈만). 이 원칙 유지.
+의존성 없음(Node 22+ 내장 모듈만). 이 원칙 유지.
 
 ## 데이터 흐름
 - 속도: `orca` CLI 실행은 한 번에 0.5~0.7초. 그래서 이 PC 쪽(worktree.ps 1초 폴링, terminal.list/focus, 원격 reveal)은 상시 작업자(`desktopCall`)로 보내고,
@@ -98,7 +98,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
-- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 20·22, npm test). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
+- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 22·24, 작업당 10분 제한, npm test). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
 - 커밋 작성자는 이 저장소 로컬 설정(GitHub noreply 주소). 전역 git 이메일을 쓰지 않는다
 
 ## 개발/테스트

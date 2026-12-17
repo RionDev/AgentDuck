@@ -1,4 +1,4 @@
-# 테스트: main(릴리즈 브랜치)에 병합될 때만 세 OS × Node 20·22 에서 npm test
+# 테스트: main(릴리즈 브랜치)에 병합될 때만 세 OS × Node 22·24 에서 npm test
 name: CI
 
 on:
@@ -15,8 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node: [20, 22]
+        node: [22, 24]
     runs-on: ${{ matrix.os }}
+    # 실행이 멈추면 10분에 끊는다 (기본 360분). 실행 서버 대기 시간에는 적용되지 않음
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
