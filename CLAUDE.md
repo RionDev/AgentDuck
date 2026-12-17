@@ -47,7 +47,8 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   `done`+`outcome: failure` → error, `done` → done, 그 외 idle. 타일 상태는 worktree 안 에이전트 중 가장 급한 것
 - 타일은 **에이전트 하나당 하나** (사용자 요구). 키 `<hostId>|<worktreeId>|<paneKey>`, 에이전트 없는 worktree 는 `<hostId>|<worktreeId>` 하나.
   `nth/siblings` 로 같은 세션의 몇 번째인지 표시. 메모·작업 상태는 worktree 단위라 형제 타일이 함께 바뀜.
-  안 읽음(`unread`)은 에이전트마다 `agents[].activity.unread` (없으면 worktree `unread`). worktree 값을 쓰면 한쪽만 새 결과여도 형제 모두 표시됨
+  안 읽음(`unread`) = worktree `unread` 이고 그 에이전트의 `activity.unread` 가 false 가 아닐 때. worktree 값만 쓰면 한쪽만 새 결과여도 형제 모두 표시되고,
+  activity.unread 만 쓰면 이미 본 세션도 Orca 활동 목록에서 안 지운 항목 때문에 계속 안 읽음(실측 2026-12-17)
 - "보는 중"(tile.active, 굵은 흰 테두리): 작업자로 `window.list` → main 창 `view.activeWorkspace {hostId: local|runtime:<envId>, workspaceKey}`.
   이 PC 세션은 `terminal.list {includeVisualLayouts}` 의 activeTabId/activeLeafId 로 칸까지. 원격은 Orca 가 이 PC 창의 칸을 안 알려줘서
   보드에서 마지막으로 누른 타일로, 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)

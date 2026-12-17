@@ -34,7 +34,7 @@ const LOCAL = [
     agent('tabB:leaf1', 'working', { mainAgent: { state: 'working', stateStartedAt: now - 400000 }, activity: { status: 'working', unread: false } }),
     agent('tabB:leaf2', 'done', { activity: { status: 'done', unread: true } })], { unread: true }),
   wt('r3::C:/git/docs', 'C:/git/docs', 'main', []),
-  wt('r4::C:/git/infra', 'C:/git/infra', 'chore/k8s', [agent('tabD:l', 'done', { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now - 5000 } })]),
+  wt('r4::C:/git/infra', 'C:/git/infra', 'chore/k8s', [agent('tabD:l', 'done', { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now - 5000 }, activity: { unread: true } })]),
   wt('r5::C:/git/chat', 'C:/git/chat', 'feat/chat-only', [agent('chatX:l', 'working', { taskTitle: '결제 리팩터링' })]),
 ];
 const MAC = [
