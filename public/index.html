@@ -366,7 +366,7 @@
     <input id="fNameIn" maxlength="40">
     <div class="row">
       <button class="btn" value="close">닫기</button>
-      <button class="btn" value="unfold">폴더 풀기</button>
+      <button class="btn" value="unfold" id="fUnfold">폴더 풀기</button>
       <button class="btn primary" value="save">저장</button>
     </div>
   </form>
@@ -918,6 +918,7 @@
     saveBoard();
   }
   function currentTopView() { const f = openFolder; openFolder = null; const v = currentView(); openFolder = f; return v; }
+  const liveKeys = (f) => { const have = new Set(data.tiles.map((t) => t.key)); return f.keys.filter((k) => have.has(k)); };
   function removeFolder(id) {
     delete board.folders[id];
     for (const gg of Object.values(board.grids)) { delete gg.inner?.[id]; delete gg.top?.[`f:${id}`]; }
@@ -959,7 +960,11 @@
     const f = board.folders[id]; if (!f) return;
     fediting = id;
     $('fNameIn').value = f.name;
-    $('fSub').textContent = `세션 ${f.keys.length}개. 폴더를 풀면 안의 세션은 맨 위 화면의 빈칸으로 돌아갑니다.`;
+    const live = liveKeys(f).length;
+    $('fSub').textContent = live
+      ? `세션 ${live}개. 폴더를 풀면 안의 세션은 맨 위 화면의 빈칸으로 돌아갑니다.`
+      : '안에 열린 세션이 없습니다. 폴더를 지워도 됩니다.';
+    $('fUnfold').textContent = live ? '폴더 풀기' : '폴더 지우기';
     $('fdlg').returnValue = '';
     $('fdlg').showModal();
   }
@@ -974,12 +979,12 @@
       const top = currentTopView();
       materialize(top, g.top);
       const at = g.top[`f:${id}`];
-      const keys = f.keys.slice();
+      const keys = liveKeys(f); // 닫힌 세션은 꺼내지 않는다
       removeFolder(id);
       keys.forEach((k, i) => { g.top[k] = i === 0 && Number.isInteger(at) ? at : firstFree(g.top); });
       if (openFolder === id) closeFolder();
       saveBoard(); render();
-      toast('폴더를 풀었습니다');
+      toast(keys.length ? '폴더를 풀었습니다' : '폴더를 지웠습니다');
     }
   });
 
