@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "agentduck",
   "name": "Agent.D",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "에이전트 상태가 바뀌는 즉시 Agent.D 보드(장비 없이 쓰는 스트림덱)에 알리고, 상태 표시줄에 기다리는 세션 수를 보여준다.",
   "engines": { "orca": ">=1.4.248" },
   "main": "main.mjs",
