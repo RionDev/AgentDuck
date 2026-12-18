@@ -199,7 +199,7 @@ try {
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
   assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);
 
-  check('stop / restart 명령');
+  check('start / stop / restart 명령');
   assert.equal((await post('/api/quit', {}, { 'content-type': 'application/json', 'x-forwarded-for': '100.64.0.9', 'x-agentd-key': token })).status, 403, '원격에서는 토큰이 있어도 못 끔');
   const cli = (c) => new Promise((ok) => {
     const p = spawn(process.execPath, [join(ROOT, 'bin', 'agentduck.mjs'), c], { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -216,6 +216,12 @@ try {
   c = await cli('stop');
   assert.equal(c.code, 0, '다시 stop: ' + c.out);
   assert.equal(await up(), false, '백그라운드 서버도 꺼짐');
+  c = await cli('start');
+  assert.equal(c.code, 0, 'start: ' + c.out);
+  assert.match(c.out, /백그라운드/, 'start 는 주소를 알려 줌');
+  assert.equal(await up(), true, 'start 뒤 서버 켜짐 (명령은 끝남)');
+  c = await cli('stop');
+  assert.equal(c.code, 0, 'start 뒤 stop: ' + c.out);
   assert.match((await cli('stop')).out, /꺼져 있습니다/, '이미 꺼졌으면 알림');
 
   console.log('smoke OK', s.counts, `hosts=${s.hosts.map((h) => `${h.name}:${h.up ? 'up' : 'down'}`).join(',')}`);

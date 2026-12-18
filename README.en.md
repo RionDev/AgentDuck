@@ -36,10 +36,10 @@ See who is waiting for you at a glance, and tap to jump Orca on your PC straight
 npx github:RionDev/AgentDuck
 ```
 
-A small board window without an address bar opens on this PC, and the terminal prints the URLs.
+A small board window without an address bar opens on this PC, and the terminal prints the URLs. The server runs in the background, so closing the terminal does not stop it (stop it with `agentduck stop`).
 
 ```
-Agent.D 실행 중 (포트 7878)
+Agent.D 실행 중 (포트 7878, 백그라운드. 끄기: agentduck stop)
 이 PC:   http://127.0.0.1:7878/
 모바일:  http://192.168.0.10:7878/?k=<token>
 ```
@@ -122,8 +122,9 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 
 | Command | What it does |
 |---|---|
-| `agentduck` | Start the board server and open the board window on this PC |
-| `agentduck serve` | Start the board server only |
+| `agentduck` | Start the board server in the background and open the board window on this PC |
+| `agentduck start` | Start the board server in the background only (keeps running after you close the terminal) |
+| `agentduck serve` | Run the board server in this terminal (stops when you close the terminal) |
 | `agentduck open` | Open the board window only (starts the server if needed) |
 | `agentduck stop` | Stop the server |
 | `agentduck restart` | Restart the server (after installing an update) |

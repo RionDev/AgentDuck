@@ -34,10 +34,10 @@
 npx github:RionDev/AgentDuck
 ```
 
-이 PC 에 주소창 없는 작은 보드 창이 열리고, 터미널에 접속 주소가 나옵니다.
+이 PC 에 주소창 없는 작은 보드 창이 열리고, 터미널에 접속 주소가 나옵니다. 서버는 백그라운드에서 돌아서 터미널을 닫아도 꺼지지 않습니다 (끄기: `agentduck stop`).
 
 ```
-Agent.D 실행 중 (포트 7878)
+Agent.D 실행 중 (포트 7878, 백그라운드. 끄기: agentduck stop)
 이 PC:   http://127.0.0.1:7878/
 모바일:  http://192.168.0.10:7878/?k=<토큰>
 ```
@@ -120,8 +120,9 @@ agentduck autostart      # 로그인할 때 자동으로 켜기
 
 | 명령 | 하는 일 |
 |---|---|
-| `agentduck` | 보드 서버 실행 + 이 PC 에 보드 창 열기 |
-| `agentduck serve` | 보드 서버만 실행 |
+| `agentduck` | 보드 서버를 백그라운드로 켜고 이 PC 에 보드 창 열기 |
+| `agentduck start` | 보드 서버만 백그라운드로 켜기 (터미널을 닫아도 계속 돎) |
+| `agentduck serve` | 보드 서버를 이 터미널에서 실행 (터미널을 닫으면 꺼짐) |
 | `agentduck open` | 보드 창만 열기 (서버가 꺼져 있으면 켬) |
 | `agentduck stop` | 서버 끄기 |
 | `agentduck restart` | 서버 다시 켜기 (업데이트 설치 뒤) |

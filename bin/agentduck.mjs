@@ -16,12 +16,13 @@ const BASE = `http://127.0.0.1:${cfg.port}`;
 const HELP = `Agent.D — 장비 없이 쓰는 Orca 용 스트림덱
 
 사용법:
-  agentduck              보드 서버 실행 + 이 PC 에 앱 창 열기
-  agentduck serve        보드 서버만 실행 (창 없음)
+  agentduck              서버를 백그라운드로 켜고 이 PC 에 앱 창 열기
+  agentduck start        서버만 백그라운드로 켜기 (터미널을 닫아도 계속 돎)
+  agentduck serve        서버를 이 터미널에서 실행 (터미널을 닫으면 꺼짐)
   agentduck open         앱 창 열기 (서버가 꺼져 있으면 백그라운드로 켬)
   agentduck stop         백그라운드 서버 끄기
   agentduck restart      서버 다시 켜기 (업데이트 설치 뒤)
-  agentduck url        모바일·다른 기기 접속 주소 출력
+  agentduck url          모바일·다른 기기 접속 주소 출력
   agentduck autostart    로그인 시 서버 자동 실행 등록
   agentduck doctor       orca CLI, Orca 연결, 원격 Orca, 포트 점검
 
@@ -32,15 +33,17 @@ const isUp = async () => {
 };
 
 switch (cmd) {
-  case undefined: {
-    const { serve } = await import('../lib/server.mjs');
-    await serve().catch(portBusy);
-    openWindow();
+  // 터미널을 닫아도 꺼지지 않게 기본은 백그라운드. serve 는 앞에서 도는 방식 (autostart·launchd·systemd 가 씀)
+  case undefined:
+    if (await startBackground()) { await printUrls(); openWindow(); } else process.exitCode = 1;
     break;
-  }
+  case 'start':
+    if (await startBackground()) await printUrls(); else process.exitCode = 1;
+    break;
   case 'serve': {
     const { serve } = await import('../lib/server.mjs');
     await serve().catch(portBusy);
+    if (process.stdout.isTTY) console.log('(이 터미널을 닫으면 꺼집니다. 계속 켜 두려면 Ctrl+C 후 agentduck start)');
     break;
   }
   case 'open': await open(); break;
@@ -73,6 +76,14 @@ function portBusy(e) {
 // ---------- 앱 모드 창 ----------
 async function open() {
   if (await startBackground()) openWindow(); else process.exitCode = 1;
+}
+
+/** 백그라운드 서버의 접속 주소 (serve 가 터미널에 찍는 것과 같은 형식) */
+async function printUrls() {
+  const { lanUrls } = await import('../lib/server.mjs');
+  console.log(`Agent.D 실행 중 (포트 ${cfg.port}, 백그라운드. 끄기: agentduck stop)`);
+  console.log(`이 PC:   ${BASE}/`);
+  for (const u of lanUrls()) console.log(`모바일:  ${u}`);
 }
 
 // switch 가 모듈 위쪽에서 먼저 돌기 때문에 const 가 아닌 function 선언으로 (끌어올림)
