@@ -104,7 +104,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 4. iPad Safari 홈 화면 앱: (토큰 유지 확인됨 2026-12-18) 소리, wake lock(HTTPS 필요), SVG apple-touch-icon (iOS 는 PNG 만 받을 수 있음)
 5. 플러그인 실제 설치 후 상태 표시줄
 6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요).
-7. 여러 PC: 헤드리스 Chrome + 서버 둘(내부 IP, http)로는 확인됨 (2026-12-19). 실제 iPad 홈 화면 앱에서 다른 ts.net 주소로 SSE·POST, 목록(localStorage) 유지는 아직
+7. (확인됨 2026-12-19) 여러 PC: 헤드리스 Chrome + 서버 둘로 확인, 사용자 실제 환경(윈도우·맥북 0.0.6)에서 동작 확인
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
