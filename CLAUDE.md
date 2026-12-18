@@ -94,7 +94,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 3. Windows 에서 전환 시 Orca 창이 앞으로 오는지
 4. iPad Safari 홈 화면 앱: 소리, wake lock(HTTPS 필요), SVG apple-touch-icon (iOS 는 PNG 만 받을 수 있음)
 5. 플러그인 실제 설치 후 상태 표시줄
-6. `tailscale serve` 명령 형식
+6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요). 홈 화면 앱에서 토큰이 유지되는지는 4번과 함께 미확인
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
