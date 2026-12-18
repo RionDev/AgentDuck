@@ -188,14 +188,35 @@ try {
   assert.equal((await fetch(BASE + '/api/state?k=' + token, { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 200, '토큰이 있으면 허용');
   const startUrl = async (q) => (await (await fetch(BASE + '/manifest.webmanifest' + q)).json()).start_url;
   assert.equal(await startUrl('?k=' + token), '/?k=' + token, '맞는 토큰이면 홈 화면 시작 주소에 토큰');
-  assert.equal(await startUrl('?k=wrong'), '/', '틀린 토큰은 시작 주소에 넣지 않음');
-  assert.equal(await startUrl(''), '/', '토큰 없으면 /');
+  assert.equal(await startUrl('?k=wrong'), undefined, '틀린 토큰이면 start_url 없음 (지금 주소가 시작 주소)');
+  assert.equal(await startUrl(''), undefined, '토큰 없으면 start_url 없음');
+  assert.match(await (await fetch(BASE + '/?k=' + token)).text(), new RegExp('manifest\\.webmanifest\\?k=' + token), 'HTML 의 manifest 주소에 토큰');
+  assert.doesNotMatch(await (await fetch(BASE + '/?k=wrong')).text(), /href="\/manifest\.webmanifest\?k=/, '틀린 토큰은 HTML 에 안 넣음');
   assert.equal((await post('/api/layout', 'x'.repeat(1.2e6))).status, 413, '큰 본문 거부');
   assert.equal((await post('/api/focus', { key: 'nope' })).status, 404);
 
   check('정적 파일');
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
   assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);
+
+  check('stop / restart 명령');
+  assert.equal((await post('/api/quit', {}, { 'content-type': 'application/json', 'x-forwarded-for': '100.64.0.9', 'x-agentd-key': token })).status, 403, '원격에서는 토큰이 있어도 못 끔');
+  const cli = (c) => new Promise((ok) => {
+    const p = spawn(process.execPath, [join(ROOT, 'bin', 'agentduck.mjs'), c], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+    p.on('exit', (code) => ok({ code, out }));
+  });
+  const up = async () => { try { return (await fetch(BASE + '/api/state')).ok; } catch { return false; } };
+  let c = await cli('stop');
+  assert.equal(c.code, 0, 'stop: ' + c.out);
+  assert.equal(await up(), false, 'stop 뒤 서버 꺼짐');
+  c = await cli('restart');
+  assert.equal(c.code, 0, 'restart: ' + c.out);
+  assert.equal(await up(), true, 'restart 뒤 서버 켜짐');
+  c = await cli('stop');
+  assert.equal(c.code, 0, '다시 stop: ' + c.out);
+  assert.equal(await up(), false, '백그라운드 서버도 꺼짐');
+  assert.match((await cli('stop')).out, /꺼져 있습니다/, '이미 꺼졌으면 알림');
 
   console.log('smoke OK', s.counts, `hosts=${s.hosts.map((h) => `${h.name}:${h.up ? 'up' : 'down'}`).join(',')}`);
 } catch (e) {

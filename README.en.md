@@ -125,6 +125,8 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 | `agentduck` | Start the board server and open the board window on this PC |
 | `agentduck serve` | Start the board server only |
 | `agentduck open` | Open the board window only (starts the server if needed) |
+| `agentduck stop` | Stop the server |
+| `agentduck restart` | Restart the server (after installing an update) |
 | `agentduck url` | Print the URL for mobile devices |
 | `agentduck autostart` | Start on login (macOS / Windows / Linux) |
 | `agentduck doctor` | Check the Orca connection, remote Orcas and the port |

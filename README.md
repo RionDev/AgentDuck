@@ -123,6 +123,8 @@ agentduck autostart      # 로그인할 때 자동으로 켜기
 | `agentduck` | 보드 서버 실행 + 이 PC 에 보드 창 열기 |
 | `agentduck serve` | 보드 서버만 실행 |
 | `agentduck open` | 보드 창만 열기 (서버가 꺼져 있으면 켬) |
+| `agentduck stop` | 서버 끄기 |
+| `agentduck restart` | 서버 다시 켜기 (업데이트 설치 뒤) |
 | `agentduck url` | 모바일 접속 주소 보기 |
 | `agentduck autostart` | 로그인할 때 자동 실행 (macOS / Windows / Linux) |
 | `agentduck doctor` | Orca 연결, 원격 Orca, 포트 점검 |

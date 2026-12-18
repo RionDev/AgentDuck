@@ -20,7 +20,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 
 ## 구조
 ```
-bin/agentduck.mjs   CLI: (인자 없음)=serve+앱 창 / serve / open / url / autostart / doctor
+bin/agentduck.mjs   CLI: (인자 없음)=serve+앱 창 / serve / open / stop / restart / url / autostart / doctor (stop 은 POST /api/quit, 이 PC 에서만)
 lib/config.mjs      config.json (port, token, remoteSec=원격 간격, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
 lib/orca.mjs        orca CLI 실행 (OS별 경로, Windows .cmd 처리, ORCA_BIN, env → --environment)
 lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원격은 config `remoteSec` 2·3·5·10초 기본 3, 진행 중이면 합침) + 타일 변환

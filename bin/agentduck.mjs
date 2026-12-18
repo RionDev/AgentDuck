@@ -19,7 +19,9 @@ const HELP = `Agent.D — 장비 없이 쓰는 Orca 용 스트림덱
   agentduck              보드 서버 실행 + 이 PC 에 앱 창 열기
   agentduck serve        보드 서버만 실행 (창 없음)
   agentduck open         앱 창 열기 (서버가 꺼져 있으면 백그라운드로 켬)
-  agentduck url          모바일·다른 기기 접속 주소 출력
+  agentduck stop         백그라운드 서버 끄기
+  agentduck restart      서버 다시 켜기 (업데이트 설치 뒤)
+  agentduck url        모바일·다른 기기 접속 주소 출력
   agentduck autostart    로그인 시 서버 자동 실행 등록
   agentduck doctor       orca CLI, Orca 연결, 원격 Orca, 포트 점검
 
@@ -42,6 +44,12 @@ switch (cmd) {
     break;
   }
   case 'open': await open(); break;
+  // fetch 직후 process.exit 는 Windows 에서 libuv 오류로 죽는다(0xC0000409). exitCode 만 두고 자연히 끝낸다
+  case 'stop': if (!(await stop())) process.exitCode = 1; break;
+  case 'restart':
+    if (!(await stop())) { process.exitCode = 1; break; }
+    if (await startBackground()) console.log(`다시 켰습니다: ${BASE}/`); else process.exitCode = 1;
+    break;
   case 'url': {
     const { lanUrls } = await import('../lib/server.mjs');
     const urls = lanUrls();
@@ -64,15 +72,43 @@ function portBusy(e) {
 
 // ---------- 앱 모드 창 ----------
 async function open() {
-  if (!(await isUp())) {
-    mkdirSync(DATA_DIR, { recursive: true });
-    const log = openSync(LOG_PATH, 'a');
-    spawn(process.execPath, [SCRIPT, 'serve'], { detached: true, stdio: ['ignore', log, log], windowsHide: true }).unref();
-    for (let i = 0; i < 40 && !(await isUp()); i++) await new Promise((r) => setTimeout(r, 250));
-    if (!(await isUp())) { console.error(`서버를 켜지 못했습니다. 로그: ${LOG_PATH}`); process.exit(1); }
-  }
-  openWindow();
+  if (await startBackground()) openWindow(); else process.exitCode = 1;
 }
+
+// switch 가 모듈 위쪽에서 먼저 돌기 때문에 const 가 아닌 function 선언으로 (끌어올림)
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+/** 서버가 꺼져 있으면 백그라운드로 켜고 응답할 때까지 기다린다 */
+async function startBackground() {
+  if (await isUp()) return true;
+  mkdirSync(DATA_DIR, { recursive: true });
+  const log = openSync(LOG_PATH, 'a');
+  spawn(process.execPath, [SCRIPT, 'serve'], { detached: true, stdio: ['ignore', log, log], windowsHide: true }).unref();
+  for (let i = 0; i < 40 && !(await isUp()); i++) await sleep(250);
+  if (await isUp()) return true;
+  console.error(`서버를 켜지 못했습니다. 로그: ${LOG_PATH}`);
+  return false;
+}
+
+/** 이 PC 에서 도는 서버에 종료 요청 (터미널에서 직접 켠 서버도 꺼짐). 꺼졌으면 true */
+async function stop() {
+  if (!(await isUp())) { console.log('서버가 꺼져 있습니다.'); return true; }
+  let r;
+  try {
+    r = await fetch(`${BASE}/api/quit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(3000) });
+  } catch (e) { console.error(`종료 요청 실패: ${e.message}`); return false; }
+  if (r.status === 404) {
+    console.error('지금 켜진 서버는 종료 명령이 없는 옛 버전입니다. 그 터미널에서 Ctrl+C 를 누르거나 작업 관리자에서 node 를 끄세요.');
+    return false;
+  }
+  if (!r.ok) { console.error(`종료 요청 거절 (${r.status})`); return false; }
+  for (let i = 0; i < 20 && (await isUp()); i++) await sleep(250);
+  if (await isUp()) { console.error('서버가 아직 응답합니다. 잠시 뒤 다시 시도하세요.'); return false; }
+  console.log('서버를 껐습니다.');
+  if (process.platform === 'win32' && exists(winStartup())) console.log('(자동 실행 스크립트가 돌고 있으면 5초 뒤 다시 켜집니다)');
+  return true;
+}
+function winStartup() { return join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'agentduck.vbs'); }
 
 function exists(p) { try { accessSync(p, constants.F_OK); return true; } catch { return false; } }
 function onPath(names) {
@@ -160,7 +196,7 @@ function autostart() {
     execFileSync('launchctl', ['load', plist]);
     console.log(`등록 완료: ${plist}\n해제: launchctl unload "${plist}" 후 파일 삭제`);
   } else if (process.platform === 'win32') {
-    const startup = join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'agentduck.vbs');
+    const startup = winStartup();
     // 콘솔 창 없이 백그라운드 실행. 서버가 죽으면 5초 뒤 다시 실행
     writeFileSync(startup, [
       'Set sh = CreateObject("WScript.Shell")',
