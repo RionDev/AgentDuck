@@ -61,6 +61,7 @@
   .host { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
     background: transparent; color: var(--dim); font-size: 13px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .host:hover { background: var(--raised); color: var(--text); }
+  .host[hidden] { display: none; }
   .host.off { color: var(--mute); border-style: dashed; }
   .host.off .led { background: transparent; box-shadow: inset 0 0 0 1px var(--mute); }
   .host.down { color: var(--err); }
@@ -247,6 +248,22 @@
     background: var(--dim); transition: transform .15s var(--ease), background-color .15s var(--ease); }
   .switch input:checked { background: var(--text); }
   .switch input:checked::after { transform: translateX(18px); background: var(--bg); }
+  /* PC 고르기 */
+  .pc-list { display: grid; gap: 4px; margin-top: 16px; }
+  .pc { display: flex; gap: 4px; align-items: center; }
+  .pc-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); cursor: pointer; text-align: left; transition: background-color .15s var(--ease); }
+  .pc-go:hover { background: var(--raised); }
+  .pc.on .pc-go { border-color: var(--line2); background: var(--raised); }
+  .pc-go > span { min-width: 0; display: grid; }
+  .pc-go b { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-go small { color: var(--mute); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-go em { margin-left: auto; flex: none; font-style: normal; font-size: 12px; color: var(--dim); }
+  .pc-msg { margin-top: 16px; padding: 12px 16px; border-radius: 10px; font-size: 14px;
+    border: 1px solid color-mix(in srgb, var(--err) 40%, transparent); background: color-mix(in srgb, var(--err) 10%, var(--key)); }
+  .pc-msg:empty { display: none; }
+  dialog input + input { margin-top: 8px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; background: var(--raised); padding: 1px 4px; border-radius: 4px; }
   .toast { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 8px); background: var(--raised); border: 1px solid var(--line2);
     padding: 8px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; z-index: 60;
     transition: opacity .18s var(--ease), transform .18s var(--ease); }
@@ -279,6 +296,7 @@
   </div>
   <nav class="pager" id="pager"></nav>
   <div class="bar-r">
+    <button class="host" id="pcBtn" hidden title="열 PC 고르기"></button>
     <div class="hosts" id="hosts"></div>
     <button class="done-btn" id="doneBtn">완료</button>
     <button class="icon-btn" id="setBtn" title="설정" aria-label="설정"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
@@ -371,6 +389,23 @@
     </div>
   </form>
 </dialog>
+<dialog id="pcdlg">
+  <form method="dialog">
+    <h2>어느 PC 를 열까요?</h2>
+    <div class="sub">타일을 누르면 고른 PC 의 Orca 화면이 바뀝니다. 목록은 이 기기에만 저장됩니다.</div>
+    <div class="pc-msg" id="pcMsg" role="alert"></div>
+    <div class="pc-list" id="pcList"></div>
+    <label for="pcUrl">PC 추가 · 토큰 바꾸기</label>
+    <input id="pcUrl" placeholder="https://PC이름.tailnet.ts.net/?k=토큰" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url">
+    <input id="pcNameIn" maxlength="40" placeholder="이름 (비우면 그 PC 이름)">
+    <div class="hint">그 PC 의 <code>agentduck url</code> 이 알려 주는 주소처럼 <code>?k=토큰</code> 이 붙은 주소를 붙여넣습니다. 이미 있는 PC 면 토큰과 이름만 바꿉니다.
+      이 화면이 <code>https://</code> 면 추가할 PC 도 https 여야 합니다 (그 PC 에서 <code>tailscale serve --bg 7878</code>).</div>
+    <div class="row">
+      <button class="btn" value="close">닫기</button>
+      <button type="button" class="btn primary" id="pcAdd">추가</button>
+    </div>
+  </form>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -380,13 +415,30 @@
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   if (qs.get('k')) ls.set('agentdKey', qs.get('k'));
-  const KEY = ls.get('agentdKey') || '';
+  const LOCAL = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+  const HOME = location.origin, HOME_KEY = ls.get('agentdKey') || '';
   // iOS 홈 화면 앱은 Safari 와 저장소가 따로다. 홈 화면에 추가할 때 토큰이 따라가도록 주소와 manifest 에 남긴다 (이 PC 는 토큰이 필요 없어 지움)
-  if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) { if (qs.get('k')) history.replaceState(null, '', '/'); }
-  else if (KEY) {
-    if (qs.get('k') !== KEY) history.replaceState(null, '', '/?k=' + encodeURIComponent(KEY));
-    document.querySelector('link[rel=manifest]').href = '/manifest.webmanifest?k=' + encodeURIComponent(KEY);
+  if (LOCAL) { if (qs.get('k')) history.replaceState(null, '', '/'); }
+  else if (HOME_KEY) {
+    if (qs.get('k') !== HOME_KEY) history.replaceState(null, '', '/?k=' + encodeURIComponent(HOME_KEY));
+    document.querySelector('link[rel=manifest]').href = '/manifest.webmanifest?k=' + encodeURIComponent(HOME_KEY);
   }
+
+  // ---- 접속할 PC ----
+  // 이 PC 앱 창(루프백)은 자기 서버만. 외부(iPad 등)에서는 이 기기에 저장한 PC 목록 중 하나에 붙는다.
+  // 첫 항목은 이 페이지를 준 PC(토큰은 agentdKey), 나머지는 agentdPcs. 고른 PC 는 agentdCur 에 기억해 다음에 바로 연다
+  const readPcs = () => { try { const v = JSON.parse(ls.get('agentdPcs') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  let pcs = [{ url: HOME, key: HOME_KEY, name: ls.get('agentdHomeName') || '' },
+    ...readPcs().filter((p) => p && typeof p.url === 'string' && typeof p.key === 'string' && p.url !== HOME)
+      .map((p) => ({ url: p.url, key: p.key, name: typeof p.name === 'string' ? p.name : '' }))];
+  const savePcs = () => {
+    ls.set('agentdKey', pcs[0].key); ls.set('agentdHomeName', pcs[0].name);
+    ls.set('agentdPcs', JSON.stringify(pcs.slice(1)));
+  };
+  const CUR = (!LOCAL && pcs.find((p) => p.url === ls.get('agentdCur'))) || pcs[0];
+  const BASE = CUR.url === HOME ? '' : CUR.url;   // 요청 앞에 붙일 주소 (이 페이지를 준 PC 면 빈 값)
+  const KEY = CUR.key;
+  const pcLabel = (p) => p.name || (() => { try { return new URL(p.url).hostname.split('.')[0]; } catch { return p.url; } })();
   const H = { 'content-type': 'application/json', 'x-agentd-key': KEY };
 
   const LABEL = { needs_input: '입력 대기', error: '오류', working: '작업 중', done: '완료', idle: '유휴' };
@@ -421,7 +473,9 @@
 
   let data = null, prevAlert = null, editing = null, fediting = null;
   let page = 0, topPage = 0, openFolder = null;
-  let hiddenHosts = new Set(JSON.parse(ls.get('hiddenHosts') || '[]'));
+  // 호스트 id(local, env-…)는 PC 마다 뜻이 달라서 숨김 목록도 PC 마다
+  const HIDDEN_KEY = BASE ? 'hiddenHosts@' + BASE : 'hiddenHosts';
+  let hiddenHosts = new Set(JSON.parse(ls.get(HIDDEN_KEY) || '[]'));
   let jiggle = false, drag = null;
   // 보드 배치(자리·폴더). 서버 것을 쓰되, 내가 바꾼 직후에는 서버 응답이 올 때까지 내 것을 쓴다
   let board = { folders: {}, grids: {} }, holdBoardUntil = 0;
@@ -434,6 +488,9 @@
     folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
     eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+    monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -680,6 +737,13 @@
 
   // ---- 알림: 새 입력 대기/오류 ----
   function onData(d) {
+    // PC 가 여럿이면 "이 PC" 는 고른 PC 이름으로 (어느 PC 를 보고 있는지 헷갈리지 않게)
+    if (!LOCAL && pcs.length > 1) {
+      const nm = pcLabel(CUR);
+      d.hosts.forEach((h) => { if (h.id === 'local') h.name = nm; });
+      d.tiles.forEach((t) => { if (t.hostId === 'local') t.hostName = nm; });
+    }
+    if (d.pc && !CUR.name) { CUR.name = d.pc; savePcs(); paintPcBtn(); }
     const alert = new Set(d.tiles.filter((t) => !t.offline && (t.state === 'needs_input' || t.state === 'error')).map((t) => t.key));
     if (prevAlert) {
       const fresh = [...alert].filter((k) => !prevAlert.has(k));
@@ -713,14 +777,14 @@
   }, { passive: true });
 
   // ---- 실시간 연결 (끊기면 브라우저가 자동 재접속) ----
-  const es = new EventSource('/api/stream?k=' + encodeURIComponent(KEY));
+  const es = new EventSource(BASE + '/api/stream?k=' + encodeURIComponent(KEY));
   es.onopen = () => { $('conn').className = 'led on'; };
   es.onmessage = (e) => onData(JSON.parse(e.data));
   es.onerror = () => { $('conn').className = 'led off'; };
   setInterval(() => { if (!drag) render(); }, 15000); // 경과 시간
   addEventListener('resize', () => { if (!drag) render(); });
 
-  const post = (path, body) => fetch(path, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  const post = (path, body) => fetch(BASE + path, { method: 'POST', headers: H, body: JSON.stringify(body) });
 
   async function saveBoard() {
     holdBoardUntil = Date.now() + 4000;
@@ -1062,7 +1126,7 @@
   $('sRemote').onclick = async (e) => {
     const v = Number(e.target.closest('button')?.dataset.v); if (!v) return;
     segSet('sRemote', String(v));
-    try { await fetch('/api/settings', { method: 'POST', headers: H, body: JSON.stringify({ remoteSec: v }) }); } catch {}
+    try { await post('/api/settings', { remoteSec: v }); } catch {}
   };
   $('sLinesReset').onclick = () => { S.lines = structuredClone(DEF_LINES); apply(); };
   $('setBtn').onclick = () => { if (jiggle) setJiggle(false); paintSettings(); $('settings').showModal(); };
@@ -1082,8 +1146,96 @@
     const b = e.target.closest('[data-host]'); if (!b) return;
     const id = b.dataset.host;
     hiddenHosts.has(id) ? hiddenHosts.delete(id) : hiddenHosts.add(id);
-    ls.set('hiddenHosts', JSON.stringify([...hiddenHosts])); render();
+    ls.set(HIDDEN_KEY, JSON.stringify([...hiddenHosts])); render();
   };
+
+  // ---- PC 고르기 (외부에서 열었을 때만) ----
+  function paintPcBtn() {
+    const b = $('pcBtn');
+    b.hidden = LOCAL;
+    b.innerHTML = `${ic('monitor')}<span class="hname">${esc(pcLabel(CUR))}</span>${ic('down')}`;
+    b.setAttribute('aria-label', `열 PC 고르기 (지금: ${pcLabel(CUR)})`);
+  }
+  // 각 PC 가 켜져 있고 토큰이 맞는지 (목록의 불빛)
+  const probe = (p) => fetch((p.url === HOME ? '' : p.url) + '/api/state?k=' + encodeURIComponent(p.key), { cache: 'no-store' })
+    .then(async (r) => (r.ok ? { ok: true, d: await r.json() } : { ok: false, status: r.status }), () => ({ ok: false, status: 0 }));
+  const pcState = new Map();   // url → 'on' | 'off'
+  function paintPcs() {
+    $('pcList').innerHTML = pcs.map((p, i) => `<div class="pc ${p === CUR ? 'on' : ''}">
+      <button type="button" class="pc-go" data-go="${i}"><i class="led ${pcState.get(p.url) || ''}"></i>
+        <span><b>${esc(pcLabel(p))}</b><small>${esc(p.url.replace(/^https?:\/\//, ''))}${i === 0 ? ' · 이 주소' : ''}</small></span>${p === CUR ? '<em>지금</em>' : ''}</button>
+      ${i ? `<button type="button" class="icon-btn" data-del="${i}" title="목록에서 빼기" aria-label="${esc(pcLabel(p))} 목록에서 빼기">${ic('x')}</button>` : ''}
+    </div>`).join('');
+  }
+  function openPcs(msg = '') {
+    if (jiggle) setJiggle(false);
+    $('pcMsg').textContent = msg;
+    paintPcs();
+    if (!$('pcdlg').open) $('pcdlg').showModal();
+    for (const p of pcs) probe(p).then((r) => {
+      pcState.set(p.url, r.ok ? 'on' : 'off');
+      if (r.ok && !p.name && r.d.pc) { p.name = r.d.pc; savePcs(); }
+      if ($('pcdlg').open) paintPcs();
+    });
+  }
+  function choosePc(p) {
+    ls.set('agentdCur', p.url);
+    if (p === CUR) return $('pcdlg').close();
+    location.reload(); // 다른 PC 의 타일·배치로 처음부터 다시 그린다
+  }
+  /** 붙여넣은 주소 → { url, key }. 주소만 쓰면 지금 페이지와 같은 방식(http/https)으로 */
+  function parsePc(s) {
+    s = s.trim();
+    if (!/^https?:\/\//i.test(s)) s = location.protocol + '//' + s;
+    const u = new URL(s);
+    return { url: u.origin, key: u.searchParams.get('k') || '' };
+  }
+  $('pcBtn').onclick = () => openPcs();
+  $('pcList').onclick = (e) => {
+    const go = e.target.closest('[data-go]'), del = e.target.closest('[data-del]');
+    if (go) return choosePc(pcs[+go.dataset.go]);
+    if (del) {
+      const p = pcs[+del.dataset.del];
+      pcs = pcs.filter((x) => x !== p); savePcs();
+      if (p === CUR) { ls.set('agentdCur', pcs[0].url); location.reload(); return; }
+      paintPcs();
+    }
+  };
+  $('pcAdd').onclick = async () => {
+    let t;
+    try { t = parsePc($('pcUrl').value); } catch { $('pcMsg').textContent = '주소 모양이 아닙니다.'; return; }
+    const old = pcs.find((p) => p.url === t.url);
+    if (!t.key) t.key = old?.key || '';
+    if (!t.key) { $('pcMsg').textContent = '주소에 ?k=토큰 이 없습니다. 그 PC 에서 agentduck url 로 나온 주소를 붙여넣어 주세요.'; return; }
+    if (location.protocol === 'https:' && t.url.startsWith('http:')) {
+      $('pcMsg').textContent = '이 화면이 https 라서 http 주소의 PC 에는 붙을 수 없습니다. 그 PC 에서 tailscale serve --bg 7878 을 켜고 https 주소를 넣어 주세요.'; return;
+    }
+    $('pcAdd').disabled = true; $('pcMsg').textContent = '';
+    const r = await probe(t);
+    $('pcAdd').disabled = false;
+    if (!r.ok) {
+      $('pcMsg').textContent = r.status === 401 ? '토큰이 맞지 않습니다.'
+        : r.status ? `Agent.D 서버가 아닌 것 같습니다 (${r.status}).`
+        : '연결하지 못했습니다. 주소, 그 PC 의 Agent.D 가 켜져 있는지, 그 PC 의 Agent.D 가 최신인지 확인해 주세요.';
+      return;
+    }
+    const name = $('pcNameIn').value.trim().slice(0, 40) || old?.name || r.d.pc || '';
+    if (old) Object.assign(old, { key: t.key, name }); else pcs.push({ ...t, name });
+    pcState.set(t.url, 'on');
+    savePcs();
+    $('pcUrl').value = ''; $('pcNameIn').value = '';
+    if (old === CUR) { location.reload(); return; } // 지금 PC 의 토큰을 바꿨으면 새 토큰으로 다시 연결
+    paintPcs();
+    toast(old ? `"${pcLabel(old)}" 을 바꿨습니다` : `"${pcLabel(pcs.at(-1))}" 을 추가했습니다`);
+  };
+  paintPcBtn();
+  // 처음 열 때: 지금 PC 에 붙을 수 없으면 이유와 함께, PC 가 여럿인데 아직 안 골랐으면 고르기 화면
+  if (!LOCAL) probe(CUR).then((r) => {
+    if (r.ok) { if (pcs.length > 1 && !ls.get('agentdCur')) openPcs(); return; }
+    openPcs(r.status === 401 ? `${pcLabel(CUR)}: 토큰이 없거나 맞지 않습니다. 토큰이 붙은 주소를 아래에 넣어 주세요.`
+      : `${pcLabel(CUR)} 에 연결하지 못했습니다. 그 PC 의 Agent.D 가 켜져 있는지 확인하거나 다른 PC 를 고르세요.`);
+    if (r.status === 401) $('pcUrl').value = CUR.url + '/?k=';
+  });
 
   // ---- 화면 꺼짐 방지 (HTTPS 또는 이 PC 에서만 동작) ----
   const keepAwake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };

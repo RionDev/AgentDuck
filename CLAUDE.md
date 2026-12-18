@@ -14,7 +14,8 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
 - 진행도는 Orca worktree 메모(`comment`)를 타일에 보여주는 것으로 대신. 보드에서 메모·작업 상태(`workspaceStatus`)를 고칠 수 있음
-- 구조: Orca 가 도는 PC 한 대에서만 실행 (방법 1). 다른 PC 에는 설치하지 않는다. PC 사이는 Orca 짝 맺기가 맡음
+- 구조: 세션 모으기는 Orca 짝 맺기가 맡고, Agent.D 는 Orca 가 도는 PC 에서 실행. 타일을 누르면 **그 PC 의 Orca** 가 바뀐다.
+  앉는 PC 가 여럿이면 PC 마다 Agent.D 를 켜고, 외부 보드(iPad)에서 열 PC 를 고른다 (사용자 결정 2026-12-19, 아이콘 하나로)
 - 로컬 화면은 네이티브 앱 대신 Edge/Chrome `--app` 창. 필요해지면 나중에 Tauri 래퍼를 별도 선택 사항으로
 - 사용자의 비공개 도구 이름·경로를 코드나 문서에 넣지 않는다
 
@@ -26,9 +27,10 @@ lib/orca.mjs        orca CLI 실행 (OS별 경로, Windows .cmd 처리, ORCA_BIN
 lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원격은 config `remoteSec` 2·3·5·10초 기본 3, 진행 중이면 합침) + 타일 변환
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
-lib/server.mjs      HTTP·SSE·인증·보안
+lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
-                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage), 상태·페이지·호스트·설정은 아래 한 줄, 알림음, wake lock
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
+                    PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
 public/icon.svg     아이콘
                     디자인: 흑연 무채색 바탕 + 상태 색 테두리·배경(사용자 요구, 스트림덱 느낌). 입력 대기=배경 깜빡, 작업 중=오로라 테두리(@property --a), 완료+안 읽음=테두리 깜빡. 아이콘은 lucide 선 아이콘(인라인 SVG, `ICON`/`ic()`), 이모지·글리프 금지. 간격 4px 격자, 곡선 하나(--ease)
 orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N 대기"
@@ -68,12 +70,19 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
     paired-terminal-desktop-reveal 과 같은 방식). 실패하면 `terminal switch --environment` (원격 서버 창이 바뀜)
   - 터미널 없으면 `worktree activate --worktree id:<worktreeId>`. macOS `open -b com.stablyai.orca`, Linux `wmctrl -a Orca`
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
+- 여러 PC(아이콘 하나): 보드는 이 페이지를 준 PC(`agentdKey`) + 추가한 PC 목록(`agentdPcs` [{url: origin, key, name}])을 localStorage 에 두고,
+  고른 PC(`agentdCur`)의 주소로 SSE·POST 를 보낸다(다른 출처, CORS). 바꾸면 페이지를 다시 읽는다. 루프백(앱 창)은 늘 자기 서버, PC 버튼 없음.
+  처음 열 때 지금 PC 가 401 이면 PC 창에 토큰 안내(설정에서 토큰 넣기 겸용), PC 가 여럿인데 아직 안 골랐으면 고르기 창.
+  PC 가 여럿이면 보드에서 `이 PC` 를 고른 PC 이름으로 바꿔 보여 줌. 호스트 숨김은 PC 마다(`hiddenHosts@<origin>`). 서버는 기본 이름용 `pc`(hostname)를 보냄.
+  https 페이지에서는 https PC 만 붙을 수 있음(각 PC 에 tailscale serve)
 - **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview, programStatus.message, 칸 제목 등)는 타일로 복사하지 않는다** (탭 이름은 사용자 결정으로 보냄) (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
 
 ## 보안
 - 루프백은 토큰 없이. 단 프록시 헤더(x-forwarded-for, forwarded, x-real-ip, tailscale-user-login)가 있으면 원격 취급 (tailscale serve 대비)
 - 그 외 `?k=<token>` 또는 `x-agentd-key`, `timingSafeEqual`
-- POST: content-type JSON 만(415), Origin 이 있으면 같은 호스트만(403), 본문 1 MB 초과 413
+- 다른 출처(Origin 호스트 ≠ Host): 루프백이어도 토큰 필수. 응답에 `access-control-allow-origin: <그 출처>` (401 도 읽게 해서 보드가 토큰 오류를 알림, 내용은 토큰이 맞아야),
+  OPTIONS 사전 확인은 다른 출처에만 204 (`content-type, x-agentd-key`, private-network 허용). `/api/quit` 은 루프백 + 같은 출처만
+- POST: content-type JSON 만(415), 본문 1 MB 초과 413
 
 ## Orca 실측 결과 (1.4.310, 2026-12-16, Windows)
 - `worktree ps`: `worktreeId`(`<repoId>::<path>`), `path`, `displayName`, `branch`(`refs/heads/` 붙어 올 수 있음), `comment`, `workspaceStatus`, `unread`,
@@ -95,6 +104,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 4. iPad Safari 홈 화면 앱: (토큰 유지 확인됨 2026-12-18) 소리, wake lock(HTTPS 필요), SVG apple-touch-icon (iOS 는 PNG 만 받을 수 있음)
 5. 플러그인 실제 설치 후 상태 표시줄
 6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요).
+7. 여러 PC: 헤드리스 Chrome + 서버 둘(내부 IP, http)로는 확인됨 (2026-12-19). 실제 iPad 홈 화면 앱에서 다른 ts.net 주소로 SSE·POST, 목록(localStorage) 유지는 아직
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
@@ -107,6 +117,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 실제 Orca 확인: `node bin/agentduck.mjs doctor`
 - 헤드리스 Edge 캡처는 SSE 때문에 로딩이 안 끝난다. 데이터를 넣은 정적 복사본으로 캡처할 것
 - UI 변경은 iPad 가로(1194x834)·세로, 앱 창(560x820)에서 확인
+- 여러 PC 흐름 수동 확인: 서버 둘을 포트만 달리 띄우고(`AGENTDUCK_HOME`·`AGENTDUCK_PORT` 따로) `http://<내부 IP>:<포트>/` 로 연다 (127.0.0.1 은 PC 고르기가 없음)
 
 ## 다음 아이디어 (사용자와 상의 후)
 - 터미널 QR 코드 (iPad 연결)

@@ -116,6 +116,18 @@ Stand a spare tablet or phone on your desk and use it like a real Stream Deck.
   `tailscale serve --bg 7878` on the PC and open `https://<pc-name>.<tailnet>.ts.net` with `?k=<token>` appended.
 - Turn on the sound for new input requests and errors in settings.
 
+### Several Orca PCs, one icon
+
+A tap switches the Orca on **the PC Agent.D runs on**. If you sit at more than one PC (say Windows and a MacBook), run Agent.D on each and pick the PC on the tablet.
+
+1. Run `agentduck` on each PC (for https, also `tailscale serve --bg 7878` on each)
+2. Open one PC's URL (with `?k=<token>`) on the tablet and add it to the home screen
+3. Tap the **PC button** in the bottom bar → paste another PC's `?k=<token>` URL to add it → tap to switch
+
+The list and the last PC you picked are stored on that device, so next time the picked PC opens right away. Layouts (slots and folders) are per PC.
+The page itself comes from the PC the icon points at, so make the icon from the PC that stays on the longest.
+If you open it without a token or with a wrong one, the same dialog lets you paste a URL with the token.
+
 ## Commands
 
 After installing (`npm i -g`) you get the `agentduck` command (`agentd` for short).
@@ -135,7 +147,7 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 ## Data and security
 
 - Agent conversation content (messages, prompts, tool input, terminal previews) is **read and dropped, never sent to the board.** A board can be seen by people around you. Only the tab name (the agent name shown on the Orca tab) is sent, for the tile.
-- The same PC needs no token; other devices need the token. Requests from other web pages are rejected. Don't use it on public Wi-Fi.
+- The same PC needs no token; other devices need the token. Requests from web pages at another address need the token even from the same PC (that is how another PC's board connects). Don't use it on public Wi-Fi.
 - Settings live in `~/.agentduck/config.json` (Windows: `%APPDATA%\agentduck\`). To rotate the token, delete `token` and restart.
 
 <details>

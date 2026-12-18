@@ -180,11 +180,33 @@ try {
 
   check('보안');
   assert.equal((await post('/api/ping', '{}', { 'content-type': 'text/plain' })).status, 415, 'JSON 이 아닌 POST 거부');
-  assert.equal((await post('/api/ping', {}, { 'content-type': 'application/json', origin: 'http://evil.example' })).status, 403, '다른 출처 거부');
+  assert.equal((await post('/api/ping', {}, { 'content-type': 'application/json', origin: 'http://evil.example' })).status, 401, '다른 출처는 이 PC 에서 와도 토큰 필요');
   assert.equal((await post('/api/ping', {}, { 'content-type': 'application/json', origin: BASE })).status, 200, '같은 출처 허용');
   assert.equal((await fetch(BASE + '/api/focus')).status, 405);
   assert.equal((await fetch(BASE + '/api/state', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401, '프록시 경유 요청은 토큰 필요');
   const token = JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).token;
+
+  check('다른 PC 의 보드 (다른 출처 + 토큰)');
+  const OTHER = 'https://other-pc.example.ts.net';
+  let x = await fetch(BASE + '/api/state', { headers: { origin: OTHER } });
+  assert.equal(x.status, 401, '다른 출처 GET 도 토큰 필요');
+  assert.deepEqual(await x.json(), { error: 'bad key' }, '토큰이 없으면 오류만 (보드가 토큰 오류를 알릴 수 있게 읽을 수는 있음)');
+  x = await fetch(BASE + '/api/state?k=' + token, { headers: { origin: OTHER } });
+  assert.equal(x.status, 200);
+  assert.equal(x.headers.get('access-control-allow-origin'), OTHER, '토큰이 맞으면 그 출처가 읽을 수 있음');
+  assert.equal(typeof (await x.json()).pc, 'string', 'PC 이름 (목록 기본 이름)');
+  x = await fetch(BASE + '/api/focus', { method: 'OPTIONS', headers: { origin: OTHER, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-agentd-key' } });
+  assert.equal(x.status, 204, '사전 확인 요청');
+  assert.equal(x.headers.get('access-control-allow-origin'), OTHER);
+  assert.match(x.headers.get('access-control-allow-headers'), /x-agentd-key/);
+  assert.equal((await fetch(BASE + '/api/focus', { method: 'OPTIONS' })).status, 405, '같은 출처엔 사전 확인 없음');
+  x = await post('/api/ping', {}, { 'content-type': 'application/json', origin: OTHER, 'x-agentd-key': token });
+  assert.equal(x.status, 200, '토큰이 맞는 다른 출처 POST 허용');
+  assert.equal(x.headers.get('access-control-allow-origin'), OTHER);
+  x = await fetch(BASE + '/api/stream?k=' + token, { headers: { origin: OTHER } });
+  assert.equal(x.headers.get('access-control-allow-origin'), OTHER, '실시간 연결(SSE)도 다른 출처에서');
+  await x.body.cancel();
+  assert.equal((await post('/api/quit', {}, { 'content-type': 'application/json', origin: OTHER, 'x-agentd-key': token })).status, 403, '다른 출처 보드는 서버를 못 끔');
   assert.equal((await fetch(BASE + '/api/state?k=' + token, { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 200, '토큰이 있으면 허용');
   const startUrl = async (q) => (await (await fetch(BASE + '/manifest.webmanifest' + q)).json()).start_url;
   assert.equal(await startUrl('?k=' + token), '/?k=' + token, '맞는 토큰이면 홈 화면 시작 주소에 토큰');
