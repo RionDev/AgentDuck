@@ -379,8 +379,14 @@
   const qs = new URLSearchParams(location.search);
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  if (qs.get('k')) { ls.set('agentdKey', qs.get('k')); history.replaceState(null, '', '/'); }
+  if (qs.get('k')) ls.set('agentdKey', qs.get('k'));
   const KEY = ls.get('agentdKey') || '';
+  // iOS 홈 화면 앱은 Safari 와 저장소가 따로다. 홈 화면에 추가할 때 토큰이 따라가도록 주소와 manifest 에 남긴다 (이 PC 는 토큰이 필요 없어 지움)
+  if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) { if (qs.get('k')) history.replaceState(null, '', '/'); }
+  else if (KEY) {
+    if (qs.get('k') !== KEY) history.replaceState(null, '', '/?k=' + encodeURIComponent(KEY));
+    document.querySelector('link[rel=manifest]').href = '/manifest.webmanifest?k=' + encodeURIComponent(KEY);
+  }
   const H = { 'content-type': 'application/json', 'x-agentd-key': KEY };
 
   const LABEL = { needs_input: '입력 대기', error: '오류', working: '작업 중', done: '완료', idle: '유휴' };

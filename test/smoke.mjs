@@ -186,6 +186,10 @@ try {
   assert.equal((await fetch(BASE + '/api/state', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401, '프록시 경유 요청은 토큰 필요');
   const token = JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).token;
   assert.equal((await fetch(BASE + '/api/state?k=' + token, { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 200, '토큰이 있으면 허용');
+  const startUrl = async (q) => (await (await fetch(BASE + '/manifest.webmanifest' + q)).json()).start_url;
+  assert.equal(await startUrl('?k=' + token), '/?k=' + token, '맞는 토큰이면 홈 화면 시작 주소에 토큰');
+  assert.equal(await startUrl('?k=wrong'), '/', '틀린 토큰은 시작 주소에 넣지 않음');
+  assert.equal(await startUrl(''), '/', '토큰 없으면 /');
   assert.equal((await post('/api/layout', 'x'.repeat(1.2e6))).status, 413, '큰 본문 거부');
   assert.equal((await post('/api/focus', { key: 'nope' })).status, 404);
 
