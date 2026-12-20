@@ -2,7 +2,8 @@
 // Agent.D (agentduck): 장비 없이 쓰는 Orca 용 스트림덱
 import { loadConfig, DATA_DIR, LOG_PATH } from '../lib/config.mjs';
 import { orca, orcaBin } from '../lib/orca.mjs';
-import { writeFileSync, mkdirSync, openSync, accessSync, constants } from 'node:fs';
+import { writeFileSync, mkdirSync, openSync, accessSync, appendFileSync, constants } from 'node:fs';
+import { format } from 'node:util';
 import { join, dirname, resolve, delimiter } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +42,13 @@ switch (cmd) {
     if (await startBackground()) await printUrls(); else process.exitCode = 1;
     break;
   case 'serve': {
+    // --log: 출력을 로그 파일로 (Windows 백그라운드·자동 실행은 출력을 받아 줄 곳이 없다)
+    if (args.includes('--log')) {
+      mkdirSync(DATA_DIR, { recursive: true });
+      const w = (...a) => { try { appendFileSync(LOG_PATH, format(...a) + '\n'); } catch {} };
+      console.log = w; console.error = w;
+    }
+    lifecycleLog();
     const { serve } = await import('../lib/server.mjs');
     await serve().catch(portBusy);
     if (process.stdout.isTTY) console.log('(이 터미널을 닫으면 꺼집니다. 계속 켜 두려면 Ctrl+C 후 agentduck start)');
@@ -69,8 +77,24 @@ switch (cmd) {
 function portBusy(e) {
   if (e?.code === 'EADDRINUSE') {
     console.error(`포트 ${cfg.port} 를 이미 쓰고 있습니다. Agent.D 가 이미 켜져 있으면 \`agentduck open\` 으로 창만 여세요.`);
-  } else console.error(e?.message || e);
+    process.exit(portBusyCode()); // Windows 자동 실행 반복은 이 코드면 멈춘다 (이미 다른 서버가 돎)
+  }
+  console.error(e?.message || e);
   process.exit(1);
+}
+// 아래 도우미는 모두 function 선언: switch 가 모듈 위쪽에서 먼저 돌아 const 는 아직 초기화 전이다
+function portBusyCode() { return 3; }
+
+/** 서버가 언제 왜 꺼졌는지 로그에 남긴다. 아무 기록 없이 사라지면 밖에서 강제로 끝낸 것 (터미널 닫힘·작업 관리자 등) */
+function lifecycleLog() {
+  const t = () => new Date().toISOString();
+  console.error(`[${t()}] 시작 pid=${process.pid} node=${process.version}`);
+  process.on('exit', (code) => console.error(`[${t()}] 종료 code=${code}`));
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
+    try { process.on(sig, () => { console.error(`[${t()}] 신호 ${sig}`); process.exit(0); }); } catch {}
+  }
+  process.on('uncaughtException', (e) => { console.error(`[${t()}] 예외: ${e?.stack || e}`); process.exit(1); });
+  process.on('unhandledRejection', (e) => { console.error(`[${t()}] 처리 안 된 거부: ${e?.stack || e}`); process.exit(1); });
 }
 
 // ---------- 앱 모드 창 ----------
@@ -93,9 +117,12 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 async function startBackground() {
   if (await isUp()) return true;
   mkdirSync(DATA_DIR, { recursive: true });
-  const log = openSync(LOG_PATH, 'a');
-  spawn(process.execPath, [SCRIPT, 'serve'], { detached: true, stdio: ['ignore', log, log], windowsHide: true }).unref();
-  for (let i = 0; i < 40 && !(await isUp()); i++) await sleep(250);
+  if (!(process.platform === 'win32' && winStartBackground())) {
+    const log = openSync(LOG_PATH, 'a');
+    spawn(process.execPath, [SCRIPT, 'serve'], { detached: true, stdio: ['ignore', log, log], windowsHide: true }).unref();
+  }
+  // Windows 반복 스크립트가 다시 켜는 경우 5초 쉬고 켜므로 넉넉히 15초
+  for (let i = 0; i < 60 && !(await isUp()); i++) await sleep(250);
   if (await isUp()) return true;
   console.error(`서버를 켜지 못했습니다. 로그: ${LOG_PATH}`);
   return false;
@@ -118,6 +145,51 @@ async function stop() {
   console.log('서버를 껐습니다.');
   if (process.platform === 'win32' && exists(winStartup())) console.log('(자동 실행 스크립트가 돌고 있으면 5초 뒤 다시 켜집니다)');
   return true;
+}
+/**
+ * Windows: 터미널에서 띄운 프로세스는 detached 여도 그 터미널(Orca 탭 등)에 묶여 탭을 닫거나 Orca 가 다시 켜질 때 같이 꺼진다(실사용 2026-12-20, 로그에 오류 없이 사라짐).
+ * 그래서 WMI(Win32_Process.Create)로 띄워 터미널과 떼어 놓는다. 자동 실행이 등록돼 있으면 그 반복 스크립트(죽으면 5초 뒤 다시)를,
+ * 아니면 한 번만 띄우는 스크립트를. WMI 로 띄운 프로세스는 이 터미널의 환경 변수를 못 받으므로 필요한 것은 스크립트에 넣는다.
+ * 띄우지 못하면 false (예전 방식으로)
+ */
+function winStartBackground() {
+  try {
+    const startup = winStartup();
+    let target;
+    if (exists(startup)) {
+      writeVbs(startup, winLoopVbs()); // 설치 경로·형식이 바뀌었을 수 있어 늘 새로 쓴다
+      if (winLoopRunning()) return true;   // 반복 스크립트가 돌고 있으면 그게 곧 다시 켠다
+      target = startup;
+    } else {
+      target = join(DATA_DIR, 'run-server.vbs');
+      const pass = Object.entries(process.env).filter(([k]) => /^(AGENTDUCK_|ORCA_|FAKE_ORCA_)/.test(k) || k.toUpperCase() === 'PATH');
+      writeVbs(target, ['Set sh = CreateObject("WScript.Shell")', 'Set env = sh.Environment("Process")',
+        ...pass.map(([k, v]) => `env(${vbStr(k)}) = ${vbStr(v)}`),
+        `sh.Run ${vbStr(winServeCmd())}, 0, False`, ''].join('\r\n'));
+    }
+    return ps(`$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${psStr(`wscript.exe "${target}"`)} }; exit $r.ReturnValue`) === 0;
+  } catch { return false; }
+}
+/** VBS 는 UTF-16(BOM)으로 써야 한글 경로(사용자 이름 등)가 안 깨진다. UTF-8 은 wscript 가 ANSI 로 읽음 */
+function writeVbs(path, text) { writeFileSync(path, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')])); }
+function vbStr(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+function psStr(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+function winServeCmd() { return `"${process.execPath}" "${SCRIPT}" serve --log`; }
+/** 자동 실행 반복: 서버가 죽으면 5초 뒤 다시. 이미 다른 서버가 포트를 쓰고 있으면 멈춘다 */
+function winLoopVbs() {
+  return ['Set sh = CreateObject("WScript.Shell")', 'Do', `  rc = sh.Run(${vbStr(winServeCmd())}, 0, True)`,
+    `  If rc = ${portBusyCode()} Then Exit Do`, '  WScript.Sleep 5000', 'Loop', ''].join('\r\n');
+}
+function winLoopRunning() {
+  return ps(`if (Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" | Where-Object { $_.CommandLine -like ${psStr('*' + winStartup() + '*')} }) { exit 0 } else { exit 1 }`) === 0;
+}
+/** PowerShell 실행 → 종료 코드 (따옴표 문제를 피하려고 인코딩해서 넘김) */
+function ps(script) {
+  try {
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
+      { stdio: 'ignore', windowsHide: true, timeout: 20000 });
+    return 0;
+  } catch (e) { return typeof e.status === 'number' ? e.status : -1; }
 }
 function winStartup() { return join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'agentduck.vbs'); }
 
@@ -208,14 +280,10 @@ function autostart() {
     console.log(`등록 완료: ${plist}\n해제: launchctl unload "${plist}" 후 파일 삭제`);
   } else if (process.platform === 'win32') {
     const startup = winStartup();
-    // 콘솔 창 없이 백그라운드 실행. 서버가 죽으면 5초 뒤 다시 실행
-    writeFileSync(startup, [
-      'Set sh = CreateObject("WScript.Shell")',
-      'Do',
-      `  sh.Run """${node}"" ""${SCRIPT}"" serve", 0, True`,
-      '  WScript.Sleep 5000',
-      'Loop', ''].join('\r\n'));
-    console.log(`등록 완료: ${startup}\n지금 바로 켜려면 그 파일을 더블클릭하세요. 해제: 작업 관리자에서 wscript 종료 후 파일 삭제`);
+    // 콘솔 창 없이 백그라운드 실행. 서버가 죽으면 5초 뒤 다시 실행, 출력은 로그 파일로
+    mkdirSync(dirname(startup), { recursive: true });
+    writeVbs(startup, winLoopVbs());
+    console.log(`등록 완료: ${startup}\n지금 바로 켜려면 agentduck start. 해제: 작업 관리자에서 wscript 종료 후 파일 삭제`);
   } else {
     const unit = join(homedir(), '.config', 'systemd', 'user', 'agentduck.service');
     mkdirSync(dirname(unit), { recursive: true });

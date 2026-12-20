@@ -245,6 +245,10 @@ try {
   c = await cli('stop');
   assert.equal(c.code, 0, 'start 뒤 stop: ' + c.out);
   assert.match((await cli('stop')).out, /꺼져 있습니다/, '이미 꺼졌으면 알림');
+  // 백그라운드 서버는 언제 켜지고 꺼졌는지 로그에 남긴다 (Windows 는 WMI 로 띄운 serve --log)
+  const slog = readFileSync(join(tmp, 'home', 'server.log'), 'utf8');
+  assert.match(slog, /\] 시작 pid=\d+/, '로그에 시작 기록');
+  assert.match(slog, /\] 종료 code=0/, '로그에 종료 기록');
 
   console.log('smoke OK', s.counts, `hosts=${s.hosts.map((h) => `${h.name}:${h.up ? 'up' : 'down'}`).join(',')}`);
 } catch (e) {
