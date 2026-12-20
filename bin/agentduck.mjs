@@ -88,7 +88,7 @@ function portBusyCode() { return 3; }
 /** 서버가 언제 왜 꺼졌는지 로그에 남긴다. 아무 기록 없이 사라지면 밖에서 강제로 끝낸 것 (터미널 닫힘·작업 관리자 등) */
 function lifecycleLog() {
   const t = () => new Date().toISOString();
-  console.error(`[${t()}] 시작 pid=${process.pid} node=${process.version}`);
+  console.error(`[${t()}] 시작 pid=${process.pid} node=${process.version} args=${process.argv.slice(2).join(' ')}`);
   process.on('exit', (code) => console.error(`[${t()}] 종료 code=${code}`));
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
     try { process.on(sig, () => { console.error(`[${t()}] 신호 ${sig}`); process.exit(0); }); } catch {}

@@ -249,6 +249,7 @@ try {
   const slog = readFileSync(join(tmp, 'home', 'server.log'), 'utf8');
   assert.match(slog, /\] 시작 pid=\d+/, '로그에 시작 기록');
   assert.match(slog, /\] 종료 code=0/, '로그에 종료 기록');
+  if (process.platform === 'win32') assert.match(slog, /args=serve --log/, 'Windows 백그라운드는 WMI 로 띄운 serve --log (터미널과 떨어짐)');
 
   console.log('smoke OK', s.counts, `hosts=${s.hosts.map((h) => `${h.name}:${h.up ? 'up' : 'down'}`).join(',')}`);
 } catch (e) {
