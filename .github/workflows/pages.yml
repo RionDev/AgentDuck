@@ -16,13 +16,11 @@ permissions:
 concurrency:
   group: pages
 
+# 만들기와 배포를 나눈다: 한 작업에서 올리자마자 배포하면 방금 올린 파일을 못 찾을 때가 있다 (2026-12-22)
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,5 +30,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site-dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
