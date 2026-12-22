@@ -28,8 +28,10 @@ const wt = (worktreeId, path, branch, agents, extra = {}) => ({
   ...(meta[worktreeId]?.status ? { workspaceStatus: meta[worktreeId].status } : {}),
 });
 
+// 권한 요청 대기 (1.4.318 실측 모양). 명령은 허용·거부를 켰을 때만 보드에 나와야 한다
+const ASKING = { toolName: 'Bash', programStatus: { state: 'blocked', kind: 'permission', message: 'SECRET-APPROVE' } };
 const LOCAL = [
-  wt('r1::C:/git/shop-api', 'C:/git/shop-api', 'fix/token-refresh', [agent('tabA:leaf1', 'waiting')], { unread: true }),
+  wt('r1::C:/git/shop-api', 'C:/git/shop-api', 'fix/token-refresh', [agent('tabA:leaf1', 'waiting', ASKING)], { unread: true }),
   wt('r2::C:/git/shop-web', 'C:/git/shop-web', 'feat/checkout', [
     agent('tabB:leaf1', 'working', { conversationName: '로그인 버그', mainAgent: { state: 'working', stateStartedAt: now - 400000 }, activity: { status: 'working', unread: false } }),
     agent('tabC:leaf2', 'done', { activity: { status: 'done', unread: true } })], { unread: true }),
@@ -38,7 +40,7 @@ const LOCAL = [
   wt('r5::C:/git/chat', 'C:/git/chat', 'feat/chat-only', [agent('chatX:l', 'working', { taskTitle: '결제 리팩터링' })]),
 ];
 const MAC = [
-  wt('m1::/Users/me/git/app', '/Users/me/git/app', 'fix/ios-crash', [agent('mtab:mleaf', 'blocked')]),
+  wt('m1::/Users/me/git/app', '/Users/me/git/app', 'fix/ios-crash', [agent('mtab:mleaf', 'blocked', ASKING)]),
   wt('m2::/Users/me/git/site', '/Users/me/git/site', 'feat/blog', [agent('mtab2:l', 'working')]),
 ];
 const TERMS = {

@@ -2,7 +2,7 @@
 // 실행: node test/smoke.mjs   (macOS / Windows / Linux)
 import { spawn } from 'node:child_process';
 import http from 'node:http';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ const LOG = join(tmp, 'calls.log');
 const env = {
   ...process.env, AGENTDUCK_LANG: 'ko', AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
   TAILSCALE_BIN: join(ROOT, 'test', 'fake-tailscale.cjs'),
-  ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'),
+  ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'), FAKE_ORCA_SCREEN: join(tmp, 'screen.json'),
 };
 const BASE = `http://127.0.0.1:${PORT}`;
 const get = async (p) => (await fetch(BASE + p)).json();
@@ -108,6 +108,7 @@ try {
     const { agentState } = await import('../lib/hosts.mjs');
     assert.equal(agentState({ state: 'working', mainAgent: { state: 'done' } }), 'working', '메인은 끝났어도 서브 에이전트가 일하면 작업 중');
     assert.equal(agentState({ state: 'done', mainAgent: { state: 'done' }, programStatus: { state: 'working' } }), 'working', '터미널이 일하는 중이면 작업 중');
+    for (const main of ['working', 'done']) assert.equal(agentState({ state: 'waiting', mainAgent: { state: main } }), 'needs_input', '서브 에이전트가 허락을 기다려도 입력 대기');
     assert.equal(agentState({ state: 'done', mainAgent: { state: 'waiting' }, programStatus: { state: 'working' } }), 'needs_input', '입력 대기가 먼저');
   }
 
@@ -144,6 +145,75 @@ try {
   r = await (await post('/api/focus', { key: by['r5::C:/git/chat'].key })).json();
   assert.equal(r.how, 'activate');
   assert.match(calls(), /worktree activate --worktree id:r5::C:\/git\/chat/);
+
+  check('허용·거부: 확인 창 읽기');
+  const B = '─'.repeat(60), D = '╌'.repeat(60), FOOT = [' tab to amend · ctrl+x r to report unwanted prompt · esc to cancel'];
+  const bash = (...cmd) => ['❯ run it', B, ' Bash command', ' Say what it does', D, ...cmd.map((c) => ' │ ' + c), D, ' Do you want to proceed?', ' ❯ 1. Yes', '   2. Yes, and switch to auto mode', '   3. No', ...FOOT];
+  {
+    const { readPrompt } = await import('../lib/approve.mjs');
+    const pick = (t) => { const p = readPrompt(t); return p && [p.tool, p.text]; };
+    assert.deepEqual(pick(bash('rm -rf dist && \\', '  npm run build')), ['Bash', 'rm -rf dist && \\\n  npm run build'], '여러 줄 명령 전체');
+    assert.notEqual(readPrompt(bash('ls a')).id, readPrompt(bash('ls b')).id);
+    const file = (head, path) => [B, ' ' + head, ' ' + path, D, '  1 hi', D, ` Do you want to create ${path}?`, ' ❯ 1. Yes', '   2. No', ...FOOT];
+    assert.deepEqual(pick(file('Create file', 'src/a.js')), ['Write', 'src/a.js']);
+    assert.deepEqual(pick(file('Edit file', '../b.js')), ['Edit', '../b.js']);
+    assert.deepEqual(pick([B, ' Fetch · from the web-fetch agent', ' Claude wants to fetch content from example.com', ' url: https://example.com/', ' Do you want to allow Claude to fetch this content?', ' ❯ 1. Yes', '   2. No', ' enter to confirm · esc to cancel']), ['WebFetch', 'https://example.com/']);
+    assert.deepEqual(pick(['• Running touch a', '  Would you like to run the following command?', '  Reason: test', '  $ touch a', '› 1. Yes, proceed (y)', '  2. Yes, and don\'t ask again (p)', '  3. No (esc)', '  Press enter to confirm or esc to cancel']), ['Bash', 'touch a'], 'Codex');
+    const none = {
+      '계획 승인 (1번이 자동 모드)': [B, " Here is Claude's plan:", ' Would you like to proceed?', ' ❯ 1. Yes, and use auto mode', '   2. Yes, manually approve edits', ...FOOT],
+      '계획 모드 나가기': [B, ' Exit plan mode?', ' Claude wants to exit plan mode', ' ❯ 1. Yes, and switch to default (ask each time) for this session', '   2. No', ' enter to confirm · esc to cancel'],
+      '폴더 신뢰': [B, ' Trust this folder?', ' ❯ No, exit', '   Yes'],
+      '질문': [' Ask · Toppings', ' Pick toppings', ' ❯ 1. [ ] Ham', ' 2. [ ] Corn', ' ↑/↓ to navigate · esc to cancel'],
+      '선택지가 Yes 인 질문': [B, ' Ask · Deploy', ' Deploy now?', ' ❯ 1. Yes', '   2. No', ' enter to confirm · esc to cancel'],
+      '모르는 도구': [B, ' Tool use', '   some-mcp (MCP)', ' Do you want to proceed?', ' ❯ 1. Yes', '   2. No', ...FOOT],
+      '이미 답한 창': [...bash('ls'), ...Array(20).fill('output')],
+      '위가 잘린 긴 창': bash('ls').slice(5),
+      '일부만 보이는 명령': bash('echo a', '… +12 lines'),
+      '빈 화면': [],
+    };
+    for (const [n, t] of Object.entries(none)) assert.equal(readPrompt(t), null, n + ' 에는 답하지 않음');
+    const { askOf } = await import('../lib/approve.mjs');
+    const ag = (o) => askOf({ agentType: 'claude', toolName: 'Bash', toolInput: 'ls', programStatus: { kind: 'permission' }, ...o });
+    for (const o of [{}, { programStatus: undefined }]) assert.deepEqual(ag(o), { tool: 'Bash', text: 'ls' });
+    for (const o of [{ toolName: 'ExitPlanMode' }, { toolName: null }, { toolName: 'AskUserQuestion' }, { programStatus: { kind: 'question' } }, { agentType: 'gemini' }, { agentType: 'codex', toolName: 'apply_patch' }]) assert.equal(ag(o), null, JSON.stringify(o));
+  }
+
+  check('허용·거부: 켰을 때만, 화면이 그대로일 때만');
+  {
+    const K = by['r1::C:/git/shop-api'].key, screen = (o) => writeFileSync(env.FAKE_ORCA_SCREEN, JSON.stringify(o));
+    const sent = () => (calls().match(/terminal\.send .*/g) || []);
+    screen({ h1: bash('npm run deploy'), mh1: bash('git push') });
+    assert.equal((await get('/api/state')).approve, false, '기본은 꺼짐');
+    assert.equal((await post('/api/ask', { key: K })).status, 403);
+    assert.equal((await post('/api/answer', { key: K, id: 'x', allow: true })).status, 403);
+    assert.equal((await post('/api/settings', { approve: 'yes' })).status, 400);
+    assert.equal((await post('/api/settings', { approve: true })).status, 200);
+    let st;
+    for (let i = 0; i < 40; i++) { st = await get('/api/state'); if (st.tiles.filter((t) => t.ask).length === 2) break; await sleep(200); }
+    assert.deepEqual(st.tiles.filter((t) => t.ask).map((t) => t.worktreeId).sort(), ['m1::/Users/me/git/app', 'r1::C:/git/shop-api'], '허락을 기다리는 타일에만');
+    assert.ok(!/SECRET-(PROMPT|MESSAGE|PREVIEW|APPROVE)|paneKey/.test(JSON.stringify(st)), '켜도 명령 말고는 안 보냄');
+    assert.equal(st.remoteSec, 3, '다른 설정은 그대로');
+    const ask = await (await post('/api/ask', { key: K })).json();
+    assert.deepEqual([ask.tool, ask.text], ['Bash', 'npm run deploy'], '화면에서 읽은 명령');
+    screen({ h1: bash('rm -rf /'), mh1: bash('git push') });
+    assert.equal((await post('/api/answer', { key: K, id: ask.id, allow: true })).status, 409, '그 사이 다른 요청이 뜨면 안 보냄');
+    screen({ h1: ['$ '], mh1: bash('git push') });
+    assert.equal((await post('/api/answer', { key: K, id: ask.id, allow: true })).status, 409, '요청이 없어졌으면 안 보냄');
+    assert.deepEqual(sent(), []);
+    screen({ h1: bash('npm run deploy'), mh1: bash('git push') });
+    assert.equal((await post('/api/answer', { key: K, id: ask.id })).status, 400, '허용인지 거부인지 없으면 안 보냄');
+    assert.equal((await post('/api/answer', { key: K, id: ask.id, allow: true })).status, 200);
+    const two = await Promise.all([1, 2].map(() => post('/api/answer', { key: K, id: ask.id, allow: false }).then((x) => x.status)));
+    assert.deepEqual(two.sort(), [200, 409], '동시에 두 번 눌러도 한 번만');
+    const M = by['m1::/Users/me/git/app'].key, ma = await (await post('/api/ask', { key: M })).json();
+    assert.equal(ma.text, 'git push');
+    assert.equal((await post('/api/answer', { key: M, id: ma.id, allow: true })).status, 200);
+    assert.deepEqual(sent(), ['terminal.send h1 "1" local', 'terminal.send h1 "\\u001b" local', 'terminal.send mh1 "1" env-mac'], '허용은 1, 거부는 Esc, 원격은 그 PC 로');
+    assert.equal((await post('/api/ask', { key: by['r5::C:/git/chat'].key })).status, 409, '기다리는 요청이 없는 세션');
+    assert.equal(JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).approve, true, '설정 파일에 저장');
+    assert.equal((await post('/api/settings', { approve: false })).status, 200);
+    assert.ok(!(await get('/api/state')).tiles.some((t) => t.ask), '끄면 바로 명령이 사라짐');
+  }
 
   check('메모·작업 상태 변경 → Orca 반영');
   const res = await post('/api/meta', { key: by['r2::C:/git/shop-web'].key, comment: '3/5 · 테스트 작성 중', status: 'in-review' });

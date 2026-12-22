@@ -100,6 +100,7 @@ Positions and folders are saved on the PC and shared by every device.
 - **Settings → Tiles**: choose what goes on the title, second and bottom lines, such as session name, branch, tab name, folder, repo, note, task status and host. Tap an item to move it, or drag it. The preview updates as you go.
 - **Settings → Theme**: 12 themes, including One Dark Pro, Dracula, Tokyo Night, Catppuccin, Nord, Gruvbox, Monokai, GitHub and Solarized. **Show states as shapes too** adds a mark to each state for people who find the colors hard to tell apart.
 - **Settings → Bottom bar**: put items on the left, center or right of the bar, or take them out, the same way as tile lines. It also has the usage options: the bar shows how much of your Claude, Codex and other limits is used, for the accounts signed in to Orca. Choose 5h, 7d or all, a ring, bar or number, used or left, and the time until reset. Tap it for details. Only percentages and reset times reach the board, never account details.
+- **Settings → General → Allow or deny from the board** (off by default): when Claude or Codex asks for permission, the tile gets a **Review request** button. It shows the request as it appears on the Orca screen, with **Allow** and **Deny**. Agent.D reads the screen again before answering and sends nothing if the request has changed. Deny stops what the session is doing. Works for commands, file edits (the board shows the path, not the changes) and web page reads in Claude, and commands in Codex. Questions, plan approvals and anything else are answered in Orca.
 - The board follows your browser's language (English or Korean). Change it in **Settings → General**.
 - **Settings → Board** sets the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), and hiding idle sessions, per device.
 - Flip pages by swiping, the dots above the bottom bar, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
@@ -162,7 +163,7 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 
 ## Data and security
 
-- Agent conversation content (messages, prompts, tool input, terminal previews) is **read and dropped, never sent to the board.** A board can be seen by people around you. Only the tab name (the agent name shown on the Orca tab) is sent, for the tile.
+- Agent conversation content (messages, prompts, tool input, terminal previews) is **read and dropped, never sent to the board.** A board can be seen by people around you. Only the tab name (the agent name shown on the Orca tab) is sent, for the tile. If you turn on **Allow or deny from the board**, the command, file path or address waiting for permission is sent too, and anyone with the board address can answer.
 - The same PC needs no token; other devices need the token. Requests from web pages at another address need the token even from the same PC (that is how another PC's board connects). Don't use it on public Wi-Fi.
 - Settings live in `~/.agentduck/config.json` (Windows: `%APPDATA%\agentduck\`). To rotate the token, delete `token` and restart.
 

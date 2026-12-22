@@ -156,6 +156,23 @@
   .unread { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%;
     background: var(--unread); color: #1a1030; font-weight: 800; line-height: 1; flex: none; }
   html[data-mode=light] .unread { color: #fff; }
+  /* 허락 대기: 기다리는 명령 한 줄과 확인 버튼 (설정에서 켰을 때만) */
+  .t-cmd { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .tile:has(> .t-ask) { gap: calc(var(--fs) * .15); }
+  .tile > .t-cmd { flex-shrink: 0; }
+  .t-ask { margin: auto calc(var(--fs) * -.3) calc(var(--fs) * -.3); flex: none; height: max(36px, calc(var(--fs) * 2)); border: 0; border-radius: 8px; padding: 0 12px; cursor: pointer;
+    background: var(--c); color: var(--bg); font-size: max(13px, .82em); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html[data-mode=light] .t-ask { background: color-mix(in srgb, var(--c) 82%, #000); }
+  .t-ask:hover { filter: brightness(1.08); }
+  body.jiggle .t-ask { pointer-events: none; opacity: .5; }
+  #ask .cmd { margin: 16px 0 0; padding: 12px 14px; max-height: 38vh; overflow: auto; border-radius: 10px; background: var(--bg); border: 1px solid var(--line2);
+    font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  #ask .row .btn { height: 56px; font-size: 16px; }
+  #ask .row { margin-top: 16px; }
+  #ask .cmd:empty { display: none; }
+  #ask .open { display: block; width: 100%; height: 44px; margin-top: 8px; border: 0; background: none; color: var(--dim); font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 10px; }
+  #ask .open:hover { background: var(--raised); color: var(--text); }
+  #ask .hint.bad { color: var(--err); }
   /* 키별 설정 */
   .t-edit { position: absolute; top: calc(var(--fs) * .35); right: calc(var(--fs) * .35); width: max(28px, calc(var(--fs) * 2)); height: max(28px, calc(var(--fs) * 2));
     border-radius: 8px; border: 0; background: transparent; color: var(--mute);
@@ -485,6 +502,15 @@
   </form>
 </dialog>
 
+<dialog id="ask" aria-labelledby="aTitle" aria-describedby="aHint">
+  <h2 id="aTitle"></h2>
+  <div class="sub" id="aSub"></div>
+  <pre class="cmd" id="aCmd" tabindex="0"></pre>
+  <p class="hint" id="aHint" aria-live="polite"></p>
+  <div class="row"><button type="button" class="btn" id="aNo" data-t="askNo"></button><button type="button" class="btn primary" id="aYes" data-t="askYes"></button></div>
+  <button type="button" class="open" id="aOpen" data-t="openOnPc"></button>
+</dialog>
+
 <dialog id="settings" aria-labelledby="sTitle">
   <form method="dialog">
     <header class="set-head"><div><h2 id="sTitle" data-t="settings">Settings</h2><div class="sub" data-t="setSub"></div></div>
@@ -538,6 +564,7 @@
         <div class="opt"><span id="lRemote" data-t="sRemote"></span>
           <div class="seg" id="sRemote" role="radiogroup" aria-labelledby="lRemote"><button type="button" data-v="2"></button><button type="button" data-v="3"></button><button type="button" data-v="5"></button><button type="button" data-v="10"></button></div>
           <p class="hint" id="sRemoteHint" aria-live="polite"></p></div>
+        <label class="opt switch"><span><span data-t="sAsk"></span><small id="hAsk" data-t="sAskSub"></small></span><input type="checkbox" role="switch" id="sAsk" aria-describedby="hAsk"></label>
       </section>
     </div>
     <div id="chipMenu" popover role="menu"></div>
@@ -860,13 +887,13 @@
       <button class="t-edit" data-edit="${esc(t.key)}" title="${T('editSession')}" aria-label="${T('editSession')}">${ic('edit')}</button>
       <div class="t-state">${led(t.state)}<span class="st">${esc(st)}</span></div>
       <div class="t-name" title="${esc(title)}">${esc(title)}</div>
-      ${line ? `<div class="t-line">${esc(line)}</div>` : ''}
+      ${t.ask ? `<div class="t-line t-cmd">${esc(t.ask.text || askName(t.ask))}</div><button class="t-ask" data-ask="${esc(t.key)}">${T('askBtn')}</button></section>` : `${line ? `<div class="t-line">${esc(line)}</div>` : ''}
       <div class="t-foot">
         <span class="t-now">${ic('eye')}${T('viewing')}</span>
         ${fl.map((x) => `<span class="meta${x.k === 'host' ? ' hn' : ''}">${esc(x.v)}</span>`).join('')}
         ${t.unread ? `<span class="unread" title="${T('unreadTip')}">!</span>` : ''}
       </div>
-    </section>`;
+    </section>`}`;
   }
 
   function folderHtml(f, id, slot) {
@@ -1007,6 +1034,7 @@
     if (d.board && !drag && Date.now() > holdBoardUntil) board = clone(d.board);
     if (!drag) render();
     if ($('settings').open) paintRemote();
+    checkAsk();
   }
 
   function beep() {
@@ -1062,7 +1090,7 @@
   const elById = (id) => grid.querySelector(`[data-id="${CSS.escape(id)}"]`);
   grid.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
-    if (e.target.closest('.t-edit')) return;
+    if (e.target.closest('.t-edit, .t-ask')) return;
     const el = e.target.closest('.tile');
     press = { id: el?.dataset.id || null, el, x: e.clientX, y: e.clientY, moved: false, long: false, t: null };
     if (jiggle && el) { startDrag(e, el); return; }
@@ -1097,10 +1125,48 @@
   addEventListener('pointercancel', () => { if (press) clearTimeout(press.t); press = null; if (drag) cancelDrag(); });
   grid.addEventListener('contextmenu', (e) => e.preventDefault());
   grid.addEventListener('click', (e) => {
+    const a = e.target.closest('.t-ask'); if (a) return openAsk(a.dataset.ask);
     const b = e.target.closest('.t-edit'); if (!b) return;
     e.stopPropagation();
     if (b.dataset.fedit) openFolderDlg(b.dataset.fedit); else openDetail(b.dataset.edit);
   });
+
+  // ---- 허용·거부: 서버가 Orca 화면에서 읽은 요청을 보여 준다. 답할 때 화면이 그대로일 때만 보내진다 ----
+  let asking = null; // { key, id(화면을 읽은 뒤), at }
+  const askName = (a) => (I18N.LANGS.en[`tool${a.tool}`] ? T(`tool${a.tool}`) : a.tool);
+  const askSay = (k, bad = false) => { $('aHint').textContent = T(k); $('aHint').classList.toggle('bad', bad); };
+  const askBtns = (on) => { $('aYes').disabled = $('aNo').disabled = !on; };
+  async function openAsk(key) {
+    const t = data.tiles.find((x) => x.key === key); if (!t?.ask) return;
+    const a = asking = { key, id: '', at: 0 };
+    $('aTitle').textContent = T('askTitle', { what: askName(t.ask) });
+    $('aSub').textContent = [...new Set([t.repo, t.name, t.tab, t.type, data.hosts.length > 1 ? t.hostName : ''])].filter(Boolean).join(' · ');
+    $('aCmd').textContent = ''; askBtns(false); askSay('askLoad');
+    $('ask').showModal();
+    const r = await post('/api/ask', { key }).catch(() => null), p = r?.ok ? await r.json().catch(() => null) : null;
+    if (asking !== a) return;
+    if (!p) return askSay(r ? 'askRead' : 'noServer', true);
+    $('aTitle').textContent = T('askTitle', { what: askName(p) });
+    $('aCmd').textContent = p.text; $('aCmd').scrollTop = 0;
+    a.id = p.id; a.at = Date.now(); askSay('askHint'); askBtns(true); $('aNo').focus();
+  }
+  // 창을 보는 사이 PC 에서 답했으면 닫는다
+  function checkAsk() {
+    if (asking && !asking.sent && $('ask').open && !data.tiles.find((x) => x.key === asking.key)?.ask) { $('ask').close(); toast(T('askGone')); }
+  }
+  async function answer(allow) {
+    const a = asking; if (!a?.id || a.sent || Date.now() - a.at < 400) return; // 두 번 누르기로 바로 허용되지 않게
+    a.sent = true; askBtns(false);
+    const r = await post('/api/answer', { key: a.key, id: a.id, allow }).catch(() => null);
+    if (asking !== a) return;
+    if (r?.ok) { $('ask').close(); mark(a.key, 'ok', 1200); return; }
+    askSay(r?.status === 409 ? 'askDiff' : r ? 'askFail' : 'noServer', true);
+  }
+  $('aYes').onclick = () => answer(true);
+  $('aNo').onclick = () => answer(false);
+  $('aOpen').onclick = () => { const k = asking?.key; $('ask').close(); if (k) focus(k); };
+  $('ask').addEventListener('close', () => { asking = null; });
+  $('ask').addEventListener('click', (e) => { if (e.target === $('ask')) $('ask').close(); });
 
   // ---- 흔들기 (자리 바꾸기·폴더) ----
   function setJiggle(on) {
@@ -1515,7 +1581,7 @@
   // 원격 갱신 간격: 이 PC 서버에 저장되는 유일한 설정
   function paintRemote(bad = false) {
     const none = (data?.hosts.length ?? 0) < 2, h = $('sRemoteHint');
-    segSet('sRemote', String(data?.remoteSec ?? 3));
+    segSet('sRemote', String(data?.remoteSec ?? 3)); $('sAsk').checked = !!data?.approve;
     $('sRemote').style.display = none ? 'none' : '';
     h.classList.toggle('bad', bad);
     h.textContent = bad ? T('remoteFail') : none ? T('remoteNone') : T('remoteHint');
@@ -1526,6 +1592,11 @@
     const ok = await post('/api/settings', { remoteSec: v }).then((r) => r.ok, () => false);
     if (ok && data) data.remoteSec = v;
     paintRemote(!ok);
+  };
+  $('sAsk').onchange = async (e) => {
+    const v = e.target.checked;
+    const ok = await post('/api/settings', { approve: v }).then((r) => r.ok, () => false);
+    if (ok && data) data.approve = v; else { e.target.checked = !v; toast(T('remoteFail')); }
   };
   $('sRemote').querySelectorAll('button').forEach((b) => { b.textContent = T('sec', { n: b.dataset.v }); });
   $('sLang').innerHTML = [['', T('langAuto')], ...Object.entries(I18N.LANGS).map(([k, l]) => [k, l.langName])].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');

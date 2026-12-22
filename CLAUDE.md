@@ -9,10 +9,10 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.13 (GitHub Release)
+- 버전: 0.0.14 (GitHub Release)
 
 ## 범위 (결정된 것)
-- 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
+- 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부만 예외 (사용자 결정 2026-12-22, 기본 꺼짐)
 - 진행도는 Orca worktree 메모(`comment`)를 타일에 보여주는 것으로 대신. 보드에서 메모·작업 상태(`workspaceStatus`)를 고칠 수 있음
 - 구조: 세션 모으기는 Orca 짝 맺기가 맡고, Agent.D 는 Orca 가 도는 PC 에서 실행. 타일을 누르면 **그 PC 의 Orca** 가 바뀐다.
   앉는 PC 가 여럿이면 PC 마다 Agent.D 를 켜고, 외부 보드(iPad)에서 열 PC 를 고른다 (사용자 결정 2026-12-19, 아이콘 하나로)
@@ -25,11 +25,12 @@ bin/agentduck.mjs   CLI: (인자 없음)=백그라운드 서버+앱 창 / start(
                     Windows 백그라운드는 WMI(Win32_Process.Create)로 띄움: Orca 탭에서 띄운 프로세스는 detached 여도 탭을 닫으면 같이 꺼짐(실측 2026-12-20). WMI 로 바꾼 뒤 탭을 닫아도 유지됨(실측 2026-12-20).
                     자동 실행(Startup\agentduck.vbs, 죽으면 5초 뒤 다시, 포트 사용 중이면 종료 코드 3 으로 멈춤)이 있으면 그것을, 없으면 run-server.vbs(환경 변수 전달).
                     serve --log 는 출력을 server.log 로. 시작·종료·신호·예외를 시각과 함께 기록(기록 없이 사라지면 밖에서 끝낸 것)
-lib/config.mjs      config.json (port, token, remoteSec=원격 간격, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
+lib/config.mjs      config.json (port, token, remoteSec=원격 간격, approve=허용·거부, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
 lib/orca.mjs        orca CLI 실행 (OS별 경로, Windows .cmd 처리, ORCA_BIN, env → --environment)
 lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원격은 config `remoteSec` 2·3·5·10초 기본 3, 진행 중이면 합침) + 타일 변환
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
+lib/approve.mjs     보드에서 허용·거부: 터미널 화면의 확인 창 읽기(`readPrompt`)와 답하기
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 lib/usage.mjs       사용량 한도: Orca `accounts.list` → 퍼센트·기간·초기화 시각만 추림(`toUsage`)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
@@ -62,6 +63,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   실패하면 CLI 로 돌아간다(30초 동안 CLI). 원격 폴링·메모 변경·activate 는 CLI. `AGENTDUCK_NO_DESKTOP=1` 이면 CLI 만
 - 이 PC: `orca worktree ps --json` (SSH 대상 포함). 원격: `orca environment list --json` → 각 id 로 `worktree ps --environment <id> --json`
 - 상태 매핑(`agentState`): `mainAgent.state ?? state`. `waiting`/`blocked` → needs_input, `working`(+interactivePrompt 에 questions/approval) → needs_input,
+  서브 에이전트가 허락을 기다리면 `mainAgent` 는 working·done 이고 전체 `state` 만 waiting 이므로 둘 중 하나라도 waiting 이면 needs_input (실측 1.4.318),
   메인이 끝났어도 `state` 나 `programStatus.state` 가 `working` 이면 working (서브 에이전트·터미널이 아직 일함),
   `done`+`outcome: failure` → error, `done` → done, 그 외 idle. 타일 상태는 worktree 안 에이전트 중 가장 급한 것
 - 타일은 **에이전트 하나당 하나** (사용자 요구). 키 `<hostId>|<worktreeId>|<paneKey>`, 에이전트 없는 worktree 는 `<hostId>|<worktreeId>` 하나.
@@ -91,6 +93,10 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
     paneKey 로 바로(터미널 목록 조회 없이) 이 PC 앱에 내부 RPC `terminal.reveal {worktreeId, tabId, leafId, executionHostId: "runtime:<envId>"}` 를 보낸다 (Orca CLI 의
     paired-terminal-desktop-reveal 과 같은 방식). 실패하면 `terminal switch --environment` (원격 서버 창이 바뀜)
   - 터미널 없으면 `worktree activate --worktree id:<worktreeId>`. macOS `open -b com.stablyai.orca`, Linux `wmctrl -a Orca`
+- 허용·거부(`/api/ask`, `/api/answer`, config `approve` 가 켜졌을 때만): 원격도 작업자로 바로 보낸다(`desktopCall` 의 env). CLI 로는 안 함.
+  상태의 `toolInput` 은 160자에서 잘리고, 요청이 동시에 뜨면 화면과 다른 요청일 때도 있다(실측 1.4.318). 그래서 타일 한 줄에만 쓰고,
+  확인 창에는 `terminal.read {screen:true}` 로 읽은 요청을 보여 준다. 답할 때 다시 읽어 해시가 같을 때만 `terminal.send` 로 `1`(허용)·Esc(거부, 하던 일이 멈춤).
+  1번이 그냥 Yes 인 아는 창만: Claude 는 Bash·Write·Edit·WebFetch, Codex 는 Bash. 계획 승인(1번이 자동 모드일 수 있음)·폴더 신뢰·질문·MCP 도구는 버튼 없음. 새 종류는 실제 화면으로 확인하고 넣는다
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
 - 여러 PC(아이콘 하나): 보드는 이 페이지를 준 PC(`agentdKey`) + 추가한 PC 목록(`agentdPcs` [{url: origin, key, name}])을 localStorage 에 두고,
   고른 PC(`agentdCur`)의 주소로 SSE·POST 를 보낸다(다른 출처, CORS). 바꾸면 페이지를 다시 읽는다. 루프백(앱 창)은 늘 자기 서버, PC 버튼 없음.
@@ -98,7 +104,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   처음 열 때 401 이면 link(추가한 PC 면 edit), PC 가 여럿인데 아직 안 골랐으면 list. 연결 안 되는 PC 를 누르면 넘어가지 않고 이유를 보여 줌.
   PC 가 여럿이면 보드에서 `이 PC` 를 고른 PC 이름으로 바꿔 보여 줌. 호스트 숨김은 PC 마다(`hiddenHosts@<origin>`). 서버는 기본 이름용 `pc`(hostname)를 보냄.
   https 페이지에서는 https PC 만 붙을 수 있음(각 PC 에 tailscale serve)
-- **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview, programStatus.message, 칸 제목 등)는 타일로 복사하지 않는다** (탭 이름은 사용자 결정으로 보냄) (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
+- **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview, programStatus.message, 칸 제목 등)는 타일로 복사하지 않는다** (탭 이름은 사용자 결정으로 보냄. 허용·거부를 켰을 때는 기다리는 명령 `ask` 도) (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
 
 ## 보안
 - 루프백은 토큰 없이. 단 프록시 헤더(x-forwarded-for, forwarded, x-real-ip, tailscale-user-login)가 있으면 원격 취급 (tailscale serve 대비)
@@ -111,7 +117,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 ## Orca 실측 결과 (1.4.310, 2026-12-16, Windows)
 - `worktree ps`: `worktreeId`(`<repoId>::<path>`), `path`, `displayName`, `branch`(`refs/heads/` 붙어 올 수 있음), `comment`, `workspaceStatus`, `unread`,
   `environment{id,name}`, `agents[]{paneKey(uuid:uuid), state, agentType, stateStartedAt, mainAgent{state,stateStartedAt}, taskTitle, ...}`. 잘림 없음(`truncated`)
-- `interactivePrompt` 는 관측 못 함 (질문·승인 대기 때만 나오는지 미확인)
+- `interactivePrompt` 는 worktree ps 에 안 옴(1.4.318). 대신 `programStatus.kind` 가 permission·question (늦거나 빠질 때가 있고 Codex 는 없음)
 - `terminal list`: `handle, worktreeId, worktreePath, tabId, leafId, connected` 등. 터미널 있는 worktree 는 일부뿐
 - `worktree current`: `result.worktree.id`. worktree 밖이면 `selector_not_found`
 - **`terminal reveal` 은 없음** (Unknown command). `terminal switch --terminal <handle>` 사용

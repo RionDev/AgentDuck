@@ -10,8 +10,18 @@ const log = (s) => process.env.FAKE_ORCA_LOG && fs.appendFileSync(process.env.FA
 const cli = (args) => JSON.parse(execFileSync(process.execPath, [FAKE, ...args, '--json'], { env: { ...process.env, FAKE_ORCA_LOG: '' } }));
 let shown = { hostId: 'local', worktreeId: 'r2::C:/git/shop-web', tabId: 'tabC', leafId: 'leaf2' };
 
+// 터미널 화면: FAKE_ORCA_SCREEN 파일의 { 핸들: [줄...] }
+const screens = () => { try { return JSON.parse(fs.readFileSync(process.env.FAKE_ORCA_SCREEN, 'utf8')); } catch { return {}; } };
+
 class RuntimeClient {
+  constructor(dir, timeout, pairing, env) { this.env = env; }
   async call(method, p) {
+    if (method === 'terminal.read') return { ok: true, result: { terminal: { handle: p.terminal, source: p.screen ? 'screen' : 'stream', tail: screens()[p.terminal] || [] } } };
+    if (method === 'terminal.send') {
+      log(`desktop terminal.send ${p.terminal} ${JSON.stringify(p.text)} ${this.env || 'local'}`);
+      return { ok: true, result: { send: { handle: p.terminal, accepted: true, bytesWritten: 1 } } };
+    }
+    if (method === 'terminal.list' && this.env) return cli(['terminal', 'list', '--worktree', p.worktree, '--environment', this.env]);
     if (method === 'terminal.reveal') {
       log(`desktop terminal.reveal ${p.worktreeId} ${p.tabId} ${p.leafId} ${p.executionHostId}`);
       const ok = p.tabId === 'mtab';
