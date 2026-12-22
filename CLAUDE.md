@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.14 (GitHub Release)
+- 버전: 0.0.15 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부만 예외 (사용자 결정 2026-12-22, 기본 꺼짐)
@@ -25,18 +25,21 @@ bin/agentduck.mjs   CLI: (인자 없음)=백그라운드 서버+앱 창 / start(
                     Windows 백그라운드는 WMI(Win32_Process.Create)로 띄움: Orca 탭에서 띄운 프로세스는 detached 여도 탭을 닫으면 같이 꺼짐(실측 2026-12-20). WMI 로 바꾼 뒤 탭을 닫아도 유지됨(실측 2026-12-20).
                     자동 실행(Startup\agentduck.vbs, 죽으면 5초 뒤 다시, 포트 사용 중이면 종료 코드 3 으로 멈춤)이 있으면 그것을, 없으면 run-server.vbs(환경 변수 전달).
                     serve --log 는 출력을 server.log 로. 시작·종료·신호·예외를 시각과 함께 기록(기록 없이 사라지면 밖에서 끝낸 것)
-lib/config.mjs      config.json (port, token, remoteSec=원격 간격, approve=허용·거부, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
+lib/config.mjs      config.json (port, token, remoteSec=원격 간격, approve=허용·거부, names=보드에서 바꾼 PC 이름, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
 lib/orca.mjs        orca CLI 실행 (OS별 경로, Windows .cmd 처리, ORCA_BIN, env → --environment)
 lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원격은 config `remoteSec` 2·3·5·10초 기본 3, 진행 중이면 합침) + 타일 변환
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
 lib/approve.mjs     보드에서 허용·거부: 터미널 화면의 확인 창 읽기(`readPrompt`)와 답하기
+lib/push.mjs        기기 알림(웹 푸시). VAPID 서명·aes128gcm 암호화를 Node crypto 로 직접. 언제 보낼지도 여기(`check`). 키·기기 목록은 데이터 폴더 `push.json`
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 lib/usage.mjs       사용량 한도: Orca `accounts.list` → 퍼센트·기간·초기화 시각만 추림(`toUsage`)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
-                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 다섯: 보드·타일·테마·하단 바·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 하단 바(`S.bar`)와 그 바로 위 가운데의 페이지 점, 알림음, wake lock,
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 여섯: 보드·타일·테마·하단 바·알림·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 하단 바(`S.bar`)와 그 바로 위 가운데의 페이지 점, 알림음, wake lock,
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
 public/themes.js    테마 12종(기본 `agentd` 색은 index.html `:root`, 나머지는 실제 에디터 테마 색)·상태 모양 표시. `<head>` 에서 읽음. localStorage `theme`·`shapes`
+public/alerts.js    설정 → 알림(기기별 localStorage `alerts`)과 푸시 등록. public/sw.js 는 알림 표시만(화면 저장 안 함)
+public/icon.png     192px 아이콘(iOS 홈 화면·알림용)
 public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존성 없이 직접 구현
 public/usage.js     사용량 한도 화면(하단 바·상세 창·설정)과 하단 바 자리 맞추기(`fit`). 서비스는 이름으로만 적는다(로고는 OpenAI·Anthropic 등이 사용 허락을 요구해 쓰지 않음, 사용자 결정 2026-12-22). 설정은 localStorage `use_win|shape|val|time`
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
@@ -53,6 +56,7 @@ orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N
 test/fake-orca.cjs  가짜 orca CLI (1.4.310 형식, 원격 env-mac 정상 / env-dead 실패, 내용 필드에 SECRET)
 test/fake-tailscale.cjs 가짜 tailscale CLI
 test/smoke.mjs      전체 흐름 테스트 (`npm test`)
+test/push.mjs       알림 테스트: RFC 8291 예시와 대조, 보내는 때 (`npm test` 에 포함, 바깥으로 안 보냄)
 docs/design-v2.md   설계 문서 (3판)
 docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF. 실제 세션 화면은 저장소 이름이 보이므로 쓰지 않는다)
 ```
@@ -97,6 +101,10 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   상태의 `toolInput` 은 160자에서 잘리고, 요청이 동시에 뜨면 화면과 다른 요청일 때도 있다(실측 1.4.318). 그래서 타일 한 줄에만 쓰고,
   확인 창에는 `terminal.read {screen:true}` 로 읽은 요청을 보여 준다. 답할 때 다시 읽어 해시가 같을 때만 `terminal.send` 로 `1`(허용)·Esc(거부, 하던 일이 멈춤).
   1번이 그냥 Yes 인 아는 창만: Claude 는 Bash·Write·Edit·WebFetch, Codex 는 Bash. 계획 승인(1번이 자동 모드일 수 있음)·폴더 신뢰·질문·MCP 도구는 버튼 없음. 새 종류는 실제 화면으로 확인하고 넣는다
+- 알림(`/api/push`, `/off`, `/seen`, `/test`): 상태가 4초 이어지면 한 번, 입력 대기는 정한 간격으로 다시. 켤 때 이미 있던 일은 안 보냄. 보드를 보는 기기는 20초마다 `/seen` 을 보내고 45초 끊기면 안 보는 것으로 친다.
+  고른 PC 하나만 보낸다(PC 끼리 서로의 세션을 보여 주므로 겹침). PC 를 바꾸면 보드가 새로 등록한다. 푸시 주소는 알려진 푸시 서버만 받는다(`HOSTS`). 서명의 연락처는 저장소 주소(사용자 이메일 금지).
+  알림에는 세션 이름·탭 이름·상태만. 명령·대화 내용은 넣지 않는다. 실제 Chrome(FCM)으로 도착 확인 2026-12-22, 아이폰·iPad 는 아직
+- PC 이름: `POST /api/settings {hostId, hostName}` → config `names`. 서버가 `hostName`·`hosts[].name` 을 바꿔 보내고 `renamed` 를 붙인다(이 PC 이름은 이 값이 있을 때만 보드가 안 바꿈). 비우면 원래 이름
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
 - 여러 PC(아이콘 하나): 보드는 이 페이지를 준 PC(`agentdKey`) + 추가한 PC 목록(`agentdPcs` [{url: origin, key, name}])을 localStorage 에 두고,
   고른 PC(`agentdCur`)의 주소로 SSE·POST 를 보낸다(다른 출처, CORS). 바꾸면 페이지를 다시 읽는다. 루프백(앱 창)은 늘 자기 서버, PC 버튼 없음.
@@ -131,7 +139,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
    그래서 원격은 `terminal.reveal` 을 직접 쓴다. 이 PC 앱 전환은 실측 성공(Windows). Orca 내부 모듈이라 Orca 업데이트 때 다시 확인
 2. Chat 세션에서 `worktree activate` 가 그 세션까지 여는지
 3. Windows 에서 전환 시 Orca 창이 앞으로 오는지
-4. iPad Safari 홈 화면 앱: (토큰 유지 확인됨 2026-12-18) 소리, wake lock(HTTPS 필요), SVG apple-touch-icon (iOS 는 PNG 만 받을 수 있음)
+4. iPad Safari 홈 화면 앱: (토큰 유지 확인됨 2026-12-18) 소리, wake lock(HTTPS 필요), 알림 도착, 홈 화면 아이콘(PNG 로 바꿈)
 5. 플러그인 실제 설치 후 상태 표시줄
 6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요). 443 을 다른 프로그램이 쓰는 PC 에서는 덮어쓰므로 태블릿 연결 창이 알려 주는 명령을 쓴다.
 7. (확인됨 2026-12-19) 여러 PC: 헤드리스 Chrome + 서버 둘로 확인, 사용자 실제 환경(윈도우·맥북 0.0.6)에서 동작 확인
@@ -150,6 +158,5 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 여러 PC 흐름 수동 확인: 서버 둘을 포트만 달리 띄우고(`AGENTDUCK_HOME`·`AGENTDUCK_PORT` 따로) `http://<내부 IP>:<포트>/` 로 연다 (127.0.0.1 은 PC 고르기가 없음)
 
 ## 다음 아이디어 (사용자와 상의 후)
-- iOS 용 PNG 아이콘
 - Claude Code 단독(hook)·tmux 세션도 타일로 (Orca 밖 사용자까지)
-- 웹 푸시, Tauri 데스크톱 래퍼 (항상 위·트레이·단축키)
+- Tauri 데스크톱 래퍼 (항상 위·트레이·단축키)

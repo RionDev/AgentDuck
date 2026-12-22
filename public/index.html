@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#141415">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.png">
 <title>Agent.D</title>
 <script src="/themes.js"></script>
 <style>
@@ -266,6 +266,9 @@
   .set-body .opt small { display: block; color: var(--dim); font-size: 13px; line-height: 1.5; }
   .set-body .seg button { height: auto; min-height: 38px; padding: 4px 8px; line-height: 1.3; }
   .set-body select { height: 44px; }
+  .seg.multi button.on::before { content: ""; display: inline-block; width: .7em; height: .4em; margin: 0 .45em .2em 0; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+  .times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; color: var(--dim); } .times input { height: 44px; min-width: 0; text-align: center; }
+  #pane-alert .dep.off, #qRow.off { display: none; } #pane-alert .steps { margin: 4px 0 12px; }
   .set-body .opt.switch { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; border: 0; }
   .set-body .gridpick { grid-column: 2; display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 8px; color: var(--dim); }
   .set-body .gridpick label { margin: 0; font-weight: 400; white-space: nowrap; }
@@ -349,6 +352,9 @@
   .pc-go small { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pc .icon-btn { width: 44px; height: 44px; margin: 0 8px; flex: none; border-color: transparent; background: none; }
   .pc .icon-btn:hover { background: var(--raised2); }
+  .hrow .icon-btn { flex: none; width: 44px; height: 44px; border-color: transparent; background: none; } .hrow .icon-btn:hover { background: var(--raised2); } .hrow .icon-btn.ok { color: var(--done); }
+  .set-body .hrow { display: flex; align-items: center; gap: 12px; min-height: 60px; } .hrow > span { flex: 1; min-width: 0; } .hrow > span > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow small { display: block; color: var(--dim); font-size: 13px; line-height: 1.5; } .set-body .hrow .switch { margin: 0; display: flex; } .hrow > input { flex: 1; min-width: 0; height: 44px; font-size: 16px; }
   .pc-new { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; }
   .pc-body .steps { margin: 0 0 4px; }
   .pc-body .steps[hidden] + div > label, #pcUrlRow[hidden] + div > label { margin-top: 0; }
@@ -443,7 +449,8 @@
     :is(.strip, .use-prev) .use.s-ring .tx, :is(.strip, .use-prev) .use.s-num .tx { flex-direction: column; gap: 0; line-height: 1.25; } :is(.strip, .use-prev) .use.s-num .lim { align-items: flex-start; } :is(.strip, .use-prev) .use.s-num .k { line-height: 1.25; } :is(.strip, .use-prev) .use .tm { font-size: 10.5px; letter-spacing: -.01em; }
     :is(.strip, .use-prev) .use.s-bar .lims { flex-direction: column; align-items: stretch; gap: 4px; } :is(.strip, .use-prev) .use.s-bar .lim { flex: none; } :is(.strip, .use-prev) .use.s-bar .tm { width: 40px; text-align: right; }
   }
-  .set-tabs { grid-template-columns: repeat(5, 1fr); } .set-tabs button { white-space: nowrap; }
+  .set-tabs { grid-template-columns: repeat(6, auto); } .set-tabs button { white-space: nowrap; }
+  @media (max-width: 480px) { .set-tabs button { padding: 0 4px; font-size: 14px; } }
   .use-prev { display: flex; align-items: center; justify-content: center; min-height: 68px; margin: 4px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
   .use-prev .use { cursor: default; }
   @media (min-width: 481px) { .use-prev .use { flex-wrap: wrap; gap: 0; width: 100%; height: auto; min-height: 36px; justify-content: center; } .use-prev .use .pv { flex: 1 1 100%; min-height: 36px; border: 0 !important; } }
@@ -515,7 +522,7 @@
   <form method="dialog">
     <header class="set-head"><div><h2 id="sTitle" data-t="settings">Settings</h2><div class="sub" data-t="setSub"></div></div>
       <button class="icon-btn" value="close" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
-    <div class="set-tabs" id="sTabs" role="tablist" aria-labelledby="sTitle"><button type="button" role="tab" id="tab-board" aria-controls="pane-board" data-tab="board" data-t="secBoard"></button><button type="button" role="tab" id="tab-tile" aria-controls="pane-tile" data-tab="tile" data-t="secTile"></button><button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" data-tab="theme" data-t="sTheme"></button><button type="button" role="tab" id="tab-usage" aria-controls="pane-usage" data-tab="usage" data-t="secUsage"></button><button type="button" role="tab" id="tab-general" aria-controls="pane-general" data-tab="general" data-t="secGeneral"></button></div>
+    <div class="set-tabs" id="sTabs" role="tablist" aria-labelledby="sTitle"><button type="button" role="tab" id="tab-board" aria-controls="pane-board" data-tab="board" data-t="secBoard"></button><button type="button" role="tab" id="tab-tile" aria-controls="pane-tile" data-tab="tile" data-t="secTile"></button><button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" data-tab="theme" data-t="sTheme"></button><button type="button" role="tab" id="tab-usage" aria-controls="pane-usage" data-tab="usage" data-t="secUsage"></button><button type="button" role="tab" id="tab-alert" aria-controls="pane-alert" data-tab="alert" data-t="secAlert"></button><button type="button" role="tab" id="tab-general" aria-controls="pane-general" data-tab="general" data-t="secGeneral"></button></div>
     <div class="set-body">
       <section role="tabpanel" id="pane-board" aria-labelledby="tab-board">
         <div class="opt"><span id="lGrid" data-t="sGrid"></span>
@@ -528,7 +535,7 @@
           <div class="seg" id="sSort" role="radiogroup" aria-labelledby="lSort"><button type="button" data-v="fixed" data-t="orderFixed"></button><button type="button" data-v="urgent" data-t="orderUrgent"></button></div>
           <p class="hint" id="sSortHint"></p></div>
         <label class="opt switch"><span><span data-t="sIdle"></span><small id="hIdle" data-t="sIdleSub"></small></span><input type="checkbox" role="switch" id="sIdle" aria-describedby="hIdle"></label>
-        <div id="sHostsRow"><h3 data-t="bHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
+        <div id="sHostsRow"><h3 data-t="secHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
       </section>
       <section role="tabpanel" id="pane-tile" aria-labelledby="tab-tile">
         <div class="tpl-prev" id="sPrev" aria-hidden="true"></div>
@@ -556,9 +563,25 @@
           <div class="seg" data-k="val" role="radiogroup" aria-labelledby="lu-val"><button type="button" data-v="used" data-t="uUsed"></button><button type="button" data-v="left" data-t="uLeft"></button></div></div>
         <label class="opt switch dep"><span><span data-t="uTime"></span><small id="huTime" data-t="uTimeSub"></small></span><input type="checkbox" role="switch" data-k="time" aria-describedby="huTime"></label>
       </section>
+      <section role="tabpanel" id="pane-alert" aria-labelledby="tab-alert">
+        <label class="opt switch" id="pRow"><span><span data-t="pOn"></span><small id="hPush"></small></span><input type="checkbox" role="switch" id="pOn" aria-describedby="hPush"></label>
+        <ol class="steps" id="pSteps" hidden></ol>
+        <div class="dep" id="pDep">
+          <div class="opt"><span id="lpWhat" data-t="pWhat"></span>
+            <div class="seg multi" id="pWhat" role="group" aria-labelledby="lpWhat"><button type="button" data-v="need" data-t="needs_input"></button><button type="button" data-v="err" data-t="error"></button><button type="button" data-v="done" data-t="done"></button></div></div>
+          <div class="opt"><span id="lpAgain" data-t="pAgain"></span>
+            <div class="seg" id="pAgain" role="radiogroup" aria-labelledby="lpAgain"><button type="button" data-v="0" data-t="pNever"></button><button type="button" data-v="10"></button><button type="button" data-v="30"></button><button type="button" data-v="60"></button></div>
+            <p class="hint" data-t="pAgainSub"></p></div>
+          <label class="opt switch"><span><span data-t="pName"></span><small id="hpName" data-t="pNameSub"></small></span><input type="checkbox" role="switch" id="pName" aria-describedby="hpName"></label>
+          <button type="button" class="btn small" id="pTest" data-t="pTest"></button>
+        </div>
+        <h3 data-t="pHere"></h3>
+        <label class="opt switch"><span><span data-t="sSound"></span><small id="hSound" data-t="sSoundSub"></small></span><input type="checkbox" role="switch" id="sSound" aria-describedby="hSound"></label>
+        <label class="opt switch"><span><span data-t="qOn"></span><small id="hQuiet" data-t="qSub"></small></span><input type="checkbox" role="switch" id="qOn" aria-describedby="hQuiet"></label>
+        <div class="opt" id="qRow"><span></span><div class="times"><input type="time" id="qFrom" data-ta="aria-label:qFrom"><span aria-hidden="true">–</span><input type="time" id="qTo" data-ta="aria-label:qTo"></div></div>
+      </section>
       <section role="tabpanel" id="pane-general" aria-labelledby="tab-general">
         <button type="button" class="opt linkrow" id="sLink" hidden><span data-t="connect"></span><span class="val" data-t="connectSub"></span><svg class="ic chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-        <label class="opt switch"><span><span data-t="sSound"></span><small id="hSound" data-t="sSoundSub"></small></span><input type="checkbox" role="switch" id="sSound" aria-describedby="hSound"></label>
         <div class="opt"><label for="sLang" data-t="sLang"></label><select id="sLang"></select></div>
         <h3 data-t="secShared"></h3>
         <div class="opt"><span id="lRemote" data-t="sRemote"></span>
@@ -629,6 +652,7 @@
 <script src="/lang.js"></script>
 <script src="/qr.js"></script>
 <script src="/usage.js"></script>
+<script src="/alerts.js"></script>
 <script>
 (() => {
   const { t: T } = I18N;   // 화면 문구 (public/lang.js)
@@ -735,6 +759,7 @@
     left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
     monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   };
@@ -922,6 +947,7 @@
       `<div class="tile ${s}" style="--c:${COLOR[s]}"><div class="t-state">${led(s)}<span class="st">${LABEL[s]}</span></div><div class="t-line">${d}</div></div>`).join('')}</div></div>`;
   }
 
+  let naming = null; // 이름을 바꾸는 중인 PC
   function render() {
     if (!data) return;
     const c = data.counts;
@@ -933,10 +959,16 @@
     $('sHostsRow').hidden = !multi;
     const hostsHtml = multi ? data.hosts.map((h) =>
       `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? T('hostShow') : T('hostHide')) : T('hostDown', { err: h.error }))}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
-    const hostRows = multi ? data.hosts.map((h, i) => `<label class="opt switch"><span><span>${esc(h.name)}</span><small id="hHost${i}">${T(h.up ? 'hostUp' : 'offline')}</small></span><input type="checkbox" role="switch" data-host="${esc(h.id)}" aria-describedby="hHost${i}"></label>`).join('') : '';
+    const hostRows = multi ? data.hosts.map((h, i) => (h.id === naming
+      ? `<div class="hrow"><input id="hName" maxlength="40" autocomplete="off" value="${esc(h.name)}" aria-label="${esc(T('hostName'))}" placeholder="${esc(T('hostNamePh'))}"><button type="button" class="icon-btn" data-ncancel title="${T('cancel')}" aria-label="${T('cancel')}">${ic('x')}</button><button type="button" class="icon-btn ok" data-nsave title="${T('save')}" aria-label="${T('save')}">${ic('check')}</button></div>`
+      : `<div class="hrow"><span><span>${esc(h.name)}</span><small id="hHost${i}">${T(h.up ? 'hostUp' : 'offline')}</small></span><button type="button" class="icon-btn" data-rename="${esc(h.id)}" title="${T('hostRename')}" aria-label="${esc(T('hostRenameOf', { name: h.name }))}">${ic('edit')}</button><label class="switch"><input type="checkbox" role="switch" data-host="${esc(h.id)}" aria-label="${esc(h.name)}" aria-describedby="hHost${i}"></label></div>`)).join('') : '';
     // 바뀐 것만 다시 그린다 (포커스 유지)
-    for (const [el, html] of [[$('hosts'), hostsHtml], [$('sHosts'), hostRows]]) if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
-    $('sHosts').querySelectorAll('input').forEach((i) => { i.checked = !hiddenHosts.has(i.dataset.host); });
+    for (const [el, html] of [[$('hosts'), hostsHtml], [$('sHosts'), hostRows]]) if (el.dataset.html !== html && !(naming && el.contains($('hName')))) {
+      const f = el.contains(document.activeElement) && document.activeElement.dataset;
+      el.innerHTML = html; el.dataset.html = html;
+      if (f?.rename || f?.host) [...el.querySelectorAll(f.rename ? '[data-rename]' : '[data-host]')].find((b) => (b.dataset.rename || b.dataset.host) === (f.rename || f.host))?.focus();
+    }
+    $('sHosts').querySelectorAll('[data-host]').forEach((i) => { i.checked = !hiddenHosts.has(i.dataset.host); });
 
     usage.paint(data.usage || []);
 
@@ -1020,8 +1052,8 @@
     // "이 PC" 이름은 화면 언어로, PC 가 여럿이면 고른 PC 이름으로 (어느 PC 를 보고 있는지 헷갈리지 않게)
     {
       const nm = !LOCAL && pcs.length > 1 ? pcLabel(CUR) : T('thisPc');
-      d.hosts.forEach((h) => { if (h.id === 'local') h.name = nm; });
-      d.tiles.forEach((t) => { if (t.hostId === 'local') t.hostName = nm; });
+      const own = d.hosts.some((h) => h.id === 'local' && h.renamed); // 설정에서 직접 붙인 이름이 있으면 그대로
+      if (!own) { d.hosts.forEach((h) => { if (h.id === 'local') h.name = nm; }); d.tiles.forEach((t) => { if (t.hostId === 'local') t.hostName = nm; }); }
     }
     if (d.pc && !CUR.name) { CUR.name = d.pc; savePcs(); paintPcBtn(); }
     const alert = new Set(d.tiles.filter((t) => !t.offline && (t.state === 'needs_input' || t.state === 'error')).map((t) => t.key));
@@ -1038,7 +1070,7 @@
   }
 
   function beep() {
-    if (!S.sound) return;
+    if (!S.sound || alerts.quiet()) return;
     try {
       const ctx = beep.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === 'suspended') ctx.resume();
@@ -1066,7 +1098,8 @@
   setInterval(() => { if (!drag) render(); }, 15000); // 경과 시간
   addEventListener('resize', () => { if (!drag) render(); });
 
-  const post = (path, body) => fetch(BASE + path, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  const post = (path, body, more) => fetch(BASE + path, { method: 'POST', headers: H, body: JSON.stringify(body), ...more });
+  const alerts = createAlerts({ $, T, ls, esc, segSet: (...a) => segSet(...a), post, get: (path) => fetch(BASE + path, { headers: H, cache: 'no-store' }), toast, pc: CUR.url });
 
   async function saveBoard() {
     holdBoardUntil = Date.now() + 4000;
@@ -1465,7 +1498,7 @@
     segSet('sSize', S.size);
     $('sIdle').checked = S.hideIdle;
     $('sSound').checked = S.sound;
-    usage.paintSettings(); paintBar();
+    usage.paintSettings(); paintBar(); alerts.paint();
   }
   function paintThemes() {
     const nm = (x) => x.name || T('themeDefault'), cols = (c) => [c.need, c.err, c.work, c.done];
@@ -1621,7 +1654,23 @@
     ls.set(HIDDEN_KEY, JSON.stringify([...hiddenHosts])); render();
   };
   $('hosts').onclick = (e) => { const b = e.target.closest('[data-host]'); if (b) toggleHost(b.dataset.host); };
-  $('sHosts').onchange = (e) => toggleHost(e.target.dataset.host);
+  $('sHosts').onchange = (e) => { if (e.target.dataset.host) toggleHost(e.target.dataset.host); };
+  // PC 이름 바꾸기: 서버에 저장돼 모든 기기에 같이 보인다. 비우면 원래 이름
+  $('sHosts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rename], [data-ncancel]'); if (!b) return;
+    naming = null; $('hName')?.remove(); naming = b.dataset.rename || null; render(); if (naming) { $('hName').focus(); $('hName').select(); }
+  });
+  const endName = () => { const id = naming; naming = null; render(); $('sHosts').querySelector(`[data-rename="${CSS.escape(id)}"]`)?.focus(); };
+  // 바깥 설정 창도 form 이라 버튼·Enter 를 직접 받는다
+  const saveName = async () => {
+    const id = naming, name = $('hName').value.trim();
+    const ok = await post('/api/settings', { hostId: id, hostName: name }).then((r) => r.ok, () => false);
+    if (!ok) return toast(T('hostNameFail'));
+    endName(); toast(T('hostNamed'));
+  };
+  $('sHosts').addEventListener('keydown', (e) => { if (e.target.id !== 'hName') return; if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); saveName(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endName(); } });
+  $('settings').addEventListener('close', () => { if (naming) endName(); });
+  $('sHosts').addEventListener('click', (e) => { if (e.target.closest('[data-nsave]')) saveName(); });
 
   // ---- PC 고르기 (외부에서 열었을 때만) ----
   function paintPcBtn() {

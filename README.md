@@ -105,7 +105,7 @@ Positions and folders are saved on the PC and shared by every device.
 - **Settings → Board** sets the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), and hiding idle sessions, per device.
 - Flip pages by swiping, the dots above the bottom bar, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
 - Remote PC sessions refresh every 3 seconds by default; **Settings → General** offers 2, 3, 5 or 10 seconds (shorter means more load on the PC running Agent.D).
-- **Settings → Board → Sessions by PC** hides or shows each machine's sessions. To switch them from the board, add **Sessions by PC** to the bottom bar.
+- **Settings → Board → PC names and sessions** renames each PC (the pencil; shared by every device) and hides or shows its sessions on this device. To switch them from the board, add **Sessions by PC** to the bottom bar.
 
 ## Turn a tablet into a board
 
@@ -120,7 +120,16 @@ Stand a spare tablet or phone on your desk and use it like a real Stream Deck.
 - For the board itself to keep the screen awake, it needs an `https://` URL. With Tailscale, open
   **Connect a tablet or phone** on the PC and run the command it shows once. Reopen the dialog and the QR code uses the `https://` URL.
   If another program already uses Tailscale's https port, the command picks a different one so nothing gets overwritten.
-- Turn on the sound for new input requests and errors in **Settings → General**.
+- Turn on the sound for new input requests and errors in **Settings → Alerts**.
+
+### Notifications when the board is closed
+
+**Settings → Alerts → Notify this device** sends a notification when a session starts waiting for input or stops with an error (finished sessions too, if you pick them), even with the board closed.
+
+- It needs an `https://` URL (see Tailscale above). On an **iPhone or iPad, add Agent.D to the home screen** and turn it on in that app (iOS 16.4 or later).
+- It can remind you every 10, 30 or 60 minutes while a session keeps waiting, and stay silent during quiet hours. A device that has the board on screen gets no notification.
+- There is no account to create. Notifications are encrypted on your PC and pass through the browser's own push service (Apple, Google, Mozilla or Microsoft). They contain the session name, tab name and state, never commands or conversations. Turn off **Show the session name** to send only counts.
+- They come from the PC you picked on the board, so that PC has to be awake with Agent.D running and online.
 
 ### Several Orca PCs, one icon
 

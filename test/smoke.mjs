@@ -318,6 +318,33 @@ try {
     assert.doesNotMatch(code, /[가-힣]/, '화면 문구는 public/lang.js 에');
   }
 
+  check('PC 이름 바꾸기: 타일과 목록에 같이, 비우면 원래 이름');
+  {
+    const macs = async () => { const v = await get('/api/state'), h = v.hosts.find((x) => x.id === 'env-mac'); return [h.name, h.renamed, ...new Set(v.tiles.filter((t) => t.hostId === 'env-mac').map((t) => t.hostName))]; };
+    assert.equal((await post('/api/settings', { hostId: 'env-mac', hostName: '  거실   맥 ' })).status, 200);
+    assert.deepEqual(await macs(), ['거실 맥', true, '거실 맥']);
+    assert.equal(JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).names['env-mac'], '거실 맥', '껐다 켜도 남음');
+    assert.equal((await post('/api/settings', { hostId: 'nope', hostName: 'x' })).status, 400);
+    assert.equal((await post('/api/settings', { hostId: 'env-mac', hostName: '' })).status, 200);
+    assert.deepEqual(await macs(), ['Mac mini', undefined, 'Mac mini']);
+  }
+
+  check('알림 등록: 토큰이 있어야 하고, 푸시 서버 주소만 받고, 목록·키는 안 내줌');
+  {
+    const { key } = await get('/api/push');
+    assert.equal(Buffer.from(key, 'base64url').length, 65);
+    assert.equal((await fetch(BASE + '/api/push', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401);
+    const sub = (endpoint) => ({ id: 'device-01', sub: { endpoint, keys: { p256dh: key, auth: Buffer.alloc(16, 1).toString('base64url') } }, opts: {} });
+    for (const u of ['http://web.push.apple.com/x', 'https://127.0.0.1/x', 'https://evil.example/x', 'https://push.apple.com.evil.example/x', 'https://web.push.apple.com:8443/x']) assert.equal((await post('/api/push', sub(u))).status, 400, u);
+    assert.equal((await post('/api/push/test', { id: 'device-01' })).status, 404);
+    assert.equal((await (await post('/api/push/seen', { id: 'device-01', visible: true })).json()).known, false);
+    assert.equal((await post('/api/push', sub('https://web.push.apple.com/x'))).status, 200);
+    assert.equal((await (await post('/api/push/seen', { id: 'device-01', visible: true })).json()).known, true);
+    assert.equal((await post('/api/push/off', { id: 'device-01' })).status, 200);
+    assert.deepEqual(JSON.parse(readFileSync(join(tmp, 'home', 'push.json'), 'utf8')).subs, []);
+    assert.doesNotMatch(await (await fetch(BASE + '/api/state')).text(), /push\.apple|"command"/);
+  }
+
   check('다른 기기 연결 주소: 이 PC 에서만');
   {
     const r = await fetch(BASE + '/api/connect'); const c = await r.json();
@@ -347,8 +374,9 @@ try {
   }
 
   check('정적 파일');
-  for (const f of ['themes.js', 'qr.js', 'usage.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
+  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
+  assert.equal((await fetch(BASE + '/icon.png')).headers.get('content-type'), 'image/png');
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
   assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);
 
