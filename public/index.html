@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -269,7 +269,7 @@
     transition: opacity .18s var(--ease), transform .18s var(--ease); }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* 좁은 화면(휴대폰): 아래 줄을 한 줄로, 호스트 버튼은 점만 */
-  @media (max-width: 760px) { .host { padding: 0 10px; } }
+  @media (max-width: 760px) { .host { padding: 0 10px; } .bar { grid-template-columns: auto 1fr auto; } .bar-r { flex-wrap: nowrap; } .hosts { justify-content: flex-end; } }
   @media (max-width: 560px) {
     .bar { grid-template-columns: auto 1fr auto; gap: 8px; padding: 4px 12px 12px; }
     .bar-l, .bar-r { flex-wrap: nowrap; gap: 8px; }
@@ -287,19 +287,19 @@
 <body>
 
 <div class="banner" id="banner"></div>
-<div class="fbar" id="fbar"><button id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>뒤로</button><b id="fName"></b><span class="out">여기에 놓으면 폴더에서 꺼냅니다</span></div>
+<div class="fbar" id="fbar"><button id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span data-t="back">Back</span></button><b id="fName"></b><span class="out" data-t="dropOut"></span></div>
 <main id="grid"></main>
 <footer class="bar">
   <div class="bar-l">
-    <span class="brand"><img src="/icon.svg" alt="Agent.D" title="Agent.D"><span class="led" id="conn" title="보드 서버 연결" role="img" aria-label="보드 서버 연결"></span></span>
+    <span class="brand"><img src="/icon.svg" alt="Agent.D" title="Agent.D"><span class="led" id="conn" data-ta="title:conn,aria-label:conn" role="img"></span></span>
     <div class="counts" id="counts"></div>
   </div>
   <nav class="pager" id="pager"></nav>
   <div class="bar-r">
-    <button class="host" id="pcBtn" hidden title="열 PC 고르기"></button>
+    <button class="host" id="pcBtn" hidden data-ta="title:pickPc"></button>
     <div class="hosts" id="hosts"></div>
-    <button class="done-btn" id="doneBtn">완료</button>
-    <button class="icon-btn" id="setBtn" title="설정" aria-label="설정"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
+    <button class="done-btn" id="doneBtn" data-t="finish">Done</button>
+    <button class="icon-btn" id="setBtn" data-ta="title:settings,aria-label:settings"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
   </div>
 </footer>
 <div class="edge left" id="edgeL"></div><div class="edge right" id="edgeR"></div>
@@ -309,113 +309,116 @@
     <h2 id="dName"></h2>
     <div class="sub" id="dSub"></div>
     <div class="agents" id="dAgents"></div>
-    <label for="dComment">메모 (Orca worktree 메모)</label>
-    <input id="dComment" maxlength="300" placeholder="예: 3/5 · 테스트 작성 중">
-    <label for="dStatus">작업 상태 (Orca 보드)</label>
+    <label for="dComment" data-t="memoLabel"></label>
+    <input id="dComment" maxlength="300" data-ta="placeholder:memoPh">
+    <label for="dStatus" data-t="statusLabel"></label>
     <select id="dStatus"></select>
-    <div class="hint">여기서 바꾸면 Orca 에도 바로 반영됩니다.</div>
+    <div class="hint" data-t="metaHint"></div>
     <div class="row">
-      <button class="btn" value="close">닫기</button>
-      <button class="btn" value="save">저장</button>
-      <button class="btn primary" value="focus">PC에서 열기</button>
+      <button class="btn" value="close" data-t="close">Close</button>
+      <button class="btn" value="save" data-t="save">Save</button>
+      <button class="btn primary" value="focus" data-t="openOnPc"></button>
     </div>
   </form>
 </dialog>
 
 <dialog id="settings">
   <form method="dialog">
-    <h2>설정</h2>
-    <div class="sub">이 기기에만 저장됩니다 (모바일과 PC 를 따로 맞출 수 있음).</div>
+    <h2 data-t="settings">Settings</h2>
+    <div class="sub" data-t="setSub"></div>
 
-    <label>타일 배열</label>
+    <label data-t="sLang"></label>
+    <div class="seg" id="sLang"></div>
+
+    <label data-t="sGrid"></label>
     <div class="seg" id="sGridMode">
-      <button type="button" data-v="fixed">고정 칸</button>
-      <button type="button" data-v="auto">자동 (한 화면에 모두)</button>
+      <button type="button" data-v="fixed" data-t="gridFixed"></button>
+      <button type="button" data-v="auto" data-t="gridAuto"></button>
     </div>
     <div class="gridpick" id="sGridPick">
-      <select id="sCols" aria-label="가로 칸"></select><span>×</span><select id="sRows" aria-label="세로 칸"></select>
+      <select id="sCols" data-ta="aria-label:cols"></select><span>×</span><select id="sRows" data-ta="aria-label:rows"></select>
     </div>
     <div class="hint" id="sGridHint"></div>
 
-    <label>타일 크기</label>
+    <label data-t="sSize"></label>
     <div class="seg" id="sSize">
-      <button type="button" data-v="s">소</button>
-      <button type="button" data-v="m">중</button>
-      <button type="button" data-v="l">대</button>
-      <button type="button" data-v="fill">화면 맞춤</button>
+      <button type="button" data-v="s" data-t="sizeS"></button>
+      <button type="button" data-v="m" data-t="sizeM"></button>
+      <button type="button" data-v="l" data-t="sizeL"></button>
+      <button type="button" data-v="fill" data-t="sizeFill"></button>
     </div>
-    <div class="hint">소·중·대는 창 크기가 바뀌어도 그대로입니다 (창이 작아 다 안 들어갈 때만 줄어듦). 화면 맞춤은 비율을 유지한 채 창에 맞게 키웁니다.</div>
+    <div class="hint" data-t="sizeHint"></div>
 
-    <label>타일 내용</label>
+    <label data-t="sContent"></label>
     <div class="tpl-prev" id="sPrev"></div>
     <div id="sLines"></div>
-    <div class="hint">칩을 끌어 줄에 넣고, 끌어서 순서를 바꿉니다. 줄 안의 칩을 누르면 빠집니다. 빈 값과 앞에서 이미 나온 값은 건너뜁니다.
-      호스트는 PC 가 둘 이상일 때, 에이전트 번호는 탭 이름이 없거나 같은 세션에서 겹칠 때만 나옵니다.
-      <button type="button" class="linkbtn" id="sLinesReset">기본값으로</button></div>
+    <div class="hint"><span data-t="contentHint"></span>
+      <button type="button" class="linkbtn" id="sLinesReset" data-t="reset"></button></div>
 
-    <label>순서</label>
+    <label data-t="sOrder"></label>
     <div class="seg" id="sSort">
-      <button type="button" data-v="fixed">자리 고정</button>
-      <button type="button" data-v="urgent">급한 순</button>
+      <button type="button" data-v="fixed" data-t="orderFixed"></button>
+      <button type="button" data-v="urgent" data-t="orderUrgent"></button>
     </div>
-    <div class="hint">자리 고정: 타일을 꾹 누르면 흔들리고, 끌어서 빈칸이나 다른 타일 자리로 옮깁니다.
-      다른 타일 위에 잠깐 대고 있다가 놓으면 폴더가 됩니다.</div>
+    <div class="hint" data-t="orderHint"></div>
 
-    <label>원격 PC 갱신 간격 <span style="font-weight:400;color:var(--mute)">(이 PC 에 저장, 모든 기기 공통)</span></label>
+    <label><span data-t="sRemote"></span> <span style="font-weight:400;color:var(--mute)" data-t="sRemoteNote"></span></label>
     <div class="seg" id="sRemote">
-      <button type="button" data-v="2">2초</button>
-      <button type="button" data-v="3">3초</button>
-      <button type="button" data-v="5">5초</button>
-      <button type="button" data-v="10">10초</button>
+      <button type="button" data-v="2"></button>
+      <button type="button" data-v="3"></button>
+      <button type="button" data-v="5"></button>
+      <button type="button" data-v="10"></button>
     </div>
-    <div class="hint">원격 Orca 는 물을 때마다 orca 명령을 실행해서 한 번에 1초 남짓 걸립니다. 짧을수록 빨리 바뀌지만 이 PC 부담이 커집니다. 이 PC 세션은 1초마다.</div>
+    <div class="hint" data-t="remoteHint"></div>
 
-    <div class="switch"><span>유휴 세션 숨기기<small>에이전트가 없거나 쉬고 있는 세션</small></span><input type="checkbox" id="sIdle"></div>
-    <div class="switch"><span>알림음<small>새 입력 대기·오류가 생기면</small></span><input type="checkbox" id="sSound"></div>
+    <div class="switch"><span><span data-t="sIdle"></span><small data-t="sIdleSub"></small></span><input data-ta="aria-label:sIdle" type="checkbox" id="sIdle"></div>
+    <div class="switch"><span><span data-t="sSound"></span><small data-t="sSoundSub"></small></span><input data-ta="aria-label:sSound" type="checkbox" id="sSound"></div>
 
-    <div class="row"><button class="btn primary" value="close">닫기</button></div>
+    <div class="row"><button class="btn primary" value="close" data-t="close">Close</button></div>
   </form>
 </dialog>
 <dialog id="fdlg">
   <form method="dialog">
-    <h2>폴더</h2>
+    <h2 data-t="folder"></h2>
     <div class="sub" id="fSub"></div>
-    <label for="fNameIn">이름</label>
+    <label for="fNameIn" data-t="fdName"></label>
     <input id="fNameIn" maxlength="40">
     <div class="row">
-      <button class="btn" value="close">닫기</button>
-      <button class="btn" value="unfold" id="fUnfold">폴더 풀기</button>
-      <button class="btn primary" value="save">저장</button>
+      <button class="btn" value="close" data-t="close">Close</button>
+      <button class="btn" value="unfold" id="fUnfold"></button>
+      <button class="btn primary" value="save" data-t="save">Save</button>
     </div>
   </form>
 </dialog>
 <dialog id="pcdlg">
   <form method="dialog">
-    <h2>어느 PC 를 열까요?</h2>
-    <div class="sub">타일을 누르면 고른 PC 의 Orca 화면이 바뀝니다. 목록은 이 기기에만 저장됩니다.</div>
+    <h2 data-t="pcTitle"></h2>
+    <div class="sub" data-t="pcSub"></div>
     <div class="pc-msg" id="pcMsg" role="alert"></div>
     <div class="pc-list" id="pcList"></div>
-    <label for="pcUrl">PC 추가 · 토큰 바꾸기</label>
-    <input id="pcUrl" placeholder="https://PC이름.tailnet.ts.net/?k=토큰" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url">
-    <input id="pcNameIn" maxlength="40" placeholder="이름 (비우면 그 PC 이름)">
-    <div class="hint">그 PC 의 <code>agentduck url</code> 이 알려 주는 주소처럼 <code>?k=토큰</code> 이 붙은 주소를 붙여넣습니다. 이미 있는 PC 면 토큰과 이름만 바꿉니다.
-      이 화면이 <code>https://</code> 면 추가할 PC 도 https 여야 합니다 (그 PC 에서 <code>tailscale serve --bg 7878</code>).</div>
+    <label for="pcUrl" data-t="pcAddLabel"></label>
+    <input id="pcUrl" data-ta="placeholder:pcUrlPh" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url">
+    <input id="pcNameIn" maxlength="40" data-ta="placeholder:pcNamePh">
+    <div class="hint" data-th="pcHint"></div>
     <div class="row">
-      <button class="btn" value="close">닫기</button>
-      <button type="button" class="btn primary" id="pcAdd">추가</button>
+      <button class="btn" value="close" data-t="close">Close</button>
+      <button type="button" class="btn primary" id="pcAdd" data-t="add"></button>
     </div>
   </form>
 </dialog>
 <div class="toast" id="toast"></div>
 
+<script src="/lang.js"></script>
 <script>
 (() => {
+  const { t: T } = I18N;   // 화면 문구 (public/lang.js)
+  I18N.paint();
   // ---- 토큰: URL ?k= 로 처음 받으면 저장 ----
   const qs = new URLSearchParams(location.search);
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   if (qs.get('k')) ls.set('agentdKey', qs.get('k'));
-  const LOCAL = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+  const LOCAL = !!window.AGENTDUCK_DEMO || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   const HOME = location.origin, HOME_KEY = ls.get('agentdKey') || '';
   // iOS 홈 화면 앱은 Safari 와 저장소가 따로다. 홈 화면에 추가할 때 토큰이 따라가도록 주소와 manifest 에 남긴다 (이 PC 는 토큰이 필요 없어 지움)
   if (LOCAL) { if (qs.get('k')) history.replaceState(null, '', '/'); }
@@ -441,10 +444,10 @@
   const pcLabel = (p) => p.name || (() => { try { return new URL(p.url).hostname.split('.')[0]; } catch { return p.url; } })();
   const H = { 'content-type': 'application/json', 'x-agentd-key': KEY };
 
-  const LABEL = { needs_input: '입력 대기', error: '오류', working: '작업 중', done: '완료', idle: '유휴' };
+  const LABEL = Object.fromEntries(['needs_input', 'error', 'working', 'done', 'idle'].map((k) => [k, T(k)]));
   const COLOR = { needs_input: 'var(--need)', error: 'var(--err)', working: 'var(--work)', done: 'var(--done)', idle: 'var(--idle)' };
   const PRIORITY = { needs_input: 0, error: 1, working: 2, done: 3, idle: 4 };
-  const STATUS = { todo: '할 일', 'in-progress': '진행 중', 'in-review': '검토 중', completed: '완료' };
+  const STATUS = { todo: T('stTodo'), 'in-progress': T('stProgress'), 'in-review': T('stReview'), completed: T('stDone') };
   const MERGE_MS = 500; // 다른 타일 위에 이만큼 대고 있으면 폴더 만들기
 
   // ---- 설정 (기기별 localStorage) ----
@@ -456,9 +459,9 @@
     size: ['s', 'm', 'l', 'fill'].includes(ls.get('size')) ? ls.get('size') : 'm',     // 타일 크기, 기본 중
   };
   // 타일 내용: 줄마다 보여 줄 항목 (기기별)
-  const FIELDS = { session: '세션 이름', branch: '브랜치', tab: '탭 이름', folder: '폴더', repo: '저장소', memo: '메모',
-    task: '작업 제목', host: '호스트', status: '작업 상태', agent: '에이전트 번호' };
-  const LINES = [['title', '제목 줄'], ['sub', '둘째 줄'], ['foot', '아래 줄']];
+  const FIELDS = { session: T('fSession'), branch: T('fBranch'), tab: T('fTab'), folder: T('fFolder'), repo: T('fRepo'), memo: T('fMemo'),
+    task: T('fTask'), host: T('fHost'), status: T('fStatus'), agent: T('fAgent') };
+  const LINES = [['title', T('lnTitle')], ['sub', T('lnSub')], ['foot', T('lnFoot')]];
   const DEF_LINES = { title: ['session', 'branch'], sub: ['tab', 'memo'], foot: ['agent', 'status', 'host'] };
   const readLines = () => {
     try {
@@ -497,9 +500,9 @@
   const ago = (t) => {
     if (!t) return '';
     const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-    if (s < 60) return `${s}초`; if (s < 3600) return `${Math.floor(s / 60)}분`;
-    if (s < 86400) return `${Math.floor(s / 3600)}시간`;
-    return `${Math.floor(s / 86400)}일`;
+    if (s < 60) return T('sec', { n: s }); if (s < 3600) return T('min', { n: Math.floor(s / 60) });
+    if (s < 86400) return T('hour', { n: Math.floor(s / 3600) });
+    return T('day', { n: Math.floor(s / 86400) });
   };
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
   const mark = (key, cls, ms) => { marks.set(key, { cls, until: Date.now() + ms }); render(); setTimeout(render, ms + 50); };
@@ -631,16 +634,16 @@
     const tl = pick('title'), sl = pick('sub'), fl = pick('foot');
     const title = tl.map((x) => x.v).join(' · ') || t.name;
     const line = sl.map((x) => x.v).join(' · ');
-    const st = t.offline ? '연결 끊김' : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
+    const st = t.offline ? T('offline') : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
     return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
-      <button class="t-edit" data-edit="${esc(t.key)}" title="이 세션 설정" aria-label="이 세션 설정">${ic('edit')}</button>
+      <button class="t-edit" data-edit="${esc(t.key)}" title="${T('editSession')}" aria-label="${T('editSession')}">${ic('edit')}</button>
       <div class="t-state"><i class="led"></i><span class="st">${esc(st)}</span></div>
       <div class="t-name" title="${esc(title)}">${esc(title)}</div>
       ${line ? `<div class="t-line">${esc(line)}</div>` : ''}
       <div class="t-foot">
-        <span class="t-now">${ic('eye')}보는 중</span>
+        <span class="t-now">${ic('eye')}${T('viewing')}</span>
         ${fl.map((x) => `<span class="meta${x.k === 'host' ? ' hn' : ''}">${esc(x.v)}</span>`).join('')}
-        ${t.unread ? '<span class="unread" title="안 읽음: Orca에서 아직 열어보지 않은 새 결과">!</span>' : ''}
+        ${t.unread ? `<span class="unread" title="${T('unreadTip')}">!</span>` : ''}
       </div>
     </section>`;
   }
@@ -649,14 +652,14 @@
     const w = worst(f.shown);
     const state = w ? w.state : 'idle';
     const n = (s) => f.shown.filter((t) => t.state === s && !t.offline).length;
-    const sum = state === 'idle' ? '쉬는 중' : `${LABEL[state]} ${n(state)}`;
+    const sum = state === 'idle' ? T('resting') : `${LABEL[state]} ${n(state)}`;
     const active = f.all.some((t) => t.active), unread = f.shown.some((t) => t.unread);
     return `<section class="tile folder ${state} ${unread ? 'unseen' : ''} ${active ? 'active' : ''} ${drag?.id === id ? 'placeholder' : ''}" style="--c:${COLOR[state]}" data-id="${esc(id)}" data-slot="${slot}">
-      <button class="t-edit" data-fedit="${esc(f.id)}" title="폴더 설정" aria-label="폴더 설정">${ic('edit')}</button>
+      <button class="t-edit" data-fedit="${esc(f.id)}" title="${T('editFolder')}" aria-label="${T('editFolder')}">${ic('edit')}</button>
       <div class="t-state"><i class="led"></i><span class="st">${esc(sum)}</span></div>
       <div class="t-name" title="${esc(f.name)}">${ic('folder')}${esc(f.name)}</div>
       <div class="f-dots">${f.shown.slice(0, 16).map((t) => `<i style="background:${COLOR[t.state]}"></i>`).join('')}</div>
-      <div class="t-foot"><span class="t-now">${ic('eye')}보는 중</span><span class="meta">세션 ${f.all.length}${f.shown.length !== f.all.length ? ` (보이는 것 ${f.shown.length})` : ''}</span>${unread ? '<span class="unread" title="안 읽음이 있음">!</span>' : ''}</div>
+      <div class="t-foot"><span class="t-now">${ic('eye')}${T('viewing')}</span><span class="meta">${T('folderCount', { n: f.all.length, shown: f.shown.length })}</span>${unread ? `<span class="unread" title="${T('unreadIn')}">!</span>` : ''}</div>
     </section>`;
   }
 
@@ -670,12 +673,12 @@
 
     const multi = data.hosts.length > 1;
     $('hosts').innerHTML = multi ? data.hosts.map((h) =>
-      `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? '숨김. 눌러서 보이기' : '눌러서 숨기기') : '연결 끊김: ' + h.error)}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
+      `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? T('hostShow') : T('hostHide')) : T('hostDown', { err: h.error }))}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
 
     const local = data.hosts.find((h) => h.id === 'local');
     const b = $('banner');
     b.style.display = local && !local.up ? 'block' : 'none';
-    if (local && !local.up) b.textContent = 'Orca에 연결하지 못했습니다. PC에서 Orca가 켜져 있는지, CLI가 등록돼 있는지 확인하세요. ' + (local.error || '');
+    if (local && !local.up) b.textContent = T('orcaDown', { err: local.error || '' });
 
     const v = currentView();
     document.body.classList.toggle('in-folder', !!openFolder);
@@ -700,8 +703,8 @@
       html = slots.map(cell).join('');
     }
     $('grid').innerHTML = v.cells.size || dims() ? html
-      : `<div class="empty">${openFolder ? '이 폴더에 보이는 세션이 없습니다.' : data.tiles.length ? '숨긴 세션만 있습니다.' : '표시할 세션이 없습니다.'}</div>`;
-    if (!v.cells.size && dims() && !jiggle) $('grid').insertAdjacentHTML('afterbegin', `<div class="empty" style="grid-row:1">${data.tiles.length ? '숨긴 세션만 있습니다.' : '표시할 세션이 없습니다.'}</div>`);
+      : `<div class="empty">${openFolder ? T('emptyFolder') : data.tiles.length ? T('emptyHidden') : T('emptyNone')}</div>`;
+    if (!v.cells.size && dims() && !jiggle) $('grid').insertAdjacentHTML('afterbegin', `<div class="empty" style="grid-row:1">${data.tiles.length ? T('emptyHidden') : T('emptyNone')}</div>`);
   }
 
   function renderPager(v, pages) {
@@ -713,9 +716,9 @@
     const dotsHtml = Array.from({ length: pages }, (_, i) => {
       const st = [...v.cells].filter(([s]) => s >= i * per && s < (i + 1) * per).map(([, it]) => stateOf(it));
       const cls = st.includes('needs_input') ? 'need' : st.includes('error') ? 'err' : '';
-      return `<button data-page="${i}" class="${i === page ? 'cur' : cls}" aria-label="${i + 1} 페이지"><i></i></button>`;
+      return `<button data-page="${i}" class="${i === page ? 'cur' : cls}" aria-label="${T('pageN', { n: i + 1 })}"><i></i></button>`;
     }).join('');
-    p.innerHTML = `<button class="arrow" data-page="${page - 1}" ${page === 0 ? 'disabled' : ''} aria-label="이전 페이지">${ic('left')}</button>${dotsHtml}<button class="arrow" data-page="${page + 1}" ${page === pages - 1 ? 'disabled' : ''} aria-label="다음 페이지">${ic('right')}</button>`;
+    p.innerHTML = `<button class="arrow" data-page="${page - 1}" ${page === 0 ? 'disabled' : ''} aria-label="${T('pagePrev')}">${ic('left')}</button>${dotsHtml}<button class="arrow" data-page="${page + 1}" ${page === pages - 1 ? 'disabled' : ''} aria-label="${T('pageNext')}">${ic('right')}</button>`;
   }
   const goPage = (i) => { const n = pageCount(currentView()); const np = Math.min(Math.max(0, i), n - 1); if (np !== page) { page = np; render(); } };
   $('pager').onclick = (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) goPage(+b.dataset.page); };
@@ -737,9 +740,9 @@
 
   // ---- 알림: 새 입력 대기/오류 ----
   function onData(d) {
-    // PC 가 여럿이면 "이 PC" 는 고른 PC 이름으로 (어느 PC 를 보고 있는지 헷갈리지 않게)
-    if (!LOCAL && pcs.length > 1) {
-      const nm = pcLabel(CUR);
+    // "이 PC" 이름은 화면 언어로, PC 가 여럿이면 고른 PC 이름으로 (어느 PC 를 보고 있는지 헷갈리지 않게)
+    {
+      const nm = !LOCAL && pcs.length > 1 ? pcLabel(CUR) : T('thisPc');
       d.hosts.forEach((h) => { if (h.id === 'local') h.name = nm; });
       d.tiles.forEach((t) => { if (t.hostId === 'local') t.hostName = nm; });
     }
@@ -789,7 +792,7 @@
   async function saveBoard() {
     holdBoardUntil = Date.now() + 4000;
     const r = await post('/api/board', { board }).catch(() => null);
-    if (!r?.ok) { toast('배치 저장 실패'); holdBoardUntil = 0; }
+    if (!r?.ok) { toast(T('boardFail')); holdBoardUntil = 0; }
   }
 
   async function focus(key) {
@@ -797,8 +800,8 @@
     try {
       const r = await post('/api/focus', { key });
       mark(key, r.ok ? 'ok' : 'fail', 1200);
-      if (!r.ok) toast('열지 못했습니다: ' + ((await r.json().catch(() => ({}))).error || r.status));
-    } catch { mark(key, 'fail', 1200); toast('서버에 연결하지 못했습니다'); }
+      if (!r.ok) toast(T('focusFail', { err: (await r.json().catch(() => ({}))).error || r.status }));
+    } catch { mark(key, 'fail', 1200); toast(T('noServer')); }
   }
 
   // ---- 누르기 = 전환·폴더 열기 / 꾹 누르기 = 흔들기 / 좌우로 밀기 = 페이지 / ✎ = 설정 ----
@@ -815,7 +818,7 @@
     if (el) press.t = setTimeout(() => {
       if (!press) return;
       press.long = true;
-      if (S.sort === 'urgent') { toast('"급한 순"에서는 자리를 바꿀 수 없습니다. 설정에서 "자리 고정"으로 바꾸세요'); return; }
+      if (S.sort === 'urgent') { toast(T('urgentNoMove')); return; }
       setJiggle(true);
       if (navigator.vibrate) navigator.vibrate(15);
       startDrag(e, press.el);
@@ -853,7 +856,7 @@
     jiggle = on;
     document.body.classList.toggle('jiggle', on);
     if (!on) cancelDrag();
-    if (on) toast('끌어서 옮기세요. 다른 타일 위에 잠깐 대면 폴더. 화면 끝에 대면 옆 페이지');
+    if (on) toast(T('jiggleHelp'));
     render();
   }
   $('doneBtn').onclick = () => setJiggle(false);
@@ -953,7 +956,7 @@
       const top = currentTopView();
       materialize(top, g.top);
       g.top[d.id] = firstFree(g.top);
-      if (!f.keys.length) { removeFolder(openFolder); closeFolder(); toast('폴더가 비어서 없앴습니다'); }
+      if (!f.keys.length) { removeFolder(openFolder); closeFolder(); toast(T('folderGone')); }
       return saveBoard();
     }
 
@@ -969,16 +972,16 @@
         const inner = (g.inner[target.folder.id] ||= {});
         inner[d.id] = firstFree(inner);
         delete slots[d.id];
-        toast(`"${f.name}" 폴더에 넣었습니다`);
+        toast(T('folderAdded', { name: f.name }));
       } else {                                                   // 새 폴더
         const id = 'f' + Date.now().toString(36);
         const a = target.tile, b = data.tiles.find((t) => t.key === d.id);
-        const name = (a.repo && a.repo === b?.repo ? a.repo : a.hostName === b?.hostName && a.hostName !== '이 PC' ? a.hostName : '폴더').slice(0, 40);
+        const name = (a.repo && a.repo === b?.repo ? a.repo : a.hostName === b?.hostName && a.hostName !== T('thisPc') ? a.hostName : T('folder')).slice(0, 40);
         board.folders[id] = { name, keys: [target.id, d.id] };
         g.inner[id] = { [target.id]: 0, [d.id]: 1 };
         delete slots[target.id]; delete slots[d.id];
         slots[`f:${id}`] = to;
-        toast(`"${name}" 폴더를 만들었습니다. 연필 버튼으로 이름을 바꿀 수 있습니다`);
+        toast(T('folderMade', { name }));
       }
       return saveBoard();
     }
@@ -1002,12 +1005,12 @@
     $('dSub').textContent = [t.repo, t.branch, data.hosts.length > 1 ? t.hostName : '', t.folder].filter(Boolean).join(' · ');
     $('dAgents').innerHTML = t.agents.length
       ? t.agents.map((a) => `<div><i style="background:${COLOR[a.state]}"></i>${esc(a.type || 'agent')} · ${LABEL[a.state]}${a.since ? ' · ' + ago(a.since) : ''}${a.task ? ' · ' + esc(a.task) : ''}</div>`).join('')
-      : '<div class="sub">열린 에이전트 없음</div>';
-    if (t.siblings > 1) $('dAgents').innerHTML += `<div class="sub">같은 세션의 에이전트 ${t.siblings}개 중 ${t.nth}번. 메모와 작업 상태는 세션 단위라 함께 바뀝니다.</div>`;
+      : `<div class="sub">${T('noAgent')}</div>`;
+    if (t.siblings > 1) $('dAgents').innerHTML += `<div class="sub">${T('siblingNote', { n: t.siblings, nth: t.nth })}</div>`;
     $('dComment').value = t.comment || '';
     const opts = Object.entries(STATUS);
     if (t.status && !STATUS[t.status]) opts.push([t.status, t.status]);
-    $('dStatus').innerHTML = `<option value="">(그대로)</option>` + opts.map(([v, l]) => `<option value="${esc(v)}" ${v === t.status ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    $('dStatus').innerHTML = `<option value="">${T('keep')}</option>` + opts.map(([v, l]) => `<option value="${esc(v)}" ${v === t.status ? 'selected' : ''}>${esc(l)}</option>`).join('');
     $('detail').returnValue = '';
     $('detail').showModal();
   }
@@ -1022,7 +1025,7 @@
     if ($('dStatus').value && $('dStatus').value !== t?.status) body.status = $('dStatus').value;
     if (Object.keys(body).length === 1) return;
     const r = await post('/api/meta', body).catch(() => null);
-    toast(r?.ok ? '저장했습니다' : '저장 실패');
+    toast(r?.ok ? T('saved') : T('saveFail'));
   });
 
   // ---- 폴더 설정 ----
@@ -1032,9 +1035,9 @@
     $('fNameIn').value = f.name;
     const live = liveKeys(f).length;
     $('fSub').textContent = live
-      ? `세션 ${live}개. 폴더를 풀면 안의 세션은 맨 위 화면의 빈칸으로 돌아갑니다.`
-      : '안에 열린 세션이 없습니다. 폴더를 지워도 됩니다.';
-    $('fUnfold').textContent = live ? '폴더 풀기' : '폴더 지우기';
+      ? T('fdSub', { n: live })
+      : T('fdEmpty');
+    $('fUnfold').textContent = live ? T('unfold') : T('fdDelete');
     $('fdlg').returnValue = '';
     $('fdlg').showModal();
   }
@@ -1054,7 +1057,7 @@
       keys.forEach((k, i) => { g.top[k] = i === 0 && Number.isInteger(at) ? at : firstFree(g.top); });
       if (openFolder === id) closeFolder();
       saveBoard(); render();
-      toast(keys.length ? '폴더를 풀었습니다' : '폴더를 지웠습니다');
+      toast(keys.length ? T('unfolded') : T('fdDeleted'));
     }
   });
 
@@ -1068,8 +1071,8 @@
     $('sGridPick').style.display = dims() ? 'flex' : 'none';
     const v = data ? currentView() : null;
     $('sGridHint').textContent = dims()
-      ? `한 페이지 ${d.cols * d.rows}칸${v ? ` · 지금 ${pageCount(v)}페이지` : ''} (좌우로 밀거나 아래 점을 눌러 넘김). 배열 크기마다 자리를 따로 기억합니다.`
-      : '타일 수에 맞춰 크기를 줄여 한 화면에 모두 보여 줍니다. 너무 많으면 스크롤.';
+      ? T('gridHint', { n: d.cols * d.rows, pages: v ? pageCount(v) : 0 })
+      : T('gridHintAuto');
     segSet('sSort', S.sort);
     segSet('sRemote', String(data?.remoteSec ?? 3));
     paintLines();
@@ -1078,8 +1081,8 @@
     $('sSound').checked = S.sound;
   }
   const apply = () => { save(); paintSettings(); render(); };
-  const PREVIEW = { key: 'preview', hostId: 'p', hostName: 'Mac mini', worktreeId: 'p', name: 'iRMS_FE', branch: 'main', tab: '로그인 버그 수정',
-    folder: 'iRMS_FE', repo: 'irms-frontend', comment: '3/5 · 테스트 작성', task: '', status: 'in-review', state: 'working', type: 'claude',
+  const PREVIEW = { key: 'preview', hostId: 'p', hostName: 'Mac mini', worktreeId: 'p', name: 'shop-web', branch: 'fix/login', tab: T('pvTab'),
+    folder: 'shop-web', repo: 'shop-web', comment: T('pvMemo'), task: '', status: 'in-review', state: 'working', type: 'claude',
     nth: 1, siblings: 1, unread: true, active: false, agents: [] };
   function paintLines() {
     $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
@@ -1087,7 +1090,7 @@
     const chip = (k, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-k="${k}">${FIELDS[k]}</button>`;
     $('sLines').innerHTML = LINES.map(([ln, label]) => `<div class="bucket"><span>${label}</span><div class="chips" data-line="${ln}">${
       S.lines[ln].map((k) => chip(k, true)).join('')}</div></div>`).join('')
-      + `<div class="bucket pool"><span>안 씀 (여기서 끌어 위 줄에 넣기)</span><div class="chips" data-line="">${
+      + `<div class="bucket pool"><span>${T('lnPool')}</span><div class="chips" data-line="">${
         Object.keys(FIELDS).filter((k) => !used.has(k)).map((k) => chip(k, false)).join('')}</div></div>`;
   }
   // 칩 끌기: 칩을 직접 옮기며 놓을 자리를 보여 주고, 놓으면 버킷 순서대로 저장
@@ -1128,6 +1131,10 @@
     segSet('sRemote', String(v));
     try { await post('/api/settings', { remoteSec: v }); } catch {}
   };
+  $('sRemote').querySelectorAll('button').forEach((b) => { b.textContent = T('sec', { n: b.dataset.v }); });
+  $('sLang').innerHTML = [['', T('langAuto')], ...Object.entries(I18N.LANGS).map(([k, l]) => [k, l.langName])]
+    .map(([k, n]) => `<button type="button" data-v="${k}" class="${k === (I18N.pref || '') ? 'on' : ''}">${n}</button>`).join('');
+  $('sLang').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v != null && v !== (I18N.pref || '')) I18N.set(v); };
   $('sLinesReset').onclick = () => { S.lines = structuredClone(DEF_LINES); apply(); };
   $('setBtn').onclick = () => { if (jiggle) setJiggle(false); paintSettings(); $('settings').showModal(); };
   $('sGridMode').onclick = (e) => {
@@ -1154,7 +1161,7 @@
     const b = $('pcBtn');
     b.hidden = LOCAL;
     b.innerHTML = `${ic('monitor')}<span class="hname">${esc(pcLabel(CUR))}</span>${ic('down')}`;
-    b.setAttribute('aria-label', `열 PC 고르기 (지금: ${pcLabel(CUR)})`);
+    b.setAttribute('aria-label', T('pickPcNow', { name: pcLabel(CUR) }));
   }
   // 각 PC 가 켜져 있고 토큰이 맞는지 (목록의 불빛)
   const probe = (p) => fetch((p.url === HOME ? '' : p.url) + '/api/state?k=' + encodeURIComponent(p.key), { cache: 'no-store' })
@@ -1163,8 +1170,8 @@
   function paintPcs() {
     $('pcList').innerHTML = pcs.map((p, i) => `<div class="pc ${p === CUR ? 'on' : ''}">
       <button type="button" class="pc-go" data-go="${i}"><i class="led ${pcState.get(p.url) || ''}"></i>
-        <span><b>${esc(pcLabel(p))}</b><small>${esc(p.url.replace(/^https?:\/\//, ''))}${i === 0 ? ' · 이 주소' : ''}</small></span>${p === CUR ? '<em>지금</em>' : ''}</button>
-      ${i ? `<button type="button" class="icon-btn" data-del="${i}" title="목록에서 빼기" aria-label="${esc(pcLabel(p))} 목록에서 빼기">${ic('x')}</button>` : ''}
+        <span><b>${esc(pcLabel(p))}</b><small>${esc(p.url.replace(/^https?:\/\//, ''))}${i === 0 ? ` · ${T('pcHere')}` : ''}</small></span>${p === CUR ? `<em>${T('pcNow')}</em>` : ''}</button>
+      ${i ? `<button type="button" class="icon-btn" data-del="${i}" title="${T('pcRemove')}" aria-label="${esc(T('pcRemoveName', { name: pcLabel(p) }))}">${ic('x')}</button>` : ''}
     </div>`).join('');
   }
   function openPcs(msg = '') {
@@ -1203,20 +1210,20 @@
   };
   $('pcAdd').onclick = async () => {
     let t;
-    try { t = parsePc($('pcUrl').value); } catch { $('pcMsg').textContent = '주소 모양이 아닙니다.'; return; }
+    try { t = parsePc($('pcUrl').value); } catch { $('pcMsg').textContent = T('pcBadUrl'); return; }
     const old = pcs.find((p) => p.url === t.url);
     if (!t.key) t.key = old?.key || '';
-    if (!t.key) { $('pcMsg').textContent = '주소에 ?k=토큰 이 없습니다. 그 PC 에서 agentduck url 로 나온 주소를 붙여넣어 주세요.'; return; }
+    if (!t.key) { $('pcMsg').textContent = T('pcNoKey'); return; }
     if (location.protocol === 'https:' && t.url.startsWith('http:')) {
-      $('pcMsg').textContent = '이 화면이 https 라서 http 주소의 PC 에는 붙을 수 없습니다. 그 PC 에서 tailscale serve --bg 7878 을 켜고 https 주소를 넣어 주세요.'; return;
+      $('pcMsg').textContent = T('pcNeedHttps'); return;
     }
     $('pcAdd').disabled = true; $('pcMsg').textContent = '';
     const r = await probe(t);
     $('pcAdd').disabled = false;
     if (!r.ok) {
-      $('pcMsg').textContent = r.status === 401 ? '토큰이 맞지 않습니다.'
-        : r.status ? `Agent.D 서버가 아닌 것 같습니다 (${r.status}).`
-        : '연결하지 못했습니다. 주소, 그 PC 의 Agent.D 가 켜져 있는지, 그 PC 의 Agent.D 가 최신인지 확인해 주세요.';
+      $('pcMsg').textContent = r.status === 401 ? T('pcBadKey')
+        : r.status ? T('pcNotServer', { status: r.status })
+        : T('pcNoConn');
       return;
     }
     const name = $('pcNameIn').value.trim().slice(0, 40) || old?.name || r.d.pc || '';
@@ -1226,14 +1233,14 @@
     $('pcUrl').value = ''; $('pcNameIn').value = '';
     if (old === CUR) { location.reload(); return; } // 지금 PC 의 토큰을 바꿨으면 새 토큰으로 다시 연결
     paintPcs();
-    toast(old ? `"${pcLabel(old)}" 을 바꿨습니다` : `"${pcLabel(pcs.at(-1))}" 을 추가했습니다`);
+    toast(old ? T('pcChanged', { name: pcLabel(old) }) : T('pcAdded', { name: pcLabel(pcs.at(-1)) }));
   };
   paintPcBtn();
   // 처음 열 때: 지금 PC 에 붙을 수 없으면 이유와 함께, PC 가 여럿인데 아직 안 골랐으면 고르기 화면
   if (!LOCAL) probe(CUR).then((r) => {
     if (r.ok) { if (pcs.length > 1 && !ls.get('agentdCur')) openPcs(); return; }
-    openPcs(r.status === 401 ? `${pcLabel(CUR)}: 토큰이 없거나 맞지 않습니다. 토큰이 붙은 주소를 아래에 넣어 주세요.`
-      : `${pcLabel(CUR)} 에 연결하지 못했습니다. 그 PC 의 Agent.D 가 켜져 있는지 확인하거나 다른 PC 를 고르세요.`);
+    openPcs(r.status === 401 ? T('pcAuth', { name: pcLabel(CUR) })
+      : T('pcOff', { name: pcLabel(CUR) }));
     if (r.status === 401) $('pcUrl').value = CUR.url + '/?k=';
   });
 

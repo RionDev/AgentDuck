@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent.D: a Stream Deck for Orca, no hardware required</title>
+<meta name="description" content="See every Claude Code and Codex session running in Orca on a spare tablet or phone. Tap the one that is waiting and Orca jumps to it. Open source, no account, no cloud.">
+<meta property="og:title" content="Agent.D: a Stream Deck for Orca, no hardware required">
+<meta property="og:description" content="Every coding agent on a spare tablet. Tap the one that is waiting and Orca jumps to it.">
+<meta name="theme-color" content="#ffd23f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+  /* 노란 책상(오리) 위의 검은 장비(턱시도). 색은 책상이 맡고, 장비 안의 색은 세션 상태만 */
+  :root { --duck: #ffd23f; --duck-deep: #f2bd1d; --ink: #17140a; --ink2: #5a4a12; --shell: #1b1b1d; --screen: #141415; --line: #2e2e31; --text: #ededed; --dim: #a1a1a6;
+    --need: #f0883e; --err: #e5484d; --work: #6b9cf5; --done: #4cc38a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--duck); color: var(--ink); font: 17px/1.55 Archivo, "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+  a { color: inherit; } button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .wrap { width: min(1240px, 100% - 48px); margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; padding: 20px 0; font-weight: 650; }
+  header img { width: 36px; height: 36px; border-radius: 9px; display: block; }
+  header nav { margin-left: auto; display: flex; gap: 24px; align-items: center; font-weight: 500; }
+  header button { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 56px; align-items: end; padding: 28px 0 40px; }
+  h1 { margin: 0; font-size: clamp(38px, 5.4vw, 72px); line-height: 1; letter-spacing: -.025em; font-weight: 800; font-stretch: 118%; text-wrap: balance; }
+  html[lang=ko] h1 { line-height: 1.12; letter-spacing: -.045em; }
+  .intro p { margin: 0; max-width: 46ch; font-size: 18px; }
+
+  /* 책상 장면 */
+  .desk { position: relative; padding-bottom: 72px; }
+  .desk::after { content: ""; position: absolute; left: -50vw; right: -50vw; bottom: 0; height: 190px; background: var(--duck-deep); z-index: 0; }
+  .scene { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+  .monitor { grid-column: 1; margin-right: -40px; padding-bottom: 74px; position: relative; }
+  .monitor::after { content: ""; position: absolute; left: 34%; width: 24%; bottom: 0; height: 74px; background: var(--shell); clip-path: polygon(22% 0, 78% 0, 84% 84%, 100% 84%, 100% 100%, 0 100%, 0 84%, 16% 84%); }
+  .glass { background: var(--screen); border: 12px solid var(--shell); border-radius: 16px; color: var(--text); height: 440px; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+  .cols { display: grid; grid-template-columns: 172px minmax(0, 1fr); min-height: 0; }
+  .list { border-right: 1px solid var(--line); padding: 8px; overflow: hidden; font-size: 13px; }
+  .list div { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; color: var(--dim); white-space: nowrap; overflow: hidden; }
+  .list div span { overflow: hidden; text-overflow: ellipsis; }
+  .list .on { background: #2c2c2f; color: var(--text); }
+  .list i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .pane { padding: 16px 56px 16px 18px; font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow: hidden; }
+  .pane h2 { margin: 0 0 12px; font: 650 16px/1.4 Archivo, "Pretendard", sans-serif; }
+  .pane p { margin: 0 0 6px; color: var(--dim); }
+  .pane .ask { color: var(--text); margin-top: 14px; }
+  .pane .answers { display: flex; gap: 8px; margin-top: 10px; }
+  .pane button { border: 1px solid #4a4a4f; background: #2c2c2f; color: var(--text); border-radius: 6px; padding: 6px 14px; font: inherit; }
+  .pane button:first-child { background: var(--need); border-color: var(--need); color: #201003; font-weight: 700; }
+  .pane button:focus-visible { outline-color: var(--text); }
+  .tablet { grid-column: 2; background: #0c0c0d; border-radius: 30px; padding: 16px; height: 500px; box-shadow: 0 0 0 2px #38342a, 0 22px 30px -14px rgba(70, 48, 0, .55); position: relative; }
+  .tablet iframe { width: 100%; height: 100%; border: 0; border-radius: 16px; display: block; background: var(--screen); }
+
+  .start { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 56px; padding: 56px 0 72px; align-items: start; }
+  .start h2 { margin: 0 0 12px; font-size: 30px; line-height: 1.15; font-weight: 750; font-stretch: 112%; letter-spacing: -.015em; }
+  .cmd { display: flex; align-items: center; background: var(--ink); color: #fff; border-radius: 12px; padding: 6px 6px 6px 18px; gap: 12px; }
+  .cmd code { flex: 1; min-width: 0; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .cmd button { border: 0; border-radius: 8px; background: var(--duck); color: var(--ink); font-weight: 650; padding: 10px 16px; }
+  .start p { margin: 12px 0 0; max-width: 60ch; }
+  .start ul { margin: 0; padding: 0; list-style: none; } .start li { padding: 0 0 14px; } .start li b { display: block; }
+
+  @media (max-width: 900px) {
+    .wrap { width: calc(100% - 32px); }
+    .intro, .start { grid-template-columns: minmax(0, 1fr); } .intro { padding: 12px 0 28px; }
+    .scene { grid-template-columns: minmax(0, 1fr); }
+    .monitor { margin: 0; padding: 0; } .monitor::after { display: none; }
+    .glass { height: 270px; border-width: 8px; } .pane { padding: 12px 14px; } .list { display: none; } .cols { grid-template-columns: minmax(0, 1fr); }
+    .tablet { grid-column: 1; margin-top: 16px; height: 560px; padding: 10px; border-radius: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="icon.svg" alt=""><span>Agent.D</span><nav><button id="lang"></button><a href="https://github.com/RionDev/AgentDuck">GitHub</a></nav></header>
+  <section class="intro"><h1 data-s="h1"></h1><p data-s="lead"></p></section>
+</div>
+<div style="overflow:hidden"><div class="wrap desk"><div class="scene">
+  <div class="monitor"><div class="glass">
+    <div class="bar" data-s="orca"></div>
+    <div class="cols"><div class="list" id="list" aria-hidden="true"></div><div class="pane" id="pane" aria-live="polite"></div></div>
+  </div></div>
+  <div class="tablet"><iframe id="board" src="board.html" data-title="boardTitle"></iframe></div>
+</div></div></div>
+<div class="wrap start">
+  <div>
+    <h2 data-s="run"></h2>
+    <div class="cmd"><code id="cmd">npx github:RionDev/AgentDuck</code><button id="copy" data-s="copy"></button></div>
+    <p data-s="need"></p>
+  </div>
+  <ul>
+    <li><b data-s="f1"></b><span data-s="f1d"></span></li>
+    <li><b data-s="f2"></b><span data-s="f2d"></span></li>
+    <li><b data-s="f3"></b><span data-s="f3d"></span></li>
+  </ul>
+</div>
+<script src="lang.js"></script>
+<script>
+(() => {
+  const TXT = {
+    en: { h1: 'See which agent is waiting. Tap it.', lead: 'Agent.D puts every Orca session on a spare tablet or phone. Try it here: tap an orange tile, and Orca on the monitor jumps to that session.',
+      orca: 'Orca on your PC', boardTitle: 'Agent.D board, live demo with sample sessions', run: 'Run it on the PC where Orca runs', copy: 'Copy', copied: 'Copied',
+      need: 'Needs Orca 1.4.248 or later and Node.js 22 or later. It prints an address to open on your tablet.',
+      f1: 'All your machines on one board', f1d: 'This PC, SSH hosts and paired Orca servers, side by side.',
+      f2: 'Arrange it like a home screen', f2d: 'Long-press a tile to move it, or drop it on another to make a folder.',
+      f3: 'Your conversations stay on the PC', f3d: 'The board gets names and states, never prompts or replies. No account, no cloud.',
+      ask: 'Run the database migration on staging?', yes: 'Yes', no: 'No', w1: 'Reading the failing test', w2: 'Editing 3 files', w3: 'Running the test suite…', d1: 'All 48 tests pass.', d2: 'Finished. Ready for you to review.', e1: 'Build failed: missing SDK 27.', e2: 'Stopped. Fix the SDK path and try again.', idle: 'Tap a tile on the tablet.' },
+    ko: { h1: '기다리는 에이전트를 보고, 누르세요.', lead: '남는 태블릿이나 휴대폰에 Orca 의 모든 세션을 띄웁니다. 여기서 바로 해 보세요. 주황색 타일을 누르면 모니터의 Orca 가 그 세션으로 넘어갑니다.',
+      orca: '내 PC 의 Orca', boardTitle: 'Agent.D 보드, 예시 세션으로 돌아가는 데모', run: 'Orca 가 도는 PC 에서 실행하세요', copy: '복사', copied: '복사했습니다',
+      need: 'Orca 1.4.248 이상, Node.js 22 이상이 필요합니다. 실행하면 태블릿에서 열 주소가 나옵니다.',
+      f1: '모든 PC 를 한 보드에', f1d: '이 PC, SSH 원격, 짝 맺은 Orca 를 나란히 보여 줍니다.',
+      f2: '홈 화면처럼 정리', f2d: '타일을 꾹 눌러 옮기고, 다른 타일에 겹쳐 폴더를 만듭니다.',
+      f3: '대화 내용은 PC 밖으로 안 나갑니다', f3d: '보드에는 이름과 상태만 보냅니다. 계정도 클라우드도 없습니다.',
+      ask: '스테이징에서 DB 마이그레이션을 실행할까요?', yes: '예', no: '아니요', w1: '실패한 테스트 읽는 중', w2: '파일 3개 수정', w3: '테스트 실행 중…', d1: '테스트 48개 모두 통과.', d2: '끝났습니다. 검토해 주세요.', e1: '빌드 실패: SDK 27 이 없습니다.', e2: '멈췄습니다. SDK 경로를 고치고 다시 시도하세요.', idle: '태블릿의 타일을 눌러 보세요.' },
+  };
+  const s = TXT[I18N.lang] || TXT.en, $ = (id) => document.getElementById(id);
+  document.querySelectorAll('[data-s]').forEach((e) => { e.textContent = s[e.dataset.s]; });
+  $('board').title = s.boardTitle;
+  const other = I18N.lang === 'ko' ? 'en' : 'ko';
+  $('lang').textContent = I18N.LANGS[other].langName; $('lang').lang = other; $('lang').onclick = () => I18N.set(other);
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('cmd').textContent); $('copy').textContent = s.copied; setTimeout(() => { $('copy').textContent = s.copy; }, 1500); } catch {} };
+
+  const COLOR = { needs_input: 'var(--need)', error: 'var(--err)', working: 'var(--work)', done: 'var(--done)', idle: '#6f6f76' };
+  let sig = '';
+  const put = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.data?.agentduck !== 'state') return;
+    const { tiles } = e.data, cur = tiles.find((t) => t.active);
+    $('list').replaceChildren(...tiles.map((t) => { const d = document.createElement('div'), i = document.createElement('i'); d.className = t.active ? 'on' : ''; i.style.background = COLOR[t.state]; d.append(i, put('span', t.branch)); return d; }));
+    const now = cur ? cur.key + cur.state : '';
+    if (now === sig && $('pane').childElementCount) return;
+    sig = now;
+    if (!cur) return $('pane').replaceChildren(put('p', s.idle));
+    const out = [put('h2', cur.tab), put('p', `${cur.type} @ ${cur.repo}`), put('p', s.w1), put('p', s.w2)];
+    if (cur.state === 'needs_input') {
+      const box = put('div', '', 'answers');
+      for (const a of [s.yes, s.no]) { const b = put('button', a); b.onclick = () => $('board').contentWindow.postMessage({ agentduck: 'answer', key: cur.key }, location.origin); box.append(b); }
+      out.push(put('p', s.ask, 'ask'), box);
+    } else if (cur.state === 'done') out.push(put('p', s.d1), put('p', s.d2, 'ask'));
+    else if (cur.state === 'error') out.push(put('p', s.e1), put('p', s.e2, 'ask'));
+    else out.push(put('p', s.w3, 'ask'));
+    $('pane').replaceChildren(...out);
+  });
+})();
+</script>
+</body>
+</html>

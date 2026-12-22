@@ -12,7 +12,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'agentduck-'));
 const PORT = String(17000 + Math.floor(Math.random() * 1000));
 const LOG = join(tmp, 'calls.log');
 const env = {
-  ...process.env, AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
+  ...process.env, AGENTDUCK_LANG: 'ko', AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
   ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'),
 };
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -217,14 +217,30 @@ try {
   assert.equal((await post('/api/layout', 'x'.repeat(1.2e6))).status, 413, '큰 본문 거부');
   assert.equal((await post('/api/focus', { key: 'nope' })).status, 404);
 
+  check('화면 문구: 언어마다 같은 키, 보드에 문구표 밖 한국어 없음');
+  {
+    const w = {}, src = readFileSync(join(ROOT, 'public', 'lang.js'), 'utf8'), html = readFileSync(join(ROOT, 'public', 'index.html'), 'utf8');
+    new Function('window', 'navigator', 'document', 'localStorage', src)(w, { languages: ['fr-FR', 'ko-KR'] }, { documentElement: {} }, { getItem: () => null });
+    assert.equal(w.I18N.lang, 'ko', '브라우저 언어 중 지원하는 첫 언어');
+    const { en, ...rest } = w.I18N.LANGS;
+    for (const [l, d] of Object.entries(rest)) assert.deepEqual(Object.keys(d).sort(), Object.keys(en).sort(), `${l} 문구 키가 영어와 같아야 함`);
+    const used = [...html.matchAll(/\bT\('(\w+)'|data-th?="(\w+)"/g)].map((m) => m[1] || m[2])
+      .concat([...html.matchAll(/data-ta="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((p) => p.split(':')[1])));
+    assert.ok(used.length > 100);
+    assert.deepEqual(used.filter((k) => !(k in en)), [], '보드가 쓰는 문구는 모두 문구표에');
+    const code = html.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /[가-힣]/, '화면 문구는 public/lang.js 에');
+  }
+
   check('정적 파일');
+  assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
   assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);
 
   check('start / stop / restart 명령');
   assert.equal((await post('/api/quit', {}, { 'content-type': 'application/json', 'x-forwarded-for': '100.64.0.9', 'x-agentd-key': token })).status, 403, '원격에서는 토큰이 있어도 못 끔');
-  const cli = (c) => new Promise((ok) => {
-    const p = spawn(process.execPath, [join(ROOT, 'bin', 'agentduck.mjs'), c], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const cli = (c, more = {}) => new Promise((ok) => {
+    const p = spawn(process.execPath, [join(ROOT, 'bin', 'agentduck.mjs'), c], { env: { ...env, ...more }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
     p.on('exit', (code) => ok({ code, out }));
   });
@@ -245,10 +261,11 @@ try {
   c = await cli('stop');
   assert.equal(c.code, 0, 'start 뒤 stop: ' + c.out);
   assert.match((await cli('stop')).out, /꺼져 있습니다/, '이미 꺼졌으면 알림');
+  for (const c of ['help', 'stop', 'doctor']) assert.doesNotMatch((await cli(c, { AGENTDUCK_LANG: 'en' })).out.replace('Old box 에 연결할 수 없습니다', ''), /[가-힣]/, `영어면 ${c} 에 한국어 없음`);
   // 백그라운드 서버는 언제 켜지고 꺼졌는지 로그에 남긴다 (Windows 는 WMI 로 띄운 serve --log)
   const slog = readFileSync(join(tmp, 'home', 'server.log'), 'utf8');
-  assert.match(slog, /\] 시작 pid=\d+/, '로그에 시작 기록');
-  assert.match(slog, /\] 종료 code=0/, '로그에 종료 기록');
+  assert.match(slog, /\] start pid=\d+/, '로그에 시작 기록');
+  assert.match(slog, /\] exit code=0/, '로그에 종료 기록');
   if (process.platform === 'win32') assert.match(slog, /args=serve --log/, 'Windows 백그라운드는 WMI 로 띄운 serve --log (터미널과 떨어짐)');
 
   console.log('smoke OK', s.counts, `hosts=${s.hosts.map((h) => `${h.name}:${h.up ? 'up' : 'down'}`).join(',')}`);

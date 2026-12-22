@@ -9,6 +9,10 @@ const DATA_DIR = process.env.AGENTDUCK_HOME || (process.platform === 'win32'
   ? join(process.env.APPDATA || join(homedir(), 'AppData', 'Roaming'), 'agentduck')
   : join(homedir(), '.agentduck'));
 
+// 플러그인은 이 폴더만 설치되므로 lib/lang.mjs 를 못 쓴다
+const KO = /^ko/i.test(process.env.AGENTDUCK_LANG || process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale || '');
+const L = (en, ko) => (KO ? ko : en);
+
 async function base() {
   try { return `http://127.0.0.1:${JSON.parse(await readFile(join(DATA_DIR, 'config.json'), 'utf8')).port || 7878}`; }
   catch { return 'http://127.0.0.1:7878'; }
@@ -27,11 +31,11 @@ export default async function activate(orca) {
       const c = await r.json();
       const n = (c.needs_input || 0) + (c.error || 0);
       setItem(n > 0
-        ? { text: `${n} 대기`, tone: 'warning', icon: 'bell', tooltip: `Agent.D: ${n}개 세션이 기다리는 중` }
+        ? { text: L(`${n} waiting`, `${n} 대기`), tone: 'warning', icon: 'bell', tooltip: L(`Agent.D: ${n} ${n === 1 ? 'session is' : 'sessions are'} waiting for you`, `Agent.D: ${n}개 세션이 기다리는 중`) }
         : { text: 'Agent.D', tone: 'neutral', icon: 'link', tooltip: 'Agent.D' });
       return c;
     } catch {
-      setItem({ text: 'Agent.D 꺼짐', tone: 'warning', icon: 'link', tooltip: '보드 서버가 꺼져 있음: agentduck open' });
+      setItem({ text: L('Agent.D off', 'Agent.D 꺼짐'), tone: 'warning', icon: 'link', tooltip: L('The board server is not running: agentduck open', '보드 서버가 꺼져 있음: agentduck open') });
       return null;
     }
   }
@@ -51,8 +55,9 @@ export default async function activate(orca) {
 
   orca.commands.register('agentduck.status', async () => {
     const c = await refresh();
-    if (!c) return 'Agent.D 서버가 꺼져 있습니다. 터미널에서 agentduck open 을 실행하세요.';
-    return `대기 ${c.needs_input || 0} · 오류 ${c.error || 0} · 작업 ${c.working || 0} · 완료 ${c.done || 0}`;
+    if (!c) return L('The Agent.D server is not running. Run agentduck open in a terminal.', 'Agent.D 서버가 꺼져 있습니다. 터미널에서 agentduck open 을 실행하세요.');
+    return L(`Waiting ${c.needs_input || 0} · Error ${c.error || 0} · Working ${c.working || 0} · Done ${c.done || 0}`,
+      `대기 ${c.needs_input || 0} · 오류 ${c.error || 0} · 작업 ${c.working || 0} · 완료 ${c.done || 0}`);
   });
 
   void refresh();

@@ -1,0 +1,77 @@
+// 라이브 데모: 보드(public/index.html)를 그대로 쓰고 서버만 흉내 낸다. EventSource 와 fetch 를 가짜로 바꾼다.
+// 세션은 모두 지어낸 것. 바깥 페이지(site/index.html)의 Orca 모형과 postMessage 로 주고받는다.
+(() => {
+  window.AGENTDUCK_DEMO = true;
+  const ko = I18N.lang === 'ko';
+  const L = (en, k) => (ko ? k : en);
+  try {
+    if (!localStorage.getItem('size')) localStorage.setItem('size', 'fill');
+    if (!localStorage.getItem('grid')) localStorage.setItem('grid', innerWidth < 480 ? '2x5' : '4x3');
+  } catch {}
+  const now = Date.now(), M = 60000;
+  const HOSTS = [['local', ''], ['mac', 'Mac mini'], ['gpu', 'gpu-box']];
+  // host, 저장소, 브랜치, 탭 이름, 에이전트, 상태, 지난 분, 메모, 안 읽음
+  const ROWS = [
+    ['local', 'shop-web', 'feat/checkout', L('Checkout form validation', '결제 폼 검증'), 'claude', 'needs_input', 2, L('4/5 · waiting on schema', '4/5 · 스키마 확인'), 0],
+    ['local', 'shop-api', 'fix/token-refresh', L('Fix token refresh loop', '토큰 갱신 반복 수정'), 'claude', 'working', 6, L('2/4 · writing tests', '2/4 · 테스트 작성'), 0],
+    ['local', 'shop-api', 'feat/refunds', L('Refund endpoint', '환불 API'), 'codex', 'working', 1, '', 0],
+    ['mac', 'ios-app', 'fix/cold-start', L('Cold start crash', '첫 실행 크래시'), 'claude', 'done', 4, L('3/3 · ready to review', '3/3 · 검토 대기'), 1],
+    ['mac', 'ios-app', 'chore/xcode-27', L('Upgrade the toolchain', '빌드 도구 올리기'), 'codex', 'error', 9, '', 0],
+    ['gpu', 'search', 'exp/reranker', L('Reranker experiment', '재정렬 실험'), 'claude', 'working', 41, L('epoch 3/10', '에폭 3/10'), 0],
+    ['local', 'docs', 'docs/quickstart', L('Rewrite the quick start', '빠른 시작 다시 쓰기'), 'claude', 'done', 18, '', 0],
+    ['local', 'docs', 'docs/i18n', L('Translate the guides', '가이드 번역'), 'claude', 'working', 3, '', 0],
+    ['gpu', 'infra', 'chore/k8s', L('Move jobs to the new cluster', '새 클러스터로 작업 이전'), 'codex', 'done', 25, '', 0],
+    ['mac', 'design-tokens', 'feat/dark', L('Dark palette', '어두운 색상표'), 'claude', 'working', 12, '', 0],
+  ];
+  const tiles = ROWS.map(([hostId, repo, branch, tab, type, state, min, comment, unread], i) => ({
+    key: `${hostId}|${repo}/${branch}`, hostId, hostName: HOSTS.find((h) => h[0] === hostId)[1], worktreeId: `${repo}/${branch}`,
+    name: branch, repo, branch, folder: repo, tab, type, state, since: now - min * M, comment, unread: !!unread,
+    status: 'in-progress', task: '', nth: 1, siblings: 1, pos: i, active: i === 1,
+  }));
+  const [d1, d2] = tiles.filter((t) => t.repo === 'docs').map((t) => t.key);
+  let board = { folders: { fdocs: { name: L('Docs', '문서'), keys: [d1, d2] } }, grids: {} };
+  let remoteSec = 3;
+  const view = () => {
+    const n = (s) => tiles.filter((t) => t.state === s).length;
+    return { now: Date.now(), pc: 'demo', remoteSec, board,
+      hosts: HOSTS.map(([id, name]) => ({ id, name, remote: id !== 'local', up: true, error: '' })),
+      tiles: tiles.map((t) => ({ ...t, agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
+      counts: { needs_input: n('needs_input'), error: n('error'), working: n('working'), done: n('done') } };
+  };
+  let es = null;
+  const push = () => {
+    const d = view();
+    es?.onmessage?.({ data: JSON.stringify(d) });
+    if (parent !== window) parent.postMessage({ agentduck: 'state', tiles: d.tiles }, location.origin);
+  };
+  const set = (t, state) => { t.state = state; t.since = Date.now(); t.unread = state === 'done' && !t.active; };
+
+  window.EventSource = class { constructor() { es = this; setTimeout(() => { this.onopen?.(); push(); }, 0); } close() {} };
+  const real = window.fetch.bind(window);
+  window.fetch = async (url, o = {}) => {
+    const path = new URL(url, location.href).pathname;
+    if (!path.startsWith('/api/')) return real(url, o);
+    const b = o.body ? JSON.parse(o.body) : {}, t = tiles.find((x) => x.key === b.key);
+    if (path === '/api/focus' && t) { tiles.forEach((x) => { x.active = x === t; }); t.unread = false; }
+    if (path === '/api/meta' && t) { if ('comment' in b) t.comment = b.comment; if (b.status) t.status = b.status; }
+    if (path === '/api/board') board = b.board;
+    if (path === '/api/settings') remoteSec = b.remoteSec;
+    setTimeout(push, 60);
+    return new Response(JSON.stringify(path === '/api/state' ? view() : { ok: true, how: 'switch' }), { headers: { 'content-type': 'application/json' } });
+  };
+
+  // 바깥 페이지의 Orca 모형에서 답하면 그 세션이 다시 일한다
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.data?.agentduck !== 'answer') return;
+    const t = tiles.find((x) => x.key === e.data.key);
+    if (t) { set(t, 'working'); push(); }
+  });
+  // 5초마다 한 세션이 움직인다. 기다리는 세션은 한 번에 둘까지
+  setInterval(() => {
+    const pick = (s) => { const l = tiles.filter((t) => t.state === s && !t.active); return l[Math.floor(Math.random() * l.length)]; };
+    const waiting = tiles.filter((t) => t.state === 'needs_input').length, working = tiles.filter((t) => t.state === 'working').length;
+    if (working < 4) { const t = pick('done') || pick('error'); if (t) set(t, 'working'); }
+    else { const t = pick('working'); if (t) set(t, waiting < 2 ? 'needs_input' : 'done'); }
+    push();
+  }, 5000);
+})();
