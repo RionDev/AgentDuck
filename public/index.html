@@ -427,13 +427,16 @@
   .uw { touch-action: pan-y; display: inline-flex; align-items: center; gap: 0; min-width: 0; } .uw[hidden] { display: none; } .uw .pv.away { display: none; }
   .un { display: grid; place-items: center; flex: none; position: relative; width: 18px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim); opacity: .7; cursor: pointer; } .un::after { content: ''; position: absolute; inset: -4px -6px; } .un .ic { width: 16px; height: 16px; } .un:hover { background: var(--raised); opacity: 1; } .un[hidden] { display: none; }
   .un:disabled { opacity: .2; cursor: default; background: none; } .un.warn { color: var(--need); opacity: 1; } .un.full { color: var(--err); opacity: 1; }
-  /* ---- 하단 바 자리 맞추기: 한 줄 → 사용량을 윗줄로 → PC 표시도 윗줄로 → 고른 PC 이름 줄이기. 페이지 점은 바에 넣지 않고 늘 바 위에 ---- */
+  /* ---- 하단 바 자리 맞추기: 한 줄 → 간격 좁히기 → 사용량을 윗줄로 → PC 표시도 윗줄로 → 고른 PC 이름 줄이기. 페이지 점은 바에 넣지 않고 늘 바 위에 ---- */
   .bar .icon-btn { width: 32px; height: 32px; } .bar .done-btn { height: 32px; } .bar .use, .bar .un { height: 32px; } .bar .use { gap: 12px; padding: 0 10px; } .bar .use .ring { width: 26px; height: 26px; }
   @media (min-width: 481px) {
     .pcb { height: 40px; font-size: 15px; } .brand img { width: 26px; height: 26px; } .pcb .ic { width: 18px; height: 18px; } .counts { font-size: 14px; line-height: 19px; }
     .bar .icon-btn { width: 40px; height: 40px; } .bar .icon-btn .ic { width: 20px; height: 20px; } .bar .done-btn, .bar .use, .bar .un { height: 40px; }
     .bar .use { font-size: 15px; } .bar .use .ring { width: 32px; height: 32px; font-size: 11px; } .bar .use .ub { height: 26px; width: 84px; font-size: 14px; } .bar .use .tm { font-size: 13px; }
     .bar .hosts .host { height: 38px; font-size: 14px; }
+    /* 한 줄에 안 들어가면 두 줄로 올리기 전에 먼저 좁힌다 (높이는 그대로) */
+    .bar.tight { gap: 6px; } .bar.tight .pcb { gap: 6px; font-size: 14px; } .bar.tight .use { gap: 8px; padding: 0 8px; font-size: 14px; } .bar.tight .use .pv, .bar.tight .use .lims { gap: 6px; } .bar.tight .use .lim { gap: 4px; }
+    .bar.tight .use .ub { width: 68px; padding: 0 5px; gap: 3px; font-size: 13px; } .bar.tight .use .tm { font-size: 12px; } .bar.tight .use .ring { width: 28px; height: 28px; font-size: 10px; }
   }
   .bar.fit-pc .pcb .hname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .bar.fit-pc .pcb .ic { margin-left: -2px; }
   .bar .hosts { gap: 0; flex-wrap: nowrap; border: 1px solid var(--line); border-radius: 8px; } .bar .hosts:empty { display: none; }
@@ -478,6 +481,8 @@
   @media (max-width: 480px) { .use-body { padding: 4px 16px 16px; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+    /* 흔들기는 직접 켜는 작은 움직임이고 편집 중이라는 표시라 남긴다 */
+    body.jiggle .tile[data-id] { animation-duration: .26s !important; animation-iteration-count: infinite !important; }
   }
 </style>
 </head>

@@ -57,7 +57,7 @@
         + `<p class="use-foot">${ago ? T('uChecked', { n: ago }) : T('uCheckedNow')}</p>`);
     }
 
-    // 하단 바 자리 맞추기. 값은 숨기지 않는다: 한 줄 → 사용량을 윗줄로(그래도 좁으면 하나씩) → PC 표시도 윗줄로
+    // 하단 바 자리 맞추기. 값은 숨기지 않는다: 한 줄 → 간격을 좁혀 한 줄(tight) → 사용량을 윗줄로(그래도 좁으면 하나씩) → PC 표시도 윗줄로
     function fit() {
       const pv = [...btn.children], hid = wrap.hidden || wrap.classList.contains('out'), has = (c) => bar.classList.contains(c);
       // 윗줄로 올린 것을 뺀 나머지가 한 줄에 들어가는지 (줄바꿈과 상관없이 폭을 더해서 본다)
@@ -77,10 +77,10 @@
       };
       // 어느 쪽을 보든 나누는 수가 같도록 모든 쪽이 들어가는지 본다
       const all = (n) => { const keep = page, cnt = Math.ceil(pv.length / n); let y = true; for (page = 0; page < cnt && y;) { const p = page; show(n); y = ok(); page = p + 1; } page = keep; return y; };
-      const n = Math.min(2, pv.length), set = (...c) => { bar.classList.remove('hosts-up', 'fit-pc', 'strip'); bar.classList.add(...c); };
+      const n = Math.min(2, pv.length), set = (...c) => { bar.classList.remove('hosts-up', 'fit-pc', 'strip', 'tight'); bar.classList.add(...c); };
       const up = hid ? [] : ['strip'];
       // 휴대폰은 늘 사용량을 윗줄에 둔다
-      if (!hid && !matchMedia('(max-width: 480px)').matches) { set(); if (all(n)) return show(n); }
+      if (!hid && !matchMedia('(max-width: 480px)').matches) for (const c of [[], ['tight']]) { set(...c); if (all(n)) return show(n); }
       for (const c of [[], ['hosts-up'], ['hosts-up', 'fit-pc']]) { set(...up, ...c); if (row()) break; }
       if (!hid) show(all(n) ? n : 1);
     }
