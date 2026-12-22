@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.9 (GitHub Release)
+- 버전: 0.0.10 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
@@ -32,8 +32,11 @@ lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reve
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
-                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 넷: 보드·타일·테마·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
+public/themes.js    테마 12종(기본 `agentd` 색은 index.html `:root`, 나머지는 실제 에디터 테마 색)·상태 모양 표시. `<head>` 에서 읽음. localStorage `theme`·`shapes`
+public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존성 없이 직접 구현
+lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
 site/               라이브 데모(GitHub Pages): index.html(책상 장면) + demo.js(가짜 서버). 보드는 public/index.html 을 그대로 씀
@@ -45,6 +48,7 @@ orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N
                     고치면 버전을 올린다(package.json 과 같게, npm test 가 검사). `orca plugin install RionDev/AgentDuck` 은 하위 폴더라 안 됨 → 목록 id `riondev.agentduck`
                     images/ 는 목록용 아이콘·표지·화면(가짜 데이터), npm 패키지에서는 뺌
 test/fake-orca.cjs  가짜 orca CLI (1.4.310 형식, 원격 env-mac 정상 / env-dead 실패, 내용 필드에 SECRET)
+test/fake-tailscale.cjs 가짜 tailscale CLI
 test/smoke.mjs      전체 흐름 테스트 (`npm test`)
 docs/design-v2.md   설계 문서 (3판)
 docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF. 실제 세션 화면은 저장소 이름이 보이므로 쓰지 않는다)
@@ -67,7 +71,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   보이는 칸 모두(`visiblePanes`: 탭 그룹마다 활성 탭, 탭 안 분할이면 그 칸들). 배치를 못 받으면 보드에서 마지막으로 누른 타일, 그것도 모르면 그 세션 타일 모두. (worktree ps 의 `isActive` 는 실측에서 항상 false 라 안 씀)
 - 타일 이름(`name`): displayName → 브랜치 → 폴더 중 main/master/develop 같은 기본 이름이 아닌 첫 값
 - 탭 이름(`tab`): 에이전트 `displayName` → `conversationName` (이 PC 실측에서 Orca 탭 이름과 같음. 원격도 worktree ps 에 늘 옴).
-  타일 내용은 보드 설정 "타일 내용"(기기별 localStorage `tileLines`): "안 씀" 버킷의 칩을 끌어 줄(제목·둘째·아래) 버킷에 넣고 끌어서 순서 정렬, 줄 안의 칩을 누르면 빠짐. 빈 값·앞에서 나온 값은 건너뜀.
+  타일 내용은 보드 설정 "타일 내용"(기기별 localStorage `tileLines`): 항목을 누르면 메뉴(넣을 줄·앞으로·뒤로·빼기), 끌어서 옮겨도 됨(터치는 잠깐 누른 뒤). 빈 값·앞에서 나온 값은 건너뜀.
   기본: 제목 `세션 이름 · 브랜치`, 둘째 `탭 이름 · 메모`, 아래 `에이전트 번호 · 작업 상태 · 호스트`. 에이전트 번호는 탭 이름이 없거나 같은 세션에서 겹칠 때만, 호스트는 PC 가 둘 이상일 때만 (사용자 결정)
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
@@ -92,6 +96,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 그 외 `?k=<token>` 또는 `x-agentd-key`, `timingSafeEqual`
 - 다른 출처(Origin 호스트 ≠ Host): 루프백이어도 토큰 필수. 응답에 `access-control-allow-origin: <그 출처>` (401 도 읽게 해서 보드가 토큰 오류를 알림, 내용은 토큰이 맞아야),
   OPTIONS 사전 확인은 다른 출처에만 204 (`content-type, x-agentd-key`, private-network 허용). `/api/quit` 은 루프백 + 같은 출처만
+- `GET /api/connect` (토큰이 든 주소를 줌): 루프백 + 같은 출처 + Host 가 127.0.0.1/localhost/[::1] 일 때만, 아니면 403
 - POST: content-type JSON 만(415), 본문 1 MB 초과 413
 
 ## Orca 실측 결과 (1.4.310, 2026-12-16, Windows)
@@ -113,7 +118,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 3. Windows 에서 전환 시 Orca 창이 앞으로 오는지
 4. iPad Safari 홈 화면 앱: (토큰 유지 확인됨 2026-12-18) 소리, wake lock(HTTPS 필요), SVG apple-touch-icon (iOS 는 PNG 만 받을 수 있음)
 5. 플러그인 실제 설치 후 상태 표시줄
-6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요).
+6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요). 443 을 다른 프로그램이 쓰는 PC 에서는 덮어쓰므로 태블릿 연결 창이 알려 주는 명령을 쓴다.
 7. (확인됨 2026-12-19) 여러 PC: 헤드리스 Chrome + 서버 둘로 확인, 사용자 실제 환경(윈도우·맥북 0.0.6)에서 동작 확인
 
 ## 저장소·브랜치
@@ -130,7 +135,6 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 여러 PC 흐름 수동 확인: 서버 둘을 포트만 달리 띄우고(`AGENTDUCK_HOME`·`AGENTDUCK_PORT` 따로) `http://<내부 IP>:<포트>/` 로 연다 (127.0.0.1 은 PC 고르기가 없음)
 
 ## 다음 아이디어 (사용자와 상의 후)
-- 터미널 QR 코드 (iPad 연결)
 - iOS 용 PNG 아이콘
 - Claude Code 단독(hook)·tmux 세션도 타일로 (Orca 밖 사용자까지)
 - 웹 푸시, Tauri 데스크톱 래퍼 (항상 위·트레이·단축키)

@@ -76,8 +76,9 @@ switch (cmd) {
     if (await startBackground()) console.log(L(`Restarted: ${BASE}/`, `다시 켰습니다: ${BASE}/`)); else process.exitCode = 1;
     break;
   case 'url': {
-    const { lanUrls } = await import('../lib/server.mjs');
-    const urls = lanUrls();
+    const { connectUrls } = await import('../lib/connect.mjs');
+    const c = await connectUrls((await import('../lib/config.mjs')).loadConfig());
+    const urls = [...c.https, ...c.tailnet, ...c.lan];
     if (!urls.length) console.log(L('No network address found. Check your Wi-Fi or Tailscale connection.', '네트워크 주소를 찾지 못했습니다. Wi-Fi 또는 Tailscale 연결을 확인하세요.'));
     for (const u of urls) console.log(u);
     process.exit(0);

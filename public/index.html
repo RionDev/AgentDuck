@@ -12,6 +12,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
 <title>Agent.D</title>
+<script src="/themes.js"></script>
 <style>
   /*
    * 방향: 밤 책상 위의 하드웨어 컨트롤 데크. 흑연색 패널에 물리 키, 키마다 작은 상태 LED.
@@ -26,6 +27,7 @@
     --text: #ededed; --dim: #a1a1a6; --mute: #85858b;
     /* 상태 (램프 안에 앉도록 채도를 낮춤) */
     --need: #f0883e; --err: #e5484d; --work: #6b9cf5; --done: #4cc38a; --idle: #6f6f76; --unread: #b48cff;
+    --a1: #4c7dff; --a2: #39c6e8; --a3: #8a7bff; /* 작업 중 테두리에 흐르는 빛 */
     --gap: 12px;
     --ease: cubic-bezier(.22, 1, .36, 1);
   }
@@ -67,6 +69,7 @@
   .host.down { color: var(--err); }
   .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line);
     background: var(--key); color: var(--dim); padding: 0; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+  .icon-btn[hidden] { display: none; }
   .icon-btn:hover { background: var(--raised); color: var(--text); }
   .done-btn { border: 0; border-radius: 8px; height: 36px; padding: 0 16px; font-weight: 600; font-size: 14px;
     background: var(--text); color: var(--bg); display: none; cursor: pointer; }
@@ -98,6 +101,7 @@
     display: flex; flex-direction: column; gap: calc(var(--fs) * .3); font-size: var(--fs);
     transition: transform .15s var(--ease), background-color .15s var(--ease), border-color .15s var(--ease); }
   .tile:hover { filter: brightness(1.12); }
+  html[data-mode=light] .tile:hover { filter: brightness(.97); }
   .tile:active { transform: scale(.97); }
   /* 스트림덱처럼 상태 색 테두리 + 옅은 상태 색 배경 (유휴는 무채색) */
   .tile:not(.idle) { --bw: 2px; border: var(--bw) solid color-mix(in srgb, var(--c) 70%, transparent);
@@ -113,9 +117,9 @@
   @property --ax { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
   .tile.working { border-color: transparent;
     background:
-      radial-gradient(120% 90% at var(--ax) 0%, color-mix(in srgb, #39c6e8 16%, transparent), transparent 70%) padding-box,
+      radial-gradient(120% 90% at var(--ax) 0%, color-mix(in srgb, var(--a2) 16%, transparent), transparent 70%) padding-box,
       linear-gradient(color-mix(in srgb, var(--c) 14%, var(--key)), color-mix(in srgb, var(--c) 14%, var(--key))) padding-box,
-      conic-gradient(from var(--a), #4c7dff, #39c6e8, #8a7bff, #2f9bff, #4c7dff) border-box;
+      conic-gradient(from var(--a), var(--a1), var(--a2), var(--a3), var(--a1)) border-box;
     animation: aurora 3s linear infinite, drift 5s ease-in-out infinite alternate; }
   @keyframes aurora { to { --a: 360deg; } }
   @keyframes drift { from { --ax: 10%; } to { --ax: 90%; } }
@@ -151,6 +155,7 @@
   /* 안 읽음 (사용자가 고른 표시: 보라색 원 안의 !) */
   .unread { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%;
     background: var(--unread); color: #1a1030; font-weight: 800; line-height: 1; flex: none; }
+  html[data-mode=light] .unread { color: #fff; }
   /* 키별 설정 */
   .t-edit { position: absolute; top: calc(var(--fs) * .35); right: calc(var(--fs) * .35); width: max(28px, calc(var(--fs) * 2)); height: max(28px, calc(var(--fs) * 2));
     border-radius: 8px; border: 0; background: transparent; color: var(--mute);
@@ -161,7 +166,7 @@
   .empty { grid-column: 1/-1; text-align: center; color: var(--dim); padding: 64px 24px; font-size: 15px; }
 
   /* ---- 폴더 키 ---- */
-  .tile.folder.idle { background: #1c1c1f; }
+  .tile.folder.idle { background: color-mix(in srgb, var(--raised) 40%, var(--key)); }
   .t-name .ic { width: 1em; height: 1em; vertical-align: -.12em; margin-right: .3em; color: var(--dim); }
   .f-dots { display: flex; flex-wrap: wrap; gap: .35em; }
   .f-dots i { width: .55em; height: .55em; border-radius: 50%; display: block; }
@@ -213,35 +218,96 @@
   .btn { flex: 1; height: 44px; border: 1px solid var(--line2); border-radius: 10px; padding: 0 12px; font-weight: 600; font-size: 14px;
     background: var(--raised); color: var(--text); cursor: pointer; transition: background-color .15s var(--ease); }
   .btn:hover { background: var(--raised2); }
+  .btn:disabled { opacity: .45; cursor: default; background: none; }
   .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .btn.primary:hover { background: #fff; }
+  .btn.primary:hover { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
   .hint { font-size: 13px; color: var(--mute); margin-top: 8px; line-height: 1.6; }
-  .tpl-prev { display: grid; grid-template-columns: 240px; grid-auto-rows: 178px; justify-content: center; --fs: 22px; margin-bottom: 12px; pointer-events: none; }
-  .bucket { margin-top: 8px; }
-  .bucket > span { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 6px; border-radius: 10px; border: 1px dashed var(--line2); background: var(--bg);
+  .tpl-prev { display: grid; grid-template-columns: min(280px, 100%); grid-auto-rows: 178px; justify-content: center; --fs: 22px; margin-bottom: 12px; pointer-events: none; }
+  /* 설정 창: 머리와 탭은 고정, 본문만 스크롤. 탭을 바꿔도 창 크기는 그대로. 넓으면 탭이 왼쪽 */
+  #settings { padding: 0; width: min(560px, 94vw); height: min(92vh, 736px); max-height: none; overflow: hidden; }
+  #settings[open] { display: flex; }
+  #settings form { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  .set-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 16px 16px 24px; border-bottom: 1px solid var(--line); }
+  .set-head h2 { margin: 0; line-height: 1.4; }
+  .set-head .icon-btn { width: 44px; height: 44px; flex: none; border-color: transparent; background: transparent; }
+  .set-head .icon-btn:hover { background: var(--raised); }
+  .set-tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .set-tabs button { min-height: 48px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--dim); font-size: 15px; font-weight: 500; cursor: pointer;
+    transition: color .15s var(--ease), background-color .15s var(--ease); }
+  .set-tabs button:hover { color: var(--text); }
+  .set-tabs button[aria-selected=true] { color: var(--text); border-color: var(--text); font-weight: 600; }
+  .set-tabs button:focus-visible { outline-offset: -4px; }
+  .set-body { flex: 1; min-height: 0; overflow: auto; padding: 0 24px; overscroll-behavior: contain; scrollbar-color: var(--raised2) transparent; scrollbar-width: thin; }
+  .set-body > section { padding: 16px 0 20px; }
+  .set-body h3 { margin: 12px 0 4px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 700; line-height: 1.5; }
+  .set-body .opt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 8px 16px; align-items: center; min-height: 56px; padding: 6px 0; margin: 0;
+    font-size: 15px; font-weight: 400; color: var(--text); }
+  .set-body .opt > .hint { grid-column: 1 / -1; margin: 0; }
+  .set-body .opt > label { margin: 0; font-size: 15px; font-weight: 400; color: var(--text); }
+  .set-body .hint { color: var(--dim); line-height: 1.5; }
+  .set-body .hint.bad { color: var(--err); }
+  .set-body .opt small { display: block; color: var(--dim); font-size: 13px; line-height: 1.5; }
+  .set-body .seg button { height: auto; min-height: 38px; padding: 4px 8px; line-height: 1.3; }
+  .set-body select { height: 44px; }
+  .set-body .opt.switch { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; border: 0; }
+  .set-body .gridpick { grid-column: 2; display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 8px; color: var(--dim); }
+  .set-body .gridpick label { margin: 0; font-weight: 400; white-space: nowrap; }
+  .set-body .gridpick label:nth-of-type(2) { margin-left: 8px; }
+  .set-body .gridpick select { width: 100%; min-width: 0; }
+  .set-body .opt.linkrow { grid-template-columns: auto minmax(0, 1fr) 18px; cursor: pointer; border-radius: 8px; }
+  .set-body .linkrow { width: 100%; border: 0; background: none; text-align: left; }
+  .set-body .linkrow[hidden] { display: none; }
+  .val { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; color: var(--dim); font-size: 14px; white-space: nowrap; overflow: hidden; }
+  .chev { color: var(--mute); }
+  .linkrow:hover .chev { color: var(--text); }
+  .set-body .tpl-prev { margin: 4px 0 12px; }
+  .set-body .themes { margin-bottom: 12px; }
+  .marks { display: inline-flex; gap: 8px; margin-right: 8px; align-items: center; height: 1em; vertical-align: -.12em; }
+  .btn.small { flex: none; margin-top: 12px; padding: 0 16px; font-weight: 500; }
+  .switch input { border: 1px solid var(--mute); }
+  .switch input::after { top: 2px; left: 2px; }
+  .switch input:checked { border-color: var(--text); }
+  #chipMenu { margin: 0; padding: 4px; min-width: 200px; max-width: 280px; border: 1px solid var(--line2); border-radius: 12px; background: var(--raised); color: var(--text); box-shadow: 0 12px 32px rgba(0, 0, 0, .4); }
+  #chipMenu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
+  #chipMenu button:hover, #chipMenu button:focus-visible { background: var(--raised2); outline: none; }
+  #chipMenu p { margin: 0; padding: 8px 12px; font-size: 13px; line-height: 1.5; color: var(--dim); }
+  @media (min-width: 960px) {
+    #settings { width: 760px; }
+    #settings form { display: grid; grid-template: auto minmax(0, 1fr) / 184px minmax(0, 1fr); }
+    .set-head { grid-column: 1 / -1; }
+    .set-tabs { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-bottom: 0; border-right: 1px solid var(--line); }
+    .set-tabs button { min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; text-align: left; }
+    .set-tabs button:hover { background: var(--raised); }
+    .set-tabs button[aria-selected=true] { background: var(--raised2); }
+  }
+  @media (max-width: 480px) {
+    #settings { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    .set-head { padding-left: 16px; } .set-tabs { padding: 0 8px; } .set-body { padding: 0 16px; }
+    .set-body .opt:not(.switch, .linkrow) { grid-template-columns: minmax(0, 1fr); padding: 8px 0 12px; }
+    .set-body .gridpick { grid-column: 1; }
+    .set-body .themes { grid-template-columns: repeat(2, 1fr); }
+    .set-body .linkrow .val { visibility: hidden; }
+  }
+  .bucket { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 8px; }
+  .bucket > span { font-size: 13px; line-height: 1.4; color: var(--dim); }
+  .bucket.pool { margin-top: 16px; }
+  .chip[aria-expanded] { box-shadow: 0 0 0 2px var(--text); color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 54px; padding: 6px; border-radius: 10px; border: 1px dashed var(--line2); background: var(--bg);
     transition: border-color .15s var(--ease), background-color .15s var(--ease); }
   .chips.over { border-color: var(--work); background: color-mix(in srgb, var(--work) 8%, var(--bg)); }
   .bucket.pool .chips { border-style: solid; border-color: var(--line); }
-  .chip { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .chip { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .chip.dragging { opacity: .55; outline: 2px solid var(--work); outline-offset: 1px; }
-  .chip { height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid var(--line2); background: transparent; color: var(--mute);
+  .chip { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: transparent; color: var(--mute);
     font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .chip:hover { color: var(--text); }
   .chip.on { background: var(--raised2); color: var(--text); border-color: transparent; }
-  .linkbtn { border: 0; background: none; color: var(--dim); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
   /* 설정 */
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
   .seg button { flex: 1; min-width: 0; height: 36px; border: 0; background: transparent; color: var(--dim); border-radius: 8px;
     padding: 0 8px; font-size: 14px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .seg button:hover { color: var(--text); }
   .seg button.on { color: var(--text); background: var(--raised2); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
-  .gridpick { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--dim); }
-  .gridpick select { width: auto; flex: 1; }
-  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line);
-    margin-top: 20px; font-size: 15px; cursor: pointer; }
-  .switch + .switch { margin-top: 0; }
-  .switch small { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
   .switch input { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; margin: 0; flex: none; border-radius: 13px;
     background: var(--raised2); position: relative; cursor: pointer; transition: background-color .15s var(--ease); }
   .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
@@ -268,6 +334,43 @@
     padding: 8px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; z-index: 60;
     transition: opacity .18s var(--ease), transform .18s var(--ease); }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 상태를 모양으로도 구분: 색각 이상에서도 멀리 떨어지는 색 + 상태마다 다른 표시 */
+  html.shapes { --need: #ffc53d; --err: #f2555a; --work: #5b8def; --done: #c9f2e4; }
+  html.shapes[data-theme][data-mode] { --need: #ffc53d; --err: #f2555a; --work: #5b8def; --done: #c9f2e4; }
+  html.shapes[data-theme][data-mode=light] { --need: #8f6200; --err: #c2185b; --work: #1f5fd6; --done: #0b3b36; }
+  .led svg { display: none; }
+  html.shapes .led.mk { width: 1em; height: 1em; border-radius: 0; background: none !important; }
+  html.shapes .led.mk svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--c); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  /* 빈 보드 안내: 앞으로 보일 키를 흐린 견본으로 */
+  main.guiding { display: block; overflow: auto; touch-action: auto; }
+  .guide { max-width: 1160px; margin: 0 auto; }
+  .say { padding: 20px 4px 24px; max-width: 580px; }
+  .say h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.35; font-weight: 700; }
+  .say p { margin: 0; color: var(--dim); }
+  .say .btn { flex: none; margin-top: 16px; padding: 0 16px; }
+  .sample { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+  .sample .tile { --fs: 19px; min-height: 136px; cursor: default; animation: none !important; border: 2px dashed color-mix(in srgb, var(--c) 55%, transparent) !important;
+    background: color-mix(in srgb, var(--c) 6%, var(--key)) !important; }
+  .sample .tile:hover { filter: none !important; } .sample .tile:active { transform: none; }
+  .sample .t-state { padding-right: 0; } .sample .t-line { white-space: normal; line-height: 1.45; }
+  @media (max-width: 760px) { .sample { grid-template-columns: repeat(2, 1fr); } }
+  /* 기기 연결 */
+  .qr { display: block; width: 216px; height: 216px; margin: 20px auto 0; background: #fff; border-radius: 12px; padding: 16px; }
+  .qr path { fill: #111; shape-rendering: crispEdges; }
+  .addr { display: flex; gap: 8px; margin-top: 16px; }
+  .addr input { flex: 1; min-width: 0; font-size: 13px; }
+  .addr .btn { flex: none; height: 40px; min-width: 84px; }
+  .steps { margin: 16px 0 0; padding: 0 0 0 20px; color: var(--dim); font-size: 14px; }
+  .note { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+  .note code { display: inline-block; margin-top: 4px; color: var(--text); }
+  #cBody[hidden], #cPick[hidden], #cHow[hidden] { display: none; }
+  /* 테마 고르기 */
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .th { min-width: 0; border: 1px solid var(--line2); border-radius: 10px; padding: 8px 8px 6px; background: var(--bg); cursor: pointer; font-size: 13px; color: var(--dim); text-align: left; }
+  .th.on { outline: 2px solid var(--text); outline-offset: -1px; color: var(--text); font-weight: 600; }
+  .th span { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px; border-radius: 6px; margin-bottom: 6px; border: 1px solid var(--line); }
+  .th i { height: 16px; border-radius: 4px; border: 1.5px solid; }
+  .th em { display: block; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* 좁은 화면(휴대폰): 아래 줄을 한 줄로, 호스트 버튼은 점만 */
   @media (max-width: 760px) { .host { padding: 0 10px; } .bar { grid-template-columns: auto 1fr auto; } .bar-r { flex-wrap: nowrap; } .hosts { justify-content: flex-end; } }
   @media (max-width: 560px) {
@@ -299,6 +402,7 @@
     <button class="host" id="pcBtn" hidden data-ta="title:pickPc"></button>
     <div class="hosts" id="hosts"></div>
     <button class="done-btn" id="doneBtn" data-t="finish">Done</button>
+    <button class="icon-btn" id="linkBtn" hidden data-ta="title:connect,aria-label:connect"><svg class="ic" viewBox="0 0 24 24"><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4M8 18h.01"/></svg></button>
     <button class="icon-btn" id="setBtn" data-ta="title:settings,aria-label:settings"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
   </div>
 </footer>
@@ -322,59 +426,45 @@
   </form>
 </dialog>
 
-<dialog id="settings">
+<dialog id="settings" aria-labelledby="sTitle">
   <form method="dialog">
-    <h2 data-t="settings">Settings</h2>
-    <div class="sub" data-t="setSub"></div>
-
-    <label data-t="sLang"></label>
-    <div class="seg" id="sLang"></div>
-
-    <label data-t="sGrid"></label>
-    <div class="seg" id="sGridMode">
-      <button type="button" data-v="fixed" data-t="gridFixed"></button>
-      <button type="button" data-v="auto" data-t="gridAuto"></button>
+    <header class="set-head"><div><h2 id="sTitle" data-t="settings">Settings</h2><div class="sub" data-t="setSub"></div></div>
+      <button class="icon-btn" value="close" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <div class="set-tabs" id="sTabs" role="tablist" aria-labelledby="sTitle"><button type="button" role="tab" id="tab-board" aria-controls="pane-board" data-tab="board" data-t="secBoard"></button><button type="button" role="tab" id="tab-tile" aria-controls="pane-tile" data-tab="tile" data-t="secTile"></button><button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" data-tab="theme" data-t="sTheme"></button><button type="button" role="tab" id="tab-general" aria-controls="pane-general" data-tab="general" data-t="secGeneral"></button></div>
+    <div class="set-body">
+      <section role="tabpanel" id="pane-board" aria-labelledby="tab-board">
+        <div class="opt"><span id="lGrid" data-t="sGrid"></span>
+          <div class="seg" id="sGridMode" role="radiogroup" aria-labelledby="lGrid"><button type="button" data-v="fixed" data-t="gridFixed"></button><button type="button" data-v="auto" data-t="gridAuto"></button></div>
+          <div class="gridpick" id="sGridPick"><label for="sCols" data-t="cols"></label><select id="sCols"></select><label for="sRows" data-t="rows"></label><select id="sRows"></select></div>
+          <p class="hint" id="sGridHint"></p></div>
+        <div class="opt"><span id="lSize" data-t="sSize"></span>
+          <div class="seg" id="sSize" role="radiogroup" aria-labelledby="lSize"><button type="button" data-v="s" data-t="sizeS"></button><button type="button" data-v="m" data-t="sizeM"></button><button type="button" data-v="l" data-t="sizeL"></button><button type="button" data-v="fill" data-t="sizeFill"></button></div></div>
+        <div class="opt"><span id="lSort" data-t="sOrder"></span>
+          <div class="seg" id="sSort" role="radiogroup" aria-labelledby="lSort"><button type="button" data-v="fixed" data-t="orderFixed"></button><button type="button" data-v="urgent" data-t="orderUrgent"></button></div>
+          <p class="hint" id="sSortHint"></p></div>
+        <label class="opt switch"><span><span data-t="sIdle"></span><small id="hIdle" data-t="sIdleSub"></small></span><input type="checkbox" role="switch" id="sIdle" aria-describedby="hIdle"></label>
+      </section>
+      <section role="tabpanel" id="pane-tile" aria-labelledby="tab-tile">
+        <div class="tpl-prev" id="sPrev" aria-hidden="true"></div>
+        <p class="hint" data-t="contentHint"></p>
+        <div id="sLines"></div>
+        <button type="button" class="btn small" id="sLinesReset"></button>
+      </section>
+      <section role="tabpanel" id="pane-theme" aria-labelledby="tab-theme">
+        <div class="themes" id="sThemes" role="radiogroup" aria-labelledby="tab-theme"></div>
+        <label class="opt switch"><span><span data-t="sShapes"></span><small id="hShapes"><span class="marks" id="sMarks" aria-hidden="true"></span><span data-t="sShapesSub"></span></small></span><input type="checkbox" role="switch" id="sShapes" aria-describedby="hShapes"></label>
+      </section>
+      <section role="tabpanel" id="pane-general" aria-labelledby="tab-general">
+        <button type="button" class="opt linkrow" id="sLink" hidden><span data-t="connect"></span><span class="val" data-t="connectSub"></span><svg class="ic chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        <label class="opt switch"><span><span data-t="sSound"></span><small id="hSound" data-t="sSoundSub"></small></span><input type="checkbox" role="switch" id="sSound" aria-describedby="hSound"></label>
+        <div class="opt"><label for="sLang" data-t="sLang"></label><select id="sLang"></select></div>
+        <h3 data-t="secShared"></h3>
+        <div class="opt"><span id="lRemote" data-t="sRemote"></span>
+          <div class="seg" id="sRemote" role="radiogroup" aria-labelledby="lRemote"><button type="button" data-v="2"></button><button type="button" data-v="3"></button><button type="button" data-v="5"></button><button type="button" data-v="10"></button></div>
+          <p class="hint" id="sRemoteHint" aria-live="polite"></p></div>
+      </section>
     </div>
-    <div class="gridpick" id="sGridPick">
-      <select id="sCols" data-ta="aria-label:cols"></select><span>×</span><select id="sRows" data-ta="aria-label:rows"></select>
-    </div>
-    <div class="hint" id="sGridHint"></div>
-
-    <label data-t="sSize"></label>
-    <div class="seg" id="sSize">
-      <button type="button" data-v="s" data-t="sizeS"></button>
-      <button type="button" data-v="m" data-t="sizeM"></button>
-      <button type="button" data-v="l" data-t="sizeL"></button>
-      <button type="button" data-v="fill" data-t="sizeFill"></button>
-    </div>
-    <div class="hint" data-t="sizeHint"></div>
-
-    <label data-t="sContent"></label>
-    <div class="tpl-prev" id="sPrev"></div>
-    <div id="sLines"></div>
-    <div class="hint"><span data-t="contentHint"></span>
-      <button type="button" class="linkbtn" id="sLinesReset" data-t="reset"></button></div>
-
-    <label data-t="sOrder"></label>
-    <div class="seg" id="sSort">
-      <button type="button" data-v="fixed" data-t="orderFixed"></button>
-      <button type="button" data-v="urgent" data-t="orderUrgent"></button>
-    </div>
-    <div class="hint" data-t="orderHint"></div>
-
-    <label><span data-t="sRemote"></span> <span style="font-weight:400;color:var(--mute)" data-t="sRemoteNote"></span></label>
-    <div class="seg" id="sRemote">
-      <button type="button" data-v="2"></button>
-      <button type="button" data-v="3"></button>
-      <button type="button" data-v="5"></button>
-      <button type="button" data-v="10"></button>
-    </div>
-    <div class="hint" data-t="remoteHint"></div>
-
-    <div class="switch"><span><span data-t="sIdle"></span><small data-t="sIdleSub"></small></span><input data-ta="aria-label:sIdle" type="checkbox" id="sIdle"></div>
-    <div class="switch"><span><span data-t="sSound"></span><small data-t="sSoundSub"></small></span><input data-ta="aria-label:sSound" type="checkbox" id="sSound"></div>
-
-    <div class="row"><button class="btn primary" value="close" data-t="close">Close</button></div>
+    <div id="chipMenu" popover role="menu"></div>
   </form>
 </dialog>
 <dialog id="fdlg">
@@ -406,9 +496,26 @@
     </div>
   </form>
 </dialog>
+<dialog id="cdlg">
+  <form method="dialog">
+    <h2 data-t="connect"></h2>
+    <div class="sub" id="cSub"></div>
+    <div id="cBody" hidden>
+      <div class="seg" id="cHow" style="margin-top:20px"><button type="button" data-v="tail">Tailscale</button><button type="button" data-v="lan" data-t="cLan"></button></div>
+      <svg class="qr" id="cQr" role="img" data-ta="aria-label:cQr"></svg>
+      <select id="cPick" data-ta="aria-label:cPick" style="margin-top:16px"></select>
+      <div class="addr"><input id="cUrl" readonly data-ta="aria-label:cUrl"><button type="button" class="btn" id="cCopy" data-t="copy"></button></div>
+      <ol class="steps"><li data-t="cStep1"></li><li data-t="cStep2"></li></ol>
+      <div class="note" id="cNote"></div>
+      <div class="hint" data-t="cSecret"></div>
+    </div>
+    <div class="row"><button class="btn primary" value="close" data-t="close">Close</button></div>
+  </form>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script src="/lang.js"></script>
+<script src="/qr.js"></script>
 <script>
 (() => {
   const { t: T } = I18N;   // 화면 문구 (public/lang.js)
@@ -419,6 +526,7 @@
                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   if (qs.get('k')) ls.set('agentdKey', qs.get('k'));
   const LOCAL = !!window.AGENTDUCK_DEMO || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+  const CAN_LINK = LOCAL && !window.AGENTDUCK_DEMO;   // 다른 기기 연결 안내는 이 PC 의 앱 창에서만
   const HOME = location.origin, HOME_KEY = ls.get('agentdKey') || '';
   // iOS 홈 화면 앱은 Safari 와 저장소가 따로다. 홈 화면에 추가할 때 토큰이 따라가도록 주소와 manifest 에 남긴다 (이 PC 는 토큰이 필요 없어 지움)
   if (LOCAL) { if (qs.get('k')) history.replaceState(null, '', '/'); }
@@ -496,6 +604,9 @@
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  // 상태 점. "모양으로도 구분"을 켜면 점 대신 상태마다 다른 표시가 보인다
+  const SHAPE = { needs_input: '<path d="M7 8a5 5 0 1 1 7.5 4.3C12.8 13.300 12 14 12 15.500M12 21h.01"/>', error: '<path d="M5 5l14 14M19 5 5 19"/>', working: '<path d="M7 4l12 8-12 8z"/>', done: '<path d="m4 13 5 5L20 6"/>' };
+  const led = (s) => (SHAPE[s] ? `<i class="led mk" style="--c:${COLOR[s]};background:${COLOR[s]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[s]}</svg></i>` : `<i class="led" style="background:${COLOR[s]}"></i>`);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ago = (t) => {
     if (!t) return '';
@@ -620,7 +731,7 @@
       case 'host': return multi ? t.hostName : '';
       case 'status': return t.status && t.status !== 'in-progress' ? STATUS[t.status] || '' : '';
       case 'agent': // 같은 세션 에이전트는 탭 이름으로 구분. 탭 이름이 없거나 겹칠 때만
-        return t.siblings > 1 && (!t.tab || (data?.tiles || []).some((x) => x !== t && x.worktreeId === t.worktreeId && x.hostId === t.hostId && x.tab === t.tab))
+        return t.siblings > 1 && (t.key === 'preview' || !t.tab || (data?.tiles || []).some((x) => x !== t && x.worktreeId === t.worktreeId && x.hostId === t.hostId && x.tab === t.tab))
           ? `${t.type || 'agent'} ${t.nth}/${t.siblings}` : '';
     }
     return '';
@@ -637,7 +748,7 @@
     const st = t.offline ? T('offline') : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
     return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
       <button class="t-edit" data-edit="${esc(t.key)}" title="${T('editSession')}" aria-label="${T('editSession')}">${ic('edit')}</button>
-      <div class="t-state"><i class="led"></i><span class="st">${esc(st)}</span></div>
+      <div class="t-state">${led(t.state)}<span class="st">${esc(st)}</span></div>
       <div class="t-name" title="${esc(title)}">${esc(title)}</div>
       ${line ? `<div class="t-line">${esc(line)}</div>` : ''}
       <div class="t-foot">
@@ -656,11 +767,22 @@
     const active = f.all.some((t) => t.active), unread = f.shown.some((t) => t.unread);
     return `<section class="tile folder ${state} ${unread ? 'unseen' : ''} ${active ? 'active' : ''} ${drag?.id === id ? 'placeholder' : ''}" style="--c:${COLOR[state]}" data-id="${esc(id)}" data-slot="${slot}">
       <button class="t-edit" data-fedit="${esc(f.id)}" title="${T('editFolder')}" aria-label="${T('editFolder')}">${ic('edit')}</button>
-      <div class="t-state"><i class="led"></i><span class="st">${esc(sum)}</span></div>
+      <div class="t-state">${led(state)}<span class="st">${esc(sum)}</span></div>
       <div class="t-name" title="${esc(f.name)}">${ic('folder')}${esc(f.name)}</div>
       <div class="f-dots">${f.shown.slice(0, 16).map((t) => `<i style="background:${COLOR[t.state]}"></i>`).join('')}</div>
       <div class="t-foot"><span class="t-now">${ic('eye')}${T('viewing')}</span><span class="meta">${T('folderCount', { n: f.all.length, shown: f.shown.length })}</span>${unread ? `<span class="unread" title="${T('unreadIn')}">!</span>` : ''}</div>
     </section>`;
+  }
+
+  /** 보여 줄 세션이 하나도 없을 때: 처음 쓰는 사람에게 할 일과 키의 뜻을 알려 준다. 세션이 있으면 빈 값 */
+  function guideHtml(local) {
+    if (data.tiles.length || !local) return '';
+    if (!local.up && !local.error) return `<div class="empty">${T('connecting')}</div>`; // 첫 조회가 끝나기 전
+    const btn = CAN_LINK ? `<button class="btn primary" data-link>${T('connect')}</button>` : '';
+    if (!local.up) return `<div class="guide"><div class="say"><h1>${T('gOffTitle')}</h1><p>${T('gOffText')}</p><p class="hint">${esc(local.error)}</p>${btn}</div></div>`;
+    const keys = [['needs_input', T('gNeed')], ['working', T('gWork')], ['done', T('gDone')], ['error', T('gErr')]];
+    return `<div class="guide"><div class="say"><h1>${T('gTitle')}</h1><p>${T('gText')}</p>${btn}</div><div class="sample">${keys.map(([s, d]) =>
+      `<div class="tile ${s}" style="--c:${COLOR[s]}"><div class="t-state">${led(s)}<span class="st">${LABEL[s]}</span></div><div class="t-line">${d}</div></div>`).join('')}</div></div>`;
   }
 
   function render() {
@@ -668,7 +790,7 @@
     const c = data.counts;
     $('counts').innerHTML = [['needs_input', c.needs_input], ['error', c.error], ['working', c.working], ['done', c.done]]
       .filter(([k, n]) => n || k === 'needs_input')
-      .map(([k, n]) => `<span class="count ${k === 'needs_input' && n ? 'hot' : ''}" title="${LABEL[k]} ${n}"><i class="led" style="background:${COLOR[k]}"></i><span class="lbl">${LABEL[k]}</span> <b>${n}</b></span>`).join('');
+      .map(([k, n]) => `<span class="count ${k === 'needs_input' && n ? 'hot' : ''}" title="${LABEL[k]} ${n}">${led(k)}<span class="lbl">${LABEL[k]}</span> <b>${n}</b></span>`).join('');
     document.title = c.needs_input + c.error ? `(${c.needs_input + c.error}) Agent.D` : 'Agent.D';
 
     const multi = data.hosts.length > 1;
@@ -677,8 +799,18 @@
 
     const local = data.hosts.find((h) => h.id === 'local');
     const b = $('banner');
-    b.style.display = local && !local.up ? 'block' : 'none';
+    const guide = guideHtml(local);
+    b.style.display = local && !local.up && local.error && !guide ? 'block' : 'none';
     if (local && !local.up) b.textContent = T('orcaDown', { err: local.error || '' });
+
+    $('grid').classList.toggle('guiding', !!guide);
+    if (guide) { // 다시 그릴 때마다 버튼 포커스가 풀리지 않게 바뀐 것만
+      openFolder = null; document.body.classList.remove('in-folder');
+      $('pager').classList.remove('show'); $('pager').innerHTML = '';
+      if ($('grid').dataset.guide !== guide) { $('grid').innerHTML = guide; $('grid').dataset.guide = guide; }
+      return;
+    }
+    delete $('grid').dataset.guide;
 
     const v = currentView();
     document.body.classList.toggle('in-folder', !!openFolder);
@@ -703,8 +835,8 @@
       html = slots.map(cell).join('');
     }
     $('grid').innerHTML = v.cells.size || dims() ? html
-      : `<div class="empty">${openFolder ? T('emptyFolder') : data.tiles.length ? T('emptyHidden') : T('emptyNone')}</div>`;
-    if (!v.cells.size && dims() && !jiggle) $('grid').insertAdjacentHTML('afterbegin', `<div class="empty" style="grid-row:1">${data.tiles.length ? T('emptyHidden') : T('emptyNone')}</div>`);
+      : `<div class="empty">${openFolder ? T('emptyFolder') : data.tiles.length ? T('emptyHidden') : ''}</div>`;
+    if (!v.cells.size && dims() && !jiggle) $('grid').insertAdjacentHTML('afterbegin', `<div class="empty" style="grid-row:1">${data.tiles.length ? T('emptyHidden') : ''}</div>`);
   }
 
   function renderPager(v, pages) {
@@ -756,6 +888,7 @@
     prevAlert = alert; data = d;
     if (d.board && !drag && Date.now() > holdBoardUntil) board = clone(d.board);
     if (!drag) render();
+    if ($('settings').open) paintRemote();
   }
 
   function beep() {
@@ -1061,50 +1194,168 @@
     }
   });
 
+  // ---- 다른 기기 연결 (이 PC 앱 창에서만: 주소에 토큰이 들어 있다) ----
+  let links = null, how = 'lan';
+  function paintLinks() {
+    const tail = links.https.length ? links.https : links.tailnet, list = how === 'tail' ? tail : links.lan, https = how === 'tail' && links.https.length > 0;
+    $('cHow').hidden = !(tail.length && links.lan.length); segSet('cHow', how);
+    $('cPick').hidden = list.length < 2;
+    if ($('cPick').dataset.how !== how) { $('cPick').innerHTML = list.map((u, i) => `<option value="${i}">${esc(new URL(u).host)}</option>`).join(''); $('cPick').dataset.how = how; }
+    const url = list[+$('cPick').value || 0] || list[0], q = QR.path(url);
+    $('cQr').setAttribute('viewBox', `0 0 ${q.n} ${q.n}`); $('cQr').innerHTML = `<path d="${q.d}"/>`;
+    $('cUrl').value = url;
+    const cmd = `<br><code>${esc(links.serve)}</code>`;
+    $('cNote').innerHTML = https ? T('cNoteHttps') : how === 'tail' ? T('cNoteTail') + cmd : T('cNoteLan', { port: new URL(url).port }) + (links.tailscale && !links.https.length ? ' ' + T('cNoteAwake') + cmd : '');
+  }
+  async function openLinks() {
+    if ($('settings').open) $('settings').close();
+    links = null; $('cBody').hidden = true; $('cSub').textContent = T('cLoading');
+    $('cdlg').showModal();
+    try { const r = await fetch('/api/connect', { cache: 'no-store' }); if (r.ok) links = await r.json(); } catch {}
+    if (!links) { $('cSub').textContent = T('noServer'); return; }
+    if (!links.https.length && !links.tailnet.length && !links.lan.length) { $('cSub').textContent = T('cNone'); return; }
+    how = links.https.length || !links.lan.length ? 'tail' : 'lan';
+    delete $('cPick').dataset.how;
+    $('cSub').textContent = T('cSub'); $('cBody').hidden = false; paintLinks();
+  }
+  $('cHow').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { how = v; paintLinks(); } };
+  $('cPick').onchange = paintLinks;
+  $('cUrl').onfocus = () => $('cUrl').select();
+  $('cCopy').onclick = async () => {
+    let ok = true;
+    try { await navigator.clipboard.writeText($('cUrl').value); } catch { $('cUrl').select(); ok = document.execCommand('copy'); }
+    $('cCopy').textContent = ok ? T('copied') : T('copy'); setTimeout(() => { $('cCopy').textContent = T('copy'); }, 1500);
+  };
+  $('linkBtn').hidden = $('sLink').hidden = !CAN_LINK;
+  $('linkBtn').onclick = $('sLink').onclick = openLinks;
+  $('grid').addEventListener('click', (e) => { if (e.target.closest('[data-link]')) openLinks(); });
+
   // ---- 설정 창 ----
-  const opt = (n, sel) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${i + 1}</option>`).join('');
-  const segSet = (id, v) => $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  const opt = (n) => Array.from({ length: n }, (_, i) => `<option>${i + 1}</option>`).join('');
+  // 하나 고르기: 화살표 키로도 옮기고, 화면 낭독기에는 라디오로 알린다
+  const segSet = (id, v) => $(id).querySelectorAll('button').forEach((b) => {
+    const on = b.dataset.v === v;
+    b.classList.toggle('on', on); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
+  });
+  // 설정 탭: 마지막에 본 탭을 기억한다. 화살표·Home·End 로도 옮긴다
+  const TABS = [...$('sTabs').children];
+  function showTab(k) {
+    if (!TABS.some((b) => b.dataset.tab === k)) k = 'board';
+    for (const b of TABS) {
+      const on = b.dataset.tab === k;
+      b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      $(`pane-${b.dataset.tab}`).hidden = !on;
+    }
+    document.querySelector('.set-body').scrollTop = 0;
+    ls.set('setTab', k);
+  }
+  $('sTabs').onclick = (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
+  $('sTabs').addEventListener('keydown', (e) => {
+    const i = TABS.indexOf(e.target), n = TABS.length;
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (i < 0 || to === undefined) return;
+    e.preventDefault();
+    const b = TABS[(to + n) % n]; showTab(b.dataset.tab); b.focus();
+  });
+  $('settings').addEventListener('keydown', (e) => {
+    const g = e.target.closest('[role=radiogroup]'), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!g || !d) return;
+    e.preventDefault();
+    const all = [...g.querySelectorAll('[role=radio]')], i = (all.indexOf(e.target.closest('[role=radio]')) + d + all.length) % all.length;
+    all[i].click(); g.querySelectorAll('[role=radio]')[i].focus(); // 누르면 다시 그려질 수 있어 새로 찾는다
+  });
+  $('sCols').innerHTML = opt(8); $('sRows').innerHTML = opt(6);
   function paintSettings() {
     const d = dims() || { cols: +(ls.get('lastCols') || 4), rows: +(ls.get('lastRows') || 3) };
     segSet('sGridMode', dims() ? 'fixed' : 'auto');
-    $('sCols').innerHTML = opt(8, d.cols); $('sRows').innerHTML = opt(6, d.rows);
-    $('sGridPick').style.display = dims() ? 'flex' : 'none';
-    const v = data ? currentView() : null;
+    $('sCols').value = d.cols; $('sRows').value = d.rows;
+    $('sGridPick').style.display = dims() ? '' : 'none';
     $('sGridHint').textContent = dims()
-      ? T('gridHint', { n: d.cols * d.rows, pages: v ? pageCount(v) : 0 })
+      ? T('gridHint', { n: d.cols * d.rows })
       : T('gridHintAuto');
+    paintThemes();
     segSet('sSort', S.sort);
-    segSet('sRemote', String(data?.remoteSec ?? 3));
+    $('sSortHint').textContent = T(S.sort === 'urgent' ? 'orderHintUrgent' : 'orderHint');
+    paintRemote();
     paintLines();
     segSet('sSize', S.size);
     $('sIdle').checked = S.hideIdle;
     $('sSound').checked = S.sound;
   }
+  function paintThemes() {
+    const nm = (x) => x.name || T('themeDefault'), cols = (c) => [c.need, c.err, c.work, c.done];
+    $('sThemes').innerHTML = THEMES.LIST.map((x) => `<button type="button" class="th" data-v="${x.id}"><span style="background:${x.c.bg}">${
+      cols(x.c).map((v) => `<i style="background:color-mix(in srgb,${v} 18%,${x.c.key});border-color:${v}"></i>`).join('')}</span><em>${nm(x)}</em></button>`).join('');
+    segSet('sThemes', THEMES.id);
+    $('sShapes').checked = THEMES.shapes;
+    $('sMarks').innerHTML = ['needs_input', 'working', 'error', 'done'].map(led).join('');
+  }
+  $('sThemes').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { THEMES.pick(v); paintThemes(); $('sThemes').querySelector('.on').focus(); } };
+  $('sShapes').onchange = (e) => THEMES.pickShapes(e.target.checked);
   const apply = () => { save(); paintSettings(); render(); };
   const PREVIEW = { key: 'preview', hostId: 'p', hostName: 'Mac mini', worktreeId: 'p', name: 'shop-web', branch: 'fix/login', tab: T('pvTab'),
-    folder: 'shop-web', repo: 'shop-web', comment: T('pvMemo'), task: '', status: 'in-review', state: 'working', type: 'claude',
-    nth: 1, siblings: 1, unread: true, active: false, agents: [] };
+    folder: 'login-fix', repo: 'acme/shop', comment: T('pvMemo'), task: T('pvTask'), status: 'in-review', state: 'working', type: 'claude',
+    nth: 1, siblings: 2, unread: false, active: false, agents: [] };
   function paintLines() {
+    const at = $('sLines').contains(document.activeElement) ? document.activeElement.dataset.k : null; // 다시 그려도 포커스 유지
+    $('sLinesReset').textContent = linesUndo ? T('undo') : T('reset');
+    $('sLinesReset').disabled = !linesUndo && JSON.stringify(S.lines) === JSON.stringify(DEF_LINES);
     $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
     const used = new Set(Object.values(S.lines).flat());
-    const chip = (k, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-k="${k}">${FIELDS[k]}</button>`;
+    const chip = (k, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-k="${k}" aria-haspopup="menu">${FIELDS[k]}</button>`;
     $('sLines').innerHTML = LINES.map(([ln, label]) => `<div class="bucket"><span>${label}</span><div class="chips" data-line="${ln}">${
       S.lines[ln].map((k) => chip(k, true)).join('')}</div></div>`).join('')
       + `<div class="bucket pool"><span>${T('lnPool')}</span><div class="chips" data-line="">${
         Object.keys(FIELDS).filter((k) => !used.has(k)).map((k) => chip(k, false)).join('')}</div></div>`;
+    if (at) $('sLines').querySelector(`[data-k="${at}"]`)?.focus();
   }
-  // 칩 끌기: 칩을 직접 옮기며 놓을 자리를 보여 주고, 놓으면 버킷 순서대로 저장
-  let chipDrag = null;
-  const readBuckets = () => { for (const [ln] of LINES) S.lines[ln] = [...$('sLines').querySelectorAll(`.chips[data-line="${ln}"] .chip`)].map((c) => c.dataset.k); };
+  // 칩: 누르면 메뉴(어느 줄에 넣을지·순서·빼기). 끌어서 옮길 수도 있다 (터치는 잠깐 누른 뒤에 끌어야 스크롤과 안 겹침)
+  let linesUndo = null, menuAt = null, chipDrag = null, chipMoved = 0;
+  const readBuckets = () => { for (const [ln] of LINES) S.lines[ln] = [...$('sLines').querySelectorAll(`.chips[data-line="${ln}"] .chip`)].map((c) => c.dataset.k); linesUndo = null; };
+  function openChipMenu(c) {
+    const k = c.dataset.k, ln = c.closest('.chips').dataset.line, i = ln ? S.lines[ln].indexOf(k) : -1, m = $('chipMenu');
+    const items = [...LINES.filter(([x]) => x !== ln).map(([x, label]) => [`to:${x}`, T('chipTo', { line: label })]),
+      ...(i > 0 ? [['mv:-1', T('chipPrev')]] : []), ...(ln && i < S.lines[ln].length - 1 ? [['mv:1', T('chipNext')]] : []), ...(ln ? [['rm', T('chipRemove')]] : [])];
+    m.innerHTML = (k === 'host' || k === 'agent' ? `<p>${T(k === 'host' ? 'chipHost' : 'chipAgent')}</p>` : '') + items.map(([a, l]) => `<button type="button" role="menuitem" data-a="${a}">${l}</button>`).join('');
+    m.setAttribute('aria-label', FIELDS[k]);
+    m.onclick = (e) => {
+      const a = e.target.closest('button')?.dataset.a; if (!a) return;
+      m.hidePopover();
+      if (ln) S.lines[ln].splice(i, 1);
+      if (a.startsWith('to:')) S.lines[a.slice(3)].push(k); else if (a.startsWith('mv:')) S.lines[ln].splice(i + Number(a.slice(3)), 0, k);
+      linesUndo = null; apply();
+      $('sLines').querySelector(`[data-k="${k}"]`)?.focus();
+    };
+    m.showPopover();
+    const r = c.getBoundingClientRect(), h = m.offsetHeight;
+    menuAt = { c, y: r.top }; c.setAttribute('aria-expanded', 'true');
+    m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8))}px`;
+    m.style.top = `${r.bottom + 4 + h < innerHeight ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
+    m.querySelector('button').focus();
+  }
+  $('chipMenu').addEventListener('toggle', (e) => { if (e.newState === 'closed') $('sLines').querySelectorAll('[aria-expanded]').forEach((c) => c !== menuAt?.c || !$('chipMenu').matches(':popover-open') ? c.removeAttribute('aria-expanded') : 0); });
+  $('chipMenu').addEventListener('keydown', (e) => {
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+    e.preventDefault();
+    const b = [...$('chipMenu').querySelectorAll('button')]; b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus();
+  });
+  // 스크롤로 칩이 움직이면 메뉴를 닫는다 (포커스 때문에 늦게 온 스크롤 이벤트로는 닫지 않음)
+  document.querySelector('.set-body').addEventListener('scroll', () => { if ($('chipMenu').matches(':popover-open') && Math.abs(menuAt.c.getBoundingClientRect().top - menuAt.y) > 4) $('chipMenu').hidePopover(); }, { passive: true });
+  $('sLines').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c && Date.now() - chipMoved > 300) openChipMenu(c); });
+  $('sLines').addEventListener('contextmenu', (e) => e.preventDefault());
   $('sLines').addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.chip'); if (!c || e.button) return;
-    chipDrag = { c, x: e.clientX, y: e.clientY, moved: false };
+    const d = chipDrag = { c, x: e.clientX, y: e.clientY, moved: false, ready: e.pointerType !== 'touch' };
+    if (!d.ready) d.t = setTimeout(() => { if (chipDrag === d) { d.ready = true; c.classList.add('dragging'); } }, 250);
   });
+  // 끌기 시작한 뒤에는 화면이 같이 스크롤되지 않게
+  $('sLines').addEventListener('touchmove', (e) => { if (chipDrag?.ready) e.preventDefault(); }, { passive: false });
+  const endChip = () => { const d = chipDrag; chipDrag = null; clearTimeout(d.t); d.c.classList.remove('dragging'); $('sLines').querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over')); return d; };
   window.addEventListener('pointermove', (e) => {
     if (!chipDrag) return;
-    const { c } = chipDrag;
-    if (!chipDrag.moved) { if (Math.hypot(e.clientX - chipDrag.x, e.clientY - chipDrag.y) < 6) return; chipDrag.moved = true; c.classList.add('dragging'); }
-    e.preventDefault();
+    const { c } = chipDrag, far = Math.hypot(e.clientX - chipDrag.x, e.clientY - chipDrag.y) >= 6;
+    if (!chipDrag.ready) { if (far) endChip(); return; }
+    if (!chipDrag.moved) { if (!far) return; chipDrag.moved = true; c.classList.add('dragging'); }
     const box = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sLines .chips');
     $('sLines').querySelectorAll('.chips.over').forEach((b) => b !== box && b.classList.remove('over'));
     if (!box) return;
@@ -1116,27 +1367,31 @@
       return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2);
     });
     if (after) { if (after.previousElementSibling !== c) box.insertBefore(c, after); } else if (box.lastElementChild !== c) box.appendChild(c);
-  }, { passive: false });
-  window.addEventListener('pointerup', () => {
-    if (!chipDrag) return;
-    const { c, moved } = chipDrag; chipDrag = null;
-    $('sLines').querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over'));
-    c.classList.remove('dragging');
-    if (!moved) { if (c.closest('.chips').dataset.line) $('sLines').querySelector('.chips[data-line=""]').appendChild(c); else return; } // 줄 안의 칩을 누르면 빼기
-    readBuckets(); apply();
   });
-  window.addEventListener('pointercancel', () => { if (chipDrag) { chipDrag.c.classList.remove('dragging'); chipDrag = null; paintLines(); } });
+  window.addEventListener('pointerup', () => { if (chipDrag && endChip().moved) { chipMoved = Date.now(); readBuckets(); apply(); } });
+  window.addEventListener('pointercancel', () => { if (chipDrag) { endChip(); paintLines(); } });
+  // 원격 갱신 간격: 이 PC 서버에 저장되는 유일한 설정
+  function paintRemote(bad = false) {
+    const none = (data?.hosts.length ?? 0) < 2, h = $('sRemoteHint');
+    segSet('sRemote', String(data?.remoteSec ?? 3));
+    $('sRemote').style.display = none ? 'none' : '';
+    h.classList.toggle('bad', bad);
+    h.textContent = bad ? T('remoteFail') : none ? T('remoteNone') : T('remoteHint');
+  }
   $('sRemote').onclick = async (e) => {
     const v = Number(e.target.closest('button')?.dataset.v); if (!v) return;
     segSet('sRemote', String(v));
-    try { await post('/api/settings', { remoteSec: v }); } catch {}
+    const ok = await post('/api/settings', { remoteSec: v }).then((r) => r.ok, () => false);
+    if (ok && data) data.remoteSec = v;
+    paintRemote(!ok);
   };
   $('sRemote').querySelectorAll('button').forEach((b) => { b.textContent = T('sec', { n: b.dataset.v }); });
-  $('sLang').innerHTML = [['', T('langAuto')], ...Object.entries(I18N.LANGS).map(([k, l]) => [k, l.langName])]
-    .map(([k, n]) => `<button type="button" data-v="${k}" class="${k === (I18N.pref || '') ? 'on' : ''}">${n}</button>`).join('');
-  $('sLang').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v != null && v !== (I18N.pref || '')) I18N.set(v); };
-  $('sLinesReset').onclick = () => { S.lines = structuredClone(DEF_LINES); apply(); };
-  $('setBtn').onclick = () => { if (jiggle) setJiggle(false); paintSettings(); $('settings').showModal(); };
+  $('sLang').innerHTML = [['', T('langAuto')], ...Object.entries(I18N.LANGS).map(([k, l]) => [k, l.langName])].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('sLang').value = I18N.pref || '';
+  $('sLang').onchange = (e) => { try { sessionStorage.setItem('settings', 'sLang'); } catch {} I18N.set(e.target.value); }; // 다시 읽은 뒤 설정 창을 그 자리에서 다시 연다
+  $('sLinesReset').onclick = () => { const was = S.lines; S.lines = linesUndo || structuredClone(DEF_LINES); linesUndo = linesUndo ? null : was; apply(); };
+  $('setBtn').onclick = () => { if (jiggle) setJiggle(false); linesUndo = null; paintSettings(); showTab(ls.get('setTab')); $('settings').showModal(); };
+  try { const id = sessionStorage.getItem('settings'); if (id) { sessionStorage.removeItem('settings'); $('setBtn').onclick(); $(id).focus(); } } catch {}
   $('sGridMode').onclick = (e) => {
     const v = e.target.closest('button')?.dataset.v; if (!v) return;
     S.grid = v === 'auto' ? 'auto' : `${ls.get('lastCols') || 4}x${ls.get('lastRows') || 3}`; page = 0; apply();

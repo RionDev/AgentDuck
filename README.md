@@ -47,7 +47,8 @@ Mobile:  http://192.168.0.10:7878/?k=<token>
 **2. Open it wherever you like**
 
 - **A browser on this PC:** `http://127.0.0.1:7878/`
-- **Phone, tablet or another PC:** the `Mobile:` URL from the terminal. It carries a token; you only need it once.
+- **Phone or tablet:** press the **Connect a tablet or phone** button in the bottom bar of the board on this PC and scan the QR code.
+- **Another PC:** the `Mobile:` URL from the terminal. It carries a token; you only need it once.
 
 Your phone just needs to be on the same router (Wi-Fi) as the PC. To use it away from home, connect it to the PC with a VPN such as [Tailscale](https://tailscale.com).
 Use **Add to Home Screen** in your browser to open it full screen like an app.
@@ -73,7 +74,7 @@ agentduck autostart      # start automatically when you log in
 | Gray | Idle (can be hidden in settings) |
 | Thick white border + "Viewing" | The session currently shown in Orca on your PC |
 
-One tile per agent. By default the title is `session name · branch` and the line below is the agent name shown on the Orca tab (and the note); **Tile content** in settings changes each line.
+One tile per agent. By default the title is `session name · branch` and the line below is the agent name shown on the Orca tab (and the note); **Settings → Tiles** changes each line.
 If a session runs two agents you get two tiles, told apart by tab name. When tab names are missing or the same, they are marked `claude 1/2` and `claude 2/2`.
 
 ## Getting the hang of it
@@ -91,16 +92,17 @@ Positions and folders are saved on the PC and shared by every device.
 <p align="center">
 <img src="docs/images/edit-en.png" height="400" alt="Dialog for editing a session's note and task status">
 &nbsp;&nbsp;
-<img src="docs/images/content-en.png" height="400" alt="Tile content settings: drag chips into each line">
+<img src="docs/images/content-en.png" height="400" alt="Tiles tab in settings: a live preview and the items on each line">
 </p>
 
 - The **pencil button** edits the Orca note and task status (todo, in progress, in review, done). The note shows on the tile as one line, handy for tracking progress.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
-- **Tile content** (settings): drag chips such as session name, branch, tab name, folder, repo, note, task status and host into the title line, second line or bottom line, and order them. The preview updates as you go.
-- The board follows your browser's language (English or Korean). Change it in **Settings → Language**.
-- **Settings** also set the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), hiding idle sessions and the alert sound, per device.
+- **Settings → Tiles**: choose what goes on the title, second and bottom lines, such as session name, branch, tab name, folder, repo, note, task status and host. Tap an item to move it, or drag it. The preview updates as you go.
+- **Settings → Theme**: 12 themes, including One Dark Pro, Dracula, Tokyo Night, Catppuccin, Nord, Gruvbox, Monokai, GitHub and Solarized. **Show states as shapes too** adds a mark to each state for people who find the colors hard to tell apart.
+- The board follows your browser's language (English or Korean). Change it in **Settings → General**.
+- **Settings → Board** sets the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), and hiding idle sessions, per device.
 - Flip pages by swiping, the dots at the bottom, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
-- Remote PC sessions refresh every 3 seconds by default; settings offer 2, 3, 5 or 10 seconds (shorter means more load on this PC).
+- Remote PC sessions refresh every 3 seconds by default; **Settings → General** offers 2, 3, 5 or 10 seconds (shorter means more load on the PC running Agent.D).
 - The host buttons in the bottom bar (`This PC`, `Mac mini` …) hide or show that machine's sessions.
 
 ## Turn a tablet into a board
@@ -113,15 +115,16 @@ Stand a spare tablet or phone on your desk and use it like a real Stream Deck.
 
 - **4×3** with **fit to screen** suits a tablet; a tall grid such as **2×5** suits a phone.
 - The easiest way to keep the screen on is to set **Auto-Lock** to "Never" in the device settings.
-- For the board itself to keep the screen awake, it needs an `https://` URL. With Tailscale, run
-  `tailscale serve --bg 7878` on the PC and open `https://<pc-name>.<tailnet>.ts.net` with `?k=<token>` appended.
-- Turn on the sound for new input requests and errors in settings.
+- For the board itself to keep the screen awake, it needs an `https://` URL. With Tailscale, open
+  **Connect a tablet or phone** on the PC and run the command it shows once. Reopen the dialog and the QR code uses the `https://` URL.
+  If another program already uses Tailscale's https port, the command picks a different one so nothing gets overwritten.
+- Turn on the sound for new input requests and errors in **Settings → General**.
 
 ### Several Orca PCs, one icon
 
 A tap switches the Orca on **the PC Agent.D runs on**. If you sit at more than one PC (say Windows and a MacBook), run Agent.D on each and pick the PC on the tablet.
 
-1. Run `agentduck` on each PC (for https, also `tailscale serve --bg 7878` on each)
+1. Run `agentduck` on each PC (for https, also run the command shown in **Connect a tablet or phone** on each)
 2. Open one PC's URL (with `?k=<token>`) on the tablet and add it to the home screen
 3. Tap the **PC button** in the bottom bar → paste another PC's `?k=<token>` URL to add it → tap to switch
 
@@ -151,7 +154,7 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 | `agentduck open` | Open the board window only (starts the server if needed) |
 | `agentduck stop` | Stop the server |
 | `agentduck restart` | Restart the server (after installing an update) |
-| `agentduck url` | Print the URL for mobile devices |
+| `agentduck url` | Print the URLs for other devices (https, Tailscale, Wi-Fi) |
 | `agentduck autostart` | Start on login (macOS / Windows / Linux) |
 | `agentduck doctor` | Check the Orca connection, remote Orcas and the port |
 

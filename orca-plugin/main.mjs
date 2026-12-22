@@ -55,7 +55,7 @@ export default async function activate(orca) {
 
   orca.commands.register('agentduck.status', async () => {
     const c = await refresh();
-    if (!c) return L('The Agent.D board is not running. Run agentduck in a terminal. Not installed yet? npm i -g github:RionDev/AgentDuck', 'Agent.D 보드가 꺼져 있습니다. 터미널에서 agentduck 을 실행하세요. 아직 설치 전이면: npm i -g github:RionDev/AgentDuck');
+    if (!c) return L('The Agent.D board is not running. Run agentduck in a terminal. Not installed yet? See https://github.com/RionDev/AgentDuck', 'Agent.D 보드가 꺼져 있습니다. 터미널에서 agentduck 을 실행하세요. 아직 설치 전이면 https://github.com/RionDev/AgentDuck 의 안내를 보세요.');
     return L(`Waiting ${c.needs_input || 0} · Error ${c.error || 0} · Working ${c.working || 0} · Done ${c.done || 0}`,
       `대기 ${c.needs_input || 0} · 오류 ${c.error || 0} · 작업 ${c.working || 0} · 완료 ${c.done || 0}`);
   });

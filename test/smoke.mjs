@@ -1,6 +1,7 @@
 // 실제 Orca 없이 전체 흐름 확인: 가짜 orca CLI 로 서버를 띄우고 API 결과를 검사한다.
 // 실행: node test/smoke.mjs   (macOS / Windows / Linux)
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -13,6 +14,7 @@ const PORT = String(17000 + Math.floor(Math.random() * 1000));
 const LOG = join(tmp, 'calls.log');
 const env = {
   ...process.env, AGENTDUCK_LANG: 'ko', AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
+  TAILSCALE_BIN: join(ROOT, 'test', 'fake-tailscale.cjs'),
   ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'),
 };
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -20,6 +22,7 @@ const get = async (p) => (await fetch(BASE + p)).json();
 const post = (p, body, headers = { 'content-type': 'application/json' }) =>
   fetch(BASE + p, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body ?? {}) });
 const calls = () => (existsSync(LOG) ? readFileSync(LOG, 'utf8') : '');
+const cfgToken = () => JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).token;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let step = '';
 const check = (name) => { step = name; };
@@ -232,7 +235,36 @@ try {
     assert.doesNotMatch(code, /[가-힣]/, '화면 문구는 public/lang.js 에');
   }
 
+  check('다른 기기 연결 주소: 이 PC 에서만');
+  {
+    const r = await fetch(BASE + '/api/connect'); const c = await r.json();
+    assert.equal(r.status, 200);
+    assert.deepEqual(c.https, [`https://desk.example.ts.net:8443/?k=${cfgToken()}`], '이 포트로 이어지는 serve 주소만');
+    assert.equal(c.serve, `tailscale serve --bg --https=8443 ${PORT}`, '443 을 다른 프로그램이 쓰면 덮어쓰지 않는 명령');
+    assert.ok([...c.lan, ...c.tailnet].every((u) => u.startsWith('http://') && u.endsWith('/?k=' + cfgToken())));
+    assert.equal((await fetch(BASE + '/api/connect?k=' + cfgToken(), { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 403, '원격에는 토큰이 있어도 안 줌');
+    assert.equal((await fetch(BASE + '/api/connect?k=' + cfgToken(), { headers: { origin: 'http://evil.example' } })).status, 403, '다른 출처에는 안 줌');
+    const rebind = await new Promise((ok, bad) => http.get({ host: '127.0.0.1', port: PORT, path: '/api/connect', headers: { host: 'evil.example' } }, (x) => { x.resume(); ok(x.statusCode); }).on('error', bad));
+    assert.equal(rebind, 403, '다른 이름으로 온 요청에는 안 줌 (DNS 리바인딩)');
+  }
+
+  check('테마: 모든 색이 있고 작은 글자가 읽힘');
+  {
+    const ds = {}, w = {}, el = { dataset: ds, classList: { toggle() {} } };
+    new Function('window', 'document', 'localStorage', readFileSync(join(ROOT, 'public', 'themes.js'), 'utf8'))(w,
+      { documentElement: el, createElement: () => ({}), head: { append() {} }, querySelector: () => null }, { getItem: (k) => (k === 'theme' ? 'nope' : null) });
+    assert.equal(ds.theme, 'agentd', '모르는 테마면 기본');
+    const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const cr = (a, b) => { const [x, y] = [lum(a) + 0.05, lum(b) + 0.05]; return Math.max(x, y) / Math.min(x, y); };
+    assert.equal(w.THEMES.LIST.length, 12);
+    for (const { id, c } of w.THEMES.LIST.slice(1)) {
+      assert.equal(Object.values(c).filter((v) => /^#[0-9a-f]{6}$/.test(v)).length, 16, id + ' 색 16개');
+      for (const k of ['text', 'dim', 'mute', 'need', 'err', 'work', 'done']) assert.ok(cr(c[k], c.key) >= 4.5, `${id} ${k} 대비 ${cr(c[k], c.key).toFixed(1)}`);
+    }
+  }
+
   check('정적 파일');
+  for (const f of ['themes.js', 'qr.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
   assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);
