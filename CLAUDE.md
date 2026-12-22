@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.11 (GitHub Release)
+- 버전: 0.0.12 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
@@ -37,7 +37,7 @@ public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4�
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
 public/themes.js    테마 12종(기본 `agentd` 색은 index.html `:root`, 나머지는 실제 에디터 테마 색)·상태 모양 표시. `<head>` 에서 읽음. localStorage `theme`·`shapes`
 public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존성 없이 직접 구현
-public/usage.js     사용량 한도 화면(아래 줄·상세 창·설정 탭)과 서비스 로고(lobe-icons, MIT). 설정은 localStorage `use_show|win|shape|val|time`
+public/usage.js     사용량 한도 화면(아래 줄·상세 창·설정 탭). 서비스는 이름으로만 적는다(로고는 OpenAI·Anthropic 등이 사용 허락을 요구해 쓰지 않음, 사용자 결정 2026-12-22). 설정은 localStorage `use_show|win|shape|val|time`
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
