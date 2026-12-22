@@ -31,11 +31,13 @@ lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
+lib/usage.mjs       사용량 한도: Orca `accounts.list` → 퍼센트·기간·초기화 시각만 추림(`toUsage`)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
-                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 넷: 보드·타일·테마·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 다섯: 보드·타일·테마·사용량·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
 public/themes.js    테마 12종(기본 `agentd` 색은 index.html `:root`, 나머지는 실제 에디터 테마 색)·상태 모양 표시. `<head>` 에서 읽음. localStorage `theme`·`shapes`
 public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존성 없이 직접 구현
+public/usage.js     사용량 한도 화면(아래 줄·상세 창·설정 탭)과 서비스 로고(lobe-icons, MIT). 설정은 localStorage `use_show|win|shape|val|time`
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
@@ -74,6 +76,9 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   타일 내용은 보드 설정 "타일 내용"(기기별 localStorage `tileLines`): 항목을 누르면 메뉴(넣을 줄·앞으로·뒤로·빼기), 끌어서 옮겨도 됨(터치는 잠깐 누른 뒤). 빈 값·앞에서 나온 값은 건너뜀.
   기본: 제목 `세션 이름 · 브랜치`, 둘째 `탭 이름 · 메모`, 아래 `에이전트 번호 · 작업 상태 · 호스트`. 에이전트 번호는 탭 이름이 없거나 같은 세션에서 겹칠 때만, 호스트는 PC 가 둘 이상일 때만 (사용자 결정)
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
+- 사용량 한도: 보드가 열려 있을 때만 1분마다 작업자로 `accounts.list {refreshUsage:false}`(Orca 가 가진 값, 0.2초. 안 되면 CLI `account list`). 값이 10분보다 오래됐을 때만 `{}` 로 새로 읽게 함(2초, 서비스에 요청이 나감).
+  응답에 이메일·조직·계정 id 가 있으므로 `toUsage` 가 고른 값만 보드로 보낸다. `unavailable`(로그인 안 함)은 빼고 `error` 는 빈 목록. 아래 줄은 한 번에 두 서비스, 나머지는 `<` `>`·밀기로 넘김.
+  자리가 모자라면 상태 이름 → 페이지 점(윗줄로) → 하나씩 순서로 줄이고 값은 숨기지 않는다(사용자 결정)
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
   보드 화면이 계산해 `POST /api/board` 로 통째로 보내고 서버는 `sanitizeBoard` 로 검사만. 폴더 소속은 하나, 칸은 배열 크기마다.
   숨겨진(유휴·호스트 숨김) 세션의 칸은 비워 둠(사용자 결정). 자리 없는 항목은 앞쪽 빈칸부터. 사라진 세션 칸은 다음 저장 때 정리

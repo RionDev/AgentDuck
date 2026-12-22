@@ -72,6 +72,19 @@ try {
   assert.equal(s.counts.needs_input, 2);
   assert.equal(s.counts.error, 1);
 
+  check('사용량 한도: 보드가 열려 있을 때만 읽고 계정 정보는 안 보냄');
+  assert.deepEqual(s.usage, [], '보드가 열리기 전에는 읽지 않음');
+  assert.doesNotMatch(calls(), /accounts\.list/);
+  const watch = new AbortController();
+  await fetch(BASE + '/api/stream', { signal: watch.signal });
+  for (let i = 0; i < 40 && !s.usage.length; i++) { await sleep(150); s = await get('/api/state'); }
+  watch.abort();
+  assert.deepEqual(s.usage.map((u) => [u.id, u.limits.map((l) => `${l.win}${l.model} ${l.used}`)]),
+    [['claude', ['5h 64', '7d 39', '7dFable 6']], ['codex', ['7d 95']], ['kimi', []]], '로그인 안 한 서비스는 빼고, 못 읽은 서비스는 빈 목록');
+  assert.deepEqual(Object.keys(s.usage[0].limits[0]).sort(), ['min', 'model', 'resetsAt', 'used', 'win']);
+  assert.match(calls(), /accounts\.list \{"refreshUsage":false\}/, 'Orca 가 이미 가진 값을 읽음');
+  assert.doesNotMatch(calls(), /accounts\.list \{\}/, '값이 새것이면 서비스에 다시 묻지 않음');
+
   check('대화 내용·내부 키 비노출');
   const text = JSON.stringify(s);
   assert.ok(!/SECRET/.test(text), '대화 내용 필드가 응답에 있으면 안 됨');
@@ -264,7 +277,7 @@ try {
   }
 
   check('정적 파일');
-  for (const f of ['themes.js', 'qr.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
+  for (const f of ['themes.js', 'qr.js', 'usage.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
   assert.match(await (await fetch(BASE + '/')).text(), /Agent\.D/);

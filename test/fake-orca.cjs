@@ -57,6 +57,18 @@ const sel = (opt('--worktree') || '').replace(/^id:/, '');
 if (k === 'status') out({ app: { running: true }, runtime: { state: 'ready', reachable: true, appVersion: '1.4.310-fake' } });
 else if (k === 'environment list') out({ environments: [{ id: 'env-mac', name: 'Mac mini' }, { id: 'env-dead', name: 'Old box' }] });
 else if (k === 'worktree ps') out({ worktrees: rows, totalCount: rows.length, truncated: false });
+else if (k === 'account list') {
+  const lim = (usedPercent, windowMinutes, h) => ({ usedPercent, windowMinutes, resetsAt: now + h * 3600000, resetDescription: 'SECRET-DESC' });
+  const meta = { attemptedAccount: { accountId: 'SECRET-ACCOUNT' } };
+  out({ claude: { accounts: [{ id: 'SECRET-ACCOUNT', email: 'SECRET@example.com', organizationName: 'SECRET-ORG' }] },
+    rateLimits: {
+      claude: { provider: 'claude', status: 'ok', session: lim(64.4, 300, 2), weekly: lim(39, 10080, 100), fableWeekly: lim(6, 10080, 100), monthly: null, extraUsage: null, updatedAt: now, error: null, planType: 'SECRET-PLAN', usageMetadata: meta },
+      codex: { provider: 'codex', status: 'ok', session: null, weekly: lim(95, 10080, 60), updatedAt: now, error: null },
+      grok: { provider: 'grok', status: 'unavailable', session: null, weekly: null, updatedAt: now, error: 'SECRET-ERROR' },
+      kimi: { provider: 'kimi', status: 'error', session: null, weekly: null, updatedAt: now, error: 'SECRET-ERROR' },
+      claudeTarget: { runtime: 'host' }, grokAuthConfigured: false,
+    } });
+}
 else if (k === 'terminal list') out({ terminals: (TERMS[env || 'local'] || []).filter((t) => !sel || t.worktreeId === sel), truncated: false });
 else if (k === 'terminal switch') out({ switched: true });
 else if (k === 'worktree activate') out({ activated: true });

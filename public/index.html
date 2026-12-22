@@ -396,6 +396,61 @@
     .host { gap: 0; width: 32px; padding: 0; justify-content: center; }
     .pager .arrow { display: none; }
   }
+  /* ---- 사용량 한도 (public/usage.js) ---- */
+  .use { display: inline-flex; align-items: center; gap: 16px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--dim); font-size: 13px; cursor: pointer; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; transition: background-color .15s var(--ease); }
+  button.use:hover { background: var(--raised); } .use[hidden] { display: none; }
+  .use .pv, .use .lims { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+  .use .nm { display: inline-flex; flex: none; } .logo { width: 18px; height: 18px; flex: none; fill: currentColor; fill-rule: evenodd; color: var(--text); }
+  .use-p h3 { display: flex; align-items: center; gap: 8px; }
+  .use .lim { --c: var(--dim); display: inline-flex; align-items: center; gap: 5px; } .use .lim.warn { --c: var(--need); } .use .lim.full { --c: var(--err); }
+  .use .tx { display: inline-flex; align-items: baseline; gap: 5px; } .use b { font-weight: 600; color: var(--text); } .use .warn b, .use .full b { color: var(--c); } .use .tm { font-size: 11px; } .use .full .tm { color: var(--c); }
+  .use .ring { position: relative; width: 28px; height: 28px; display: grid; place-items: center; flex: none; font-size: 10px; font-weight: 600; color: var(--text); }
+  .use .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 2.5; } .use .ring circle { stroke: var(--raised2); } .use .ring circle + circle { stroke: var(--c); }
+  .use .ub { position: relative; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; width: 76px; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--raised2); overflow: hidden; font-size: 12px; color: var(--text); }
+  .use .ub i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--c) 45%, transparent); } .use .ub > :not(i) { position: relative; } .use .ub b { color: var(--text) !important; }
+  .uw { touch-action: pan-y; display: inline-flex; align-items: center; gap: 0; min-width: 0; } .uw[hidden] { display: none; } .uw .pv.away { display: none; }
+  .un { display: grid; place-items: center; flex: none; position: relative; width: 18px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim); opacity: .7; cursor: pointer; } .un::after { content: ''; position: absolute; inset: -4px -6px; } .un .ic { width: 16px; height: 16px; } .un:hover { background: var(--raised); opacity: 1; } .un[hidden] { display: none; }
+  .un:disabled { opacity: .2; cursor: default; background: none; } .un.warn { color: var(--need); opacity: 1; } .un.full { color: var(--err); opacity: 1; }
+  .bar { grid-template-columns: auto 1fr auto; } .bar .pager { justify-self: center; } .bar-l, .bar-r, .counts, .hosts { flex-wrap: nowrap; } .bar-l, .bar-r { min-width: max-content; }
+  .count { white-space: nowrap; }
+  /* 자리가 모자라면 상태 이름부터 줄인다 */
+  .bar.fit-short .count .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bar.fit-pager .pager { grid-column: 1 / -1; order: -1; justify-self: center; }
+  .bar.fit-pager .bar-r { grid-column: auto / -1; }
+  /* PC 창·iPad 세로: 아래 줄 위에 한 줄을 꽉 채워, 서비스마다 한 칸 */
+  @media (max-width: 1000px) {
+    .bar { grid-template-columns: auto auto 1fr auto; row-gap: 8px; } .bar-l { display: contents; } .bar .pager { grid-column: 3; } .bar-r { grid-column: 4; }
+    .uw { display: flex; grid-column: 1 / -1; order: -1; } .uw .use { flex: 1; }
+    .use { display: flex; gap: 0; width: 100%; min-width: 0; padding: 0; overflow: hidden; }
+    .use .pv { display: flex; flex: 1 1 0; min-width: max-content; padding: 0 8px; gap: 8px; justify-content: center; } .use .lims { min-width: max-content; } .use .pv + .pv { border-left: 1px solid var(--line); } .use .lims { gap: 10px; } .use .tm { font-size: 11px; }
+    .use.s-bar .lims { flex: 1; } .use.s-bar .lim { flex: 1; min-width: max-content; } .use.s-bar .ub { flex: 1; width: auto; min-width: 60px; }
+  }
+  /* 휴대폰: 서비스마다 칸 하나 */
+  @media (max-width: 480px) {
+    .un { height: 44px; }
+    .use { gap: 8px; height: auto; align-items: stretch; border: 0; border-radius: 0; background: none !important; }
+    .use .pv, .use .pv + .pv { flex: 1 1 0; min-width: max-content; gap: 6px; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; }
+    .use.s-bar .pv, .use.s-bar .lims { min-width: 0; }
+    .use .lims { flex: 1; justify-content: space-around; gap: 6px; } .use .lim { gap: 3px; } .use .logo { width: 16px; height: 16px; } .use .ring { width: 26px; height: 26px; }
+    .use.s-ring .tx, .use.s-num .tx { flex-direction: column; gap: 0; line-height: 1.25; } .use.s-num .lim { align-items: flex-start; } .use.s-num .k { line-height: 1.25; } .use .tm { font-size: 10.5px; letter-spacing: -.01em; }
+    .use.s-bar .lims { flex-direction: column; align-items: stretch; gap: 4px; } .use.s-bar .lim { flex: none; } .use.s-bar .tm { width: 40px; text-align: right; }
+  }
+  .set-tabs { grid-template-columns: repeat(5, 1fr); } .set-tabs button { white-space: nowrap; }
+  .use-prev { display: flex; align-items: center; justify-content: center; min-height: 68px; margin: 4px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .use-prev .use { cursor: default; } .use-prev .pv { justify-content: center; }
+  @media (min-width: 481px) { .use-prev .use { flex-wrap: wrap; gap: 0; width: 100%; height: auto; min-height: 36px; justify-content: center; } .use-prev .pv { flex: 1 1 100%; min-height: 36px; border: 0 !important; } }
+  #pane-usage.off .dep { display: none; }
+  #useDlg { padding: 0; width: min(440px, 94vw); }
+  .use-body { padding: 4px 24px 20px; }
+  .use-p { padding: 16px 0; } .use-p + .use-p { border-top: 1px solid var(--line); }
+  .use-p h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+  .use-r { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; font-variant-numeric: tabular-nums; } .use-r + .use-r { margin-top: 14px; }
+  .use-r b { font-weight: 600; } .use-r small { grid-column: 1 / -1; font-size: 13px; color: var(--dim); }
+  .meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--raised2); overflow: hidden; } .meter i { display: block; height: 100%; border-radius: 3px; background: var(--dim); }
+  .use-r.warn b { color: var(--need); } .use-r.warn .meter i { background: var(--need); } .use-r.full b { color: var(--err); } .use-r.full .meter i { background: var(--err); }
+  .use-r small { display: flex; align-items: center; gap: 6px; } .use-r small .ic { width: 14px; height: 14px; } .use-r small span { margin-left: auto; }
+  .use-msg { margin: 0; font-size: 14px; color: var(--dim); } .use-foot { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+  @media (max-width: 480px) { .use-body { padding: 4px 16px 16px; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
@@ -410,6 +465,7 @@
   <div class="bar-l">
     <span class="brand"><img src="/icon.svg" alt="Agent.D" title="Agent.D"><span class="led" id="conn" data-ta="title:conn,aria-label:conn" role="img"></span></span>
     <div class="counts" id="counts"></div>
+    <div class="uw" id="useWrap" hidden><button type="button" class="un" id="usePrevPage" data-ta="aria-label:uPrev"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="use" id="useBtn"></button><button type="button" class="un" id="useNextPage" data-ta="aria-label:uNext"><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
   </div>
   <nav class="pager" id="pager"></nav>
   <div class="bar-r">
@@ -444,7 +500,7 @@
   <form method="dialog">
     <header class="set-head"><div><h2 id="sTitle" data-t="settings">Settings</h2><div class="sub" data-t="setSub"></div></div>
       <button class="icon-btn" value="close" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
-    <div class="set-tabs" id="sTabs" role="tablist" aria-labelledby="sTitle"><button type="button" role="tab" id="tab-board" aria-controls="pane-board" data-tab="board" data-t="secBoard"></button><button type="button" role="tab" id="tab-tile" aria-controls="pane-tile" data-tab="tile" data-t="secTile"></button><button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" data-tab="theme" data-t="sTheme"></button><button type="button" role="tab" id="tab-general" aria-controls="pane-general" data-tab="general" data-t="secGeneral"></button></div>
+    <div class="set-tabs" id="sTabs" role="tablist" aria-labelledby="sTitle"><button type="button" role="tab" id="tab-board" aria-controls="pane-board" data-tab="board" data-t="secBoard"></button><button type="button" role="tab" id="tab-tile" aria-controls="pane-tile" data-tab="tile" data-t="secTile"></button><button type="button" role="tab" id="tab-theme" aria-controls="pane-theme" data-tab="theme" data-t="sTheme"></button><button type="button" role="tab" id="tab-usage" aria-controls="pane-usage" data-tab="usage" data-t="secUsage"></button><button type="button" role="tab" id="tab-general" aria-controls="pane-general" data-tab="general" data-t="secGeneral"></button></div>
     <div class="set-body">
       <section role="tabpanel" id="pane-board" aria-labelledby="tab-board">
         <div class="opt"><span id="lGrid" data-t="sGrid"></span>
@@ -467,6 +523,17 @@
       <section role="tabpanel" id="pane-theme" aria-labelledby="tab-theme">
         <div class="themes" id="sThemes" role="radiogroup" aria-labelledby="tab-theme"></div>
         <label class="opt switch"><span><span data-t="sShapes"></span><small id="hShapes"><span class="marks" id="sMarks" aria-hidden="true"></span><span data-t="sShapesSub"></span></small></span><input type="checkbox" role="switch" id="sShapes" aria-describedby="hShapes"></label>
+      </section>
+      <section role="tabpanel" id="pane-usage" aria-labelledby="tab-usage">
+        <label class="opt switch"><span><span data-t="uShow"></span><small id="huShow" data-t="uSub"></small></span><input type="checkbox" role="switch" data-k="show" aria-describedby="huShow"></label>
+        <div class="use-prev dep" aria-hidden="true"><div class="use" id="usePrev"></div><span class="hint" id="usePrevNone" data-t="uNone"></span></div>
+        <div class="opt dep"><span id="lu-win" data-t="uWin"></span>
+          <div class="seg" data-k="win" role="radiogroup" aria-labelledby="lu-win"><button type="button" data-v="h5">5h</button><button type="button" data-v="wk">7d</button><button type="button" data-v="all" data-t="uAll"></button></div></div>
+        <div class="opt dep"><span id="lu-shape" data-t="uShape"></span>
+          <div class="seg" data-k="shape" role="radiogroup" aria-labelledby="lu-shape"><button type="button" data-v="ring" data-t="uRing"></button><button type="button" data-v="bar" data-t="uBar"></button><button type="button" data-v="num" data-t="uNum"></button></div></div>
+        <div class="opt dep"><span id="lu-val" data-t="uVal"></span>
+          <div class="seg" data-k="val" role="radiogroup" aria-labelledby="lu-val"><button type="button" data-v="used" data-t="uUsed"></button><button type="button" data-v="left" data-t="uLeft"></button></div></div>
+        <label class="opt switch dep"><span><span data-t="uTime"></span><small id="huTime" data-t="uTimeSub"></small></span><input type="checkbox" role="switch" data-k="time" aria-describedby="huTime"></label>
       </section>
       <section role="tabpanel" id="pane-general" aria-labelledby="tab-general">
         <button type="button" class="opt linkrow" id="sLink" hidden><span data-t="connect"></span><span class="val" data-t="connectSub"></span><svg class="ic chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
@@ -492,6 +559,13 @@
       <button class="btn" value="unfold" id="fUnfold"></button>
       <button class="btn primary" value="save" data-t="save">Save</button>
     </div>
+  </form>
+</dialog>
+<dialog id="useDlg" aria-labelledby="useTitle">
+  <form method="dialog">
+    <header class="set-head"><div><h2 id="useTitle" data-t="uTitle"></h2><div class="sub" data-t="uSub"></div></div>
+      <button class="icon-btn" value="close" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <div class="use-body" id="useBody"></div>
   </form>
 </dialog>
 <dialog id="pcdlg" aria-labelledby="pcTitle">
@@ -532,6 +606,7 @@
 
 <script src="/lang.js"></script>
 <script src="/qr.js"></script>
+<script src="/usage.js"></script>
 <script>
 (() => {
   const { t: T } = I18N;   // 화면 문구 (public/lang.js)
@@ -618,8 +693,10 @@
     monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  const usage = Usage({ T, ls, ic });   // 사용량 한도 (public/usage.js)
   // 상태 점. "모양으로도 구분"을 켜면 점 대신 상태마다 다른 표시가 보인다
   const SHAPE = { needs_input: '<path d="M7 8a5 5 0 1 1 7.5 4.3C12.8 13.300 12 14 12 15.500M12 21h.01"/>', error: '<path d="M5 5l14 14M19 5 5 19"/>', working: '<path d="M7 4l12 8-12 8z"/>', done: '<path d="m4 13 5 5L20 6"/>' };
   const led = (s) => (SHAPE[s] ? `<i class="led mk" style="--c:${COLOR[s]};background:${COLOR[s]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[s]}</svg></i>` : `<i class="led" style="background:${COLOR[s]}"></i>`);
@@ -813,6 +890,8 @@
     $('hosts').innerHTML = multi ? data.hosts.map((h) =>
       `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? T('hostShow') : T('hostHide')) : T('hostDown', { err: h.error }))}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
 
+    usage.paint(data.usage || []);
+
     const local = data.hosts.find((h) => h.id === 'local');
     const b = $('banner');
     const guide = guideHtml(local);
@@ -834,6 +913,7 @@
     const pages = pageCount(v);
     page = Math.min(Math.max(0, page), pages - 1);
     renderPager(v, pages);
+    usage.fit(); // 페이지 표시가 바뀌면 자리도 바뀐다
     const now = Date.now();
     const cell = (s) => {
       const it = v.cells.get(s);
@@ -1297,6 +1377,7 @@
     segSet('sSize', S.size);
     $('sIdle').checked = S.hideIdle;
     $('sSound').checked = S.sound;
+    usage.paintSettings();
   }
   function paintThemes() {
     const nm = (x) => x.name || T('themeDefault'), cols = (c) => [c.need, c.err, c.work, c.done];

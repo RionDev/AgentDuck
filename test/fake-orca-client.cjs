@@ -18,6 +18,7 @@ class RuntimeClient {
       if (ok) shown = { hostId: p.executionHostId, worktreeId: p.worktreeId, tabId: p.tabId, leafId: p.leafId };
       return { ok: true, result: { reveal: { ...p, navigated: ok } } };
     }
+    if (method === 'accounts.list') { log(`desktop accounts.list ${JSON.stringify(p)}`); return cli(['account', 'list']); }
     if (method === 'worktree.ps') return cli(['worktree', 'ps']);
     if (method === 'window.list') {
       return { ok: true, result: { windows: [{ windowKey: 'main', kind: 'main', view: { activeWorkspace: { hostId: shown.hostId, workspaceKey: shown.worktreeId } } }] } };

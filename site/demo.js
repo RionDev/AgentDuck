@@ -31,9 +31,14 @@
   const [d1, d2] = tiles.filter((t) => t.repo === 'docs').map((t) => t.key);
   let board = { folders: { fdocs: { name: L('Docs', '문서'), keys: [d1, d2] } }, grids: {} };
   let remoteSec = 3;
+  const lim = (win, min, used, inMin, model = '') => ({ win, min, model, used, resetsAt: now + inMin * M });
+  const usage = [
+    { id: 'claude', at: now, limits: [lim('5h', 300, 64, 95), lim('7d', 10080, 39, 8300)] },
+    { id: 'codex', at: now, limits: [lim('5h', 300, 22, 212), lim('7d', 10080, 83, 6700)] },
+  ];
   const view = () => {
     const n = (s) => tiles.filter((t) => t.state === s).length;
-    return { now: Date.now(), pc: 'demo', remoteSec, board,
+    return { now: Date.now(), pc: 'demo', remoteSec, board, usage,
       hosts: HOSTS.map(([id, name]) => ({ id, name, remote: id !== 'local', up: true, error: '' })),
       tiles: tiles.map((t) => ({ ...t, agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
       counts: { needs_input: n('needs_input'), error: n('error'), working: n('working'), done: n('done') } };
