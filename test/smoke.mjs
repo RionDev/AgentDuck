@@ -318,17 +318,6 @@ try {
     assert.doesNotMatch(code, /[가-힣]/, '화면 문구는 public/lang.js 에');
   }
 
-  check('PC 이름 바꾸기: 타일과 목록에 같이, 비우면 원래 이름');
-  {
-    const macs = async () => { const v = await get('/api/state'), h = v.hosts.find((x) => x.id === 'env-mac'); return [h.name, h.renamed, ...new Set(v.tiles.filter((t) => t.hostId === 'env-mac').map((t) => t.hostName))]; };
-    assert.equal((await post('/api/settings', { hostId: 'env-mac', hostName: '  거실   맥 ' })).status, 200);
-    assert.deepEqual(await macs(), ['거실 맥', true, '거실 맥']);
-    assert.equal(JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).names['env-mac'], '거실 맥', '껐다 켜도 남음');
-    assert.equal((await post('/api/settings', { hostId: 'nope', hostName: 'x' })).status, 400);
-    assert.equal((await post('/api/settings', { hostId: 'env-mac', hostName: '' })).status, 200);
-    assert.deepEqual(await macs(), ['Mac mini', undefined, 'Mac mini']);
-  }
-
   check('알림 등록: 토큰이 있어야 하고, 푸시 서버 주소만 받고, 목록·키는 안 내줌');
   {
     const { key } = await get('/api/push');

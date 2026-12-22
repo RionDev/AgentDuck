@@ -105,7 +105,7 @@ Positions and folders are saved on the PC and shared by every device.
 - **Settings → Board** sets the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), and hiding idle sessions, per device.
 - Flip pages by swiping, the dots above the bottom bar, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
 - Remote PC sessions refresh every 3 seconds by default; **Settings → General** offers 2, 3, 5 or 10 seconds (shorter means more load on the PC running Agent.D).
-- **Settings → Board → PC names and sessions** renames each PC (the pencil; shared by every device) and hides or shows its sessions on this device. To switch them from the board, add **Sessions by PC** to the bottom bar.
+- **Settings → Board → Remote hosts** hides or shows the sessions of each host connected in Orca, on this device. Hosts are added and renamed in Orca. To switch them from the board, add **Remote hosts** to the bottom bar.
 
 ## Turn a tablet into a board
 

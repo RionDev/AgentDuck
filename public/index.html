@@ -37,7 +37,9 @@
     font: 15px/1.5 "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; word-break: keep-all; overflow-wrap: anywhere; }
   body { display: flex; flex-direction: column;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) max(0px, env(safe-area-inset-bottom) - 12px) env(safe-area-inset-left); }
+  /* iOS 홈 화면 앱은 100% 높이가 화면보다 짧게 잡혀 아래가 뜬다 */
+  @media (display-mode: standalone) { html, body { height: 100vh; } }
   button { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -352,9 +354,6 @@
   .pc-go small { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pc .icon-btn { width: 44px; height: 44px; margin: 0 8px; flex: none; border-color: transparent; background: none; }
   .pc .icon-btn:hover { background: var(--raised2); }
-  .hrow .icon-btn { flex: none; width: 44px; height: 44px; border-color: transparent; background: none; } .hrow .icon-btn:hover { background: var(--raised2); } .hrow .icon-btn.ok { color: var(--done); }
-  .set-body .hrow { display: flex; align-items: center; gap: 12px; min-height: 60px; } .hrow > span { flex: 1; min-width: 0; } .hrow > span > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hrow small { display: block; color: var(--dim); font-size: 13px; line-height: 1.5; } .set-body .hrow .switch { margin: 0; display: flex; } .hrow > input { flex: 1; min-width: 0; height: 44px; font-size: 16px; }
   .pc-new { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; }
   .pc-body .steps { margin: 0 0 4px; }
   .pc-body .steps[hidden] + div > label, #pcUrlRow[hidden] + div > label { margin-top: 0; }
@@ -428,6 +427,12 @@
   .un:disabled { opacity: .2; cursor: default; background: none; } .un.warn { color: var(--need); opacity: 1; } .un.full { color: var(--err); opacity: 1; }
   /* ---- 하단 바 자리 맞추기: 한 줄 → 사용량을 윗줄로 → PC 표시도 윗줄로 → 고른 PC 이름 줄이기. 페이지 점은 바에 넣지 않고 늘 바 위에 ---- */
   .bar .icon-btn { width: 32px; height: 32px; } .bar .done-btn { height: 32px; } .bar .use, .bar .un { height: 32px; } .bar .use { gap: 12px; padding: 0 10px; } .bar .use .ring { width: 26px; height: 26px; }
+  @media (min-width: 481px) {
+    .pcb { height: 40px; font-size: 15px; } .brand img { width: 26px; height: 26px; } .pcb .ic { width: 18px; height: 18px; } .counts { font-size: 14px; line-height: 19px; }
+    .bar .icon-btn { width: 40px; height: 40px; } .bar .icon-btn .ic { width: 20px; height: 20px; } .bar .done-btn, .bar .use, .bar .un { height: 40px; }
+    .bar .use { font-size: 15px; } .bar .use .ring { width: 32px; height: 32px; font-size: 11px; } .bar .use .ub { height: 26px; width: 84px; font-size: 14px; } .bar .use .tm { font-size: 13px; }
+    .bar .hosts .host { height: 38px; font-size: 14px; }
+  }
   .bar.fit-pc .pcb .hname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .bar.fit-pc .pcb .ic { margin-left: -2px; }
   .bar .hosts { gap: 0; flex-wrap: nowrap; border: 1px solid var(--line); border-radius: 8px; } .bar .hosts:empty { display: none; }
   .bar .hosts .host { height: 30px; padding: 0 10px; gap: 6px; border: 0; border-radius: 7px; } .bar .hosts .host.off { text-decoration: line-through; }
@@ -535,7 +540,7 @@
           <div class="seg" id="sSort" role="radiogroup" aria-labelledby="lSort"><button type="button" data-v="fixed" data-t="orderFixed"></button><button type="button" data-v="urgent" data-t="orderUrgent"></button></div>
           <p class="hint" id="sSortHint"></p></div>
         <label class="opt switch"><span><span data-t="sIdle"></span><small id="hIdle" data-t="sIdleSub"></small></span><input type="checkbox" role="switch" id="sIdle" aria-describedby="hIdle"></label>
-        <div id="sHostsRow"><h3 data-t="secHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
+        <div id="sHostsRow"><h3 data-t="bHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
       </section>
       <section role="tabpanel" id="pane-tile" aria-labelledby="tab-tile">
         <div class="tpl-prev" id="sPrev" aria-hidden="true"></div>
@@ -947,7 +952,6 @@
       `<div class="tile ${s}" style="--c:${COLOR[s]}"><div class="t-state">${led(s)}<span class="st">${LABEL[s]}</span></div><div class="t-line">${d}</div></div>`).join('')}</div></div>`;
   }
 
-  let naming = null; // 이름을 바꾸는 중인 PC
   function render() {
     if (!data) return;
     const c = data.counts;
@@ -959,16 +963,10 @@
     $('sHostsRow').hidden = !multi;
     const hostsHtml = multi ? data.hosts.map((h) =>
       `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? T('hostShow') : T('hostHide')) : T('hostDown', { err: h.error }))}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
-    const hostRows = multi ? data.hosts.map((h, i) => (h.id === naming
-      ? `<div class="hrow"><input id="hName" maxlength="40" autocomplete="off" value="${esc(h.name)}" aria-label="${esc(T('hostName'))}" placeholder="${esc(T('hostNamePh'))}"><button type="button" class="icon-btn" data-ncancel title="${T('cancel')}" aria-label="${T('cancel')}">${ic('x')}</button><button type="button" class="icon-btn ok" data-nsave title="${T('save')}" aria-label="${T('save')}">${ic('check')}</button></div>`
-      : `<div class="hrow"><span><span>${esc(h.name)}</span><small id="hHost${i}">${T(h.up ? 'hostUp' : 'offline')}</small></span><button type="button" class="icon-btn" data-rename="${esc(h.id)}" title="${T('hostRename')}" aria-label="${esc(T('hostRenameOf', { name: h.name }))}">${ic('edit')}</button><label class="switch"><input type="checkbox" role="switch" data-host="${esc(h.id)}" aria-label="${esc(h.name)}" aria-describedby="hHost${i}"></label></div>`)).join('') : '';
+    const hostRows = multi ? data.hosts.map((h, i) => `<label class="opt switch"><span><span>${esc(h.name)}</span><small id="hHost${i}">${T(h.up ? 'hostUp' : 'offline')}</small></span><input type="checkbox" role="switch" data-host="${esc(h.id)}" aria-describedby="hHost${i}"></label>`).join('') : '';
     // 바뀐 것만 다시 그린다 (포커스 유지)
-    for (const [el, html] of [[$('hosts'), hostsHtml], [$('sHosts'), hostRows]]) if (el.dataset.html !== html && !(naming && el.contains($('hName')))) {
-      const f = el.contains(document.activeElement) && document.activeElement.dataset;
-      el.innerHTML = html; el.dataset.html = html;
-      if (f?.rename || f?.host) [...el.querySelectorAll(f.rename ? '[data-rename]' : '[data-host]')].find((b) => (b.dataset.rename || b.dataset.host) === (f.rename || f.host))?.focus();
-    }
-    $('sHosts').querySelectorAll('[data-host]').forEach((i) => { i.checked = !hiddenHosts.has(i.dataset.host); });
+    for (const [el, html] of [[$('hosts'), hostsHtml], [$('sHosts'), hostRows]]) if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    $('sHosts').querySelectorAll('input').forEach((i) => { i.checked = !hiddenHosts.has(i.dataset.host); });
 
     usage.paint(data.usage || []);
 
@@ -1052,8 +1050,8 @@
     // "이 PC" 이름은 화면 언어로, PC 가 여럿이면 고른 PC 이름으로 (어느 PC 를 보고 있는지 헷갈리지 않게)
     {
       const nm = !LOCAL && pcs.length > 1 ? pcLabel(CUR) : T('thisPc');
-      const own = d.hosts.some((h) => h.id === 'local' && h.renamed); // 설정에서 직접 붙인 이름이 있으면 그대로
-      if (!own) { d.hosts.forEach((h) => { if (h.id === 'local') h.name = nm; }); d.tiles.forEach((t) => { if (t.hostId === 'local') t.hostName = nm; }); }
+      d.hosts.forEach((h) => { if (h.id === 'local') h.name = nm; });
+      d.tiles.forEach((t) => { if (t.hostId === 'local') t.hostName = nm; });
     }
     if (d.pc && !CUR.name) { CUR.name = d.pc; savePcs(); paintPcBtn(); }
     const alert = new Set(d.tiles.filter((t) => !t.offline && (t.state === 'needs_input' || t.state === 'error')).map((t) => t.key));
@@ -1654,23 +1652,7 @@
     ls.set(HIDDEN_KEY, JSON.stringify([...hiddenHosts])); render();
   };
   $('hosts').onclick = (e) => { const b = e.target.closest('[data-host]'); if (b) toggleHost(b.dataset.host); };
-  $('sHosts').onchange = (e) => { if (e.target.dataset.host) toggleHost(e.target.dataset.host); };
-  // PC 이름 바꾸기: 서버에 저장돼 모든 기기에 같이 보인다. 비우면 원래 이름
-  $('sHosts').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-rename], [data-ncancel]'); if (!b) return;
-    naming = null; $('hName')?.remove(); naming = b.dataset.rename || null; render(); if (naming) { $('hName').focus(); $('hName').select(); }
-  });
-  const endName = () => { const id = naming; naming = null; render(); $('sHosts').querySelector(`[data-rename="${CSS.escape(id)}"]`)?.focus(); };
-  // 바깥 설정 창도 form 이라 버튼·Enter 를 직접 받는다
-  const saveName = async () => {
-    const id = naming, name = $('hName').value.trim();
-    const ok = await post('/api/settings', { hostId: id, hostName: name }).then((r) => r.ok, () => false);
-    if (!ok) return toast(T('hostNameFail'));
-    endName(); toast(T('hostNamed'));
-  };
-  $('sHosts').addEventListener('keydown', (e) => { if (e.target.id !== 'hName') return; if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); saveName(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endName(); } });
-  $('settings').addEventListener('close', () => { if (naming) endName(); });
-  $('sHosts').addEventListener('click', (e) => { if (e.target.closest('[data-nsave]')) saveName(); });
+  $('sHosts').onchange = (e) => toggleHost(e.target.dataset.host);
 
   // ---- PC 고르기 (외부에서 열었을 때만) ----
   function paintPcBtn() {

@@ -9,7 +9,7 @@
     if (!localStorage.getItem('grid')) localStorage.setItem('grid', innerWidth < 480 ? '2x5' : '4x3');
   } catch {}
   const now = Date.now(), M = 60000;
-  const NAMES = {}, HOSTS = [['local', ''], ['mac', 'Mac mini'], ['gpu', 'gpu-box']];
+  const HOSTS = [['local', ''], ['mac', 'Mac mini'], ['gpu', 'gpu-box']];
   // host, 저장소, 브랜치, 탭 이름, 에이전트, 상태, 지난 분, 메모, 안 읽음
   const ROWS = [
     ['local', 'shop-web', 'feat/checkout', L('Checkout form validation', '결제 폼 검증'), 'claude', 'needs_input', 2, L('4/5 · waiting on schema', '4/5 · 스키마 확인'), 0],
@@ -40,8 +40,8 @@
   const view = () => {
     const n = (s) => tiles.filter((t) => t.state === s).length;
     return { now: Date.now(), pc: 'demo', remoteSec, approve, board, usage,
-      hosts: HOSTS.map(([id, name]) => ({ id, name: NAMES[id] || name, renamed: !!NAMES[id], remote: id !== 'local', up: true, error: '' })),
-      tiles: tiles.map((t) => ({ ...t, hostName: NAMES[t.hostId] || t.hostName, ask: askOf(t), agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
+      hosts: HOSTS.map(([id, name]) => ({ id, name, remote: id !== 'local', up: true, error: '' })),
+      tiles: tiles.map((t) => ({ ...t, ask: askOf(t), agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
       counts: { needs_input: n('needs_input'), error: n('error'), working: n('working'), done: n('done') } };
   };
   let es = null;
@@ -61,7 +61,7 @@
     if (path === '/api/focus' && t) { tiles.forEach((x) => { x.active = x === t; }); t.unread = false; }
     if (path === '/api/meta' && t) { if ('comment' in b) t.comment = b.comment; if (b.status) t.status = b.status; }
     if (path === '/api/board') board = b.board;
-    if (path === '/api/settings') { if ('hostName' in b) NAMES[b.hostId] = b.hostName; else if ('approve' in b) approve = b.approve; else remoteSec = b.remoteSec; }
+    if (path === '/api/settings') { if ('approve' in b) approve = b.approve; else remoteSec = b.remoteSec; }
     if (path === '/api/ask') return new Response(JSON.stringify(t && askOf(t) ? { ...askOf(t), id: 'demo' } : {}), { status: t && askOf(t) ? 200 : 409 });
     if (path === '/api/answer' && t) set(t, b.allow ? 'working' : 'done');
     setTimeout(push, 60);

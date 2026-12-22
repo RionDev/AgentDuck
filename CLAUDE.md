@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.15 (GitHub Release)
+- 버전: 0.0.16 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부만 예외 (사용자 결정 2026-12-22, 기본 꺼짐)
@@ -25,7 +25,7 @@ bin/agentduck.mjs   CLI: (인자 없음)=백그라운드 서버+앱 창 / start(
                     Windows 백그라운드는 WMI(Win32_Process.Create)로 띄움: Orca 탭에서 띄운 프로세스는 detached 여도 탭을 닫으면 같이 꺼짐(실측 2026-12-20). WMI 로 바꾼 뒤 탭을 닫아도 유지됨(실측 2026-12-20).
                     자동 실행(Startup\agentduck.vbs, 죽으면 5초 뒤 다시, 포트 사용 중이면 종료 코드 3 으로 멈춤)이 있으면 그것을, 없으면 run-server.vbs(환경 변수 전달).
                     serve --log 는 출력을 server.log 로. 시작·종료·신호·예외를 시각과 함께 기록(기록 없이 사라지면 밖에서 끝낸 것)
-lib/config.mjs      config.json (port, token, remoteSec=원격 간격, approve=허용·거부, names=보드에서 바꾼 PC 이름, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
+lib/config.mjs      config.json (port, token, remoteSec=원격 간격, approve=허용·거부, order, board). 원격 간격은 보드 설정에서 `POST /api/settings`
 lib/orca.mjs        orca CLI 실행 (OS별 경로, Windows .cmd 처리, ORCA_BIN, env → --environment)
 lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원격은 config `remoteSec` 2·3·5·10초 기본 3, 진행 중이면 합침) + 타일 변환
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
@@ -104,7 +104,9 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 알림(`/api/push`, `/off`, `/seen`, `/test`): 상태가 4초 이어지면 한 번, 입력 대기는 정한 간격으로 다시. 켤 때 이미 있던 일은 안 보냄. 보드를 보는 기기는 20초마다 `/seen` 을 보내고 45초 끊기면 안 보는 것으로 친다.
   고른 PC 하나만 보낸다(PC 끼리 서로의 세션을 보여 주므로 겹침). PC 를 바꾸면 보드가 새로 등록한다. 푸시 주소는 알려진 푸시 서버만 받는다(`HOSTS`). 서명의 연락처는 저장소 주소(사용자 이메일 금지).
   알림에는 세션 이름·탭 이름·상태만. 명령·대화 내용은 넣지 않는다. 실제 Chrome(FCM)으로 도착 확인 2026-12-22, 아이폰·iPad 는 아직
-- PC 이름: `POST /api/settings {hostId, hostName}` → config `names`. 서버가 `hostName`·`hosts[].name` 을 바꿔 보내고 `renamed` 를 붙인다(이 PC 이름은 이 값이 있을 때만 보드가 안 바꿈). 비우면 원래 이름
+- 호스트 이름은 Orca 것이라 보드에서 바꾸지 않는다(사용자 결정 2026-12-22). 화면 이름도 Orca 한국어 화면과 같은 "원격 호스트"
+- 타일 묶음 밖의 남는 자리는 비워 둔다. 케이스처럼 배경·테두리를 넣어 봤으나 붕 떠 보여 뺐다(사용자 결정 2026-12-22)
+- 하단 바는 40px(휴대폰 폭은 32px). 0.0.13 에서 줄였다가 사용자가 작다고 해서 키움. 사용자의 iPad 는 1024×768
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
 - 여러 PC(아이콘 하나): 보드는 이 페이지를 준 PC(`agentdKey`) + 추가한 PC 목록(`agentdPcs` [{url: origin, key, name}])을 localStorage 에 두고,
   고른 PC(`agentdCur`)의 주소로 SSE·POST 를 보낸다(다른 출처, CORS). 바꾸면 페이지를 다시 읽는다. 루프백(앱 창)은 늘 자기 서버, PC 버튼 없음.
