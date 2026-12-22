@@ -126,11 +126,12 @@ A tap switches the Orca on **the PC Agent.D runs on**. If you sit at more than o
 
 1. Run `agentduck` on each PC (for https, also run the command shown in **Connect a tablet or phone** on each)
 2. Open one PC's URL (with `?k=<token>`) on the tablet and add it to the home screen
-3. Tap the **PC button** in the bottom bar → paste another PC's `?k=<token>` URL to add it → tap to switch
+3. On the other PC, open **Connect a tablet or phone** and copy the address
+4. On the tablet, tap the **PC button** (monitor icon) in the bottom bar → **Add a PC** → paste the address → tap the PC to switch
 
 The list and the last PC you picked are stored on that device, so next time the picked PC opens right away. Layouts (slots and folders) are per PC.
 The page itself comes from the PC the icon points at, so make the icon from the PC that stays on the longest.
-If you open it without a token or with a wrong one, the same dialog lets you paste a URL with the token.
+If a device isn't connected yet, the board shows how to scan the QR code or paste the address.
 
 ## Orca plugin (optional)
 

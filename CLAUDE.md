@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.10 (GitHub Release)
+- 버전: 0.0.11 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
@@ -86,7 +86,8 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
 - 여러 PC(아이콘 하나): 보드는 이 페이지를 준 PC(`agentdKey`) + 추가한 PC 목록(`agentdPcs` [{url: origin, key, name}])을 localStorage 에 두고,
   고른 PC(`agentdCur`)의 주소로 SSE·POST 를 보낸다(다른 출처, CORS). 바꾸면 페이지를 다시 읽는다. 루프백(앱 창)은 늘 자기 서버, PC 버튼 없음.
-  처음 열 때 지금 PC 가 401 이면 PC 창에 토큰 안내(설정에서 토큰 넣기 겸용), PC 가 여럿인데 아직 안 골랐으면 고르기 창.
+  PC 창(`#pcdlg`)은 `pcView()` 로 화면을 바꾼다: list(고르기)·add(추가)·edit(이름·주소·빼기)·link(이 기기에 토큰이 없을 때 QR 안내).
+  처음 열 때 401 이면 link(추가한 PC 면 edit), PC 가 여럿인데 아직 안 골랐으면 list. 연결 안 되는 PC 를 누르면 넘어가지 않고 이유를 보여 줌.
   PC 가 여럿이면 보드에서 `이 PC` 를 고른 PC 이름으로 바꿔 보여 줌. 호스트 숨김은 PC 마다(`hiddenHosts@<origin>`). 서버는 기본 이름용 `pc`(hostname)를 보냄.
   https 페이지에서는 https PC 만 붙을 수 있음(각 PC 에 tailscale serve)
 - **대화 내용 필드(lastAssistantMessage, prompt, toolInput, preview, programStatus.message, 칸 제목 등)는 타일로 복사하지 않는다** (탭 이름은 사용자 결정으로 보냄) (`toTile` 의 허용 목록). paneKey 도 보드로 보내지 않음
