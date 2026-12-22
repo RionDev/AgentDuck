@@ -99,12 +99,12 @@ Positions and folders are saved on the PC and shared by every device.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
 - **Settings → Tiles**: choose what goes on the title, second and bottom lines, such as session name, branch, tab name, folder, repo, note, task status and host. Tap an item to move it, or drag it. The preview updates as you go.
 - **Settings → Theme**: 12 themes, including One Dark Pro, Dracula, Tokyo Night, Catppuccin, Nord, Gruvbox, Monokai, GitHub and Solarized. **Show states as shapes too** adds a mark to each state for people who find the colors hard to tell apart.
-- **Settings → Usage**: the bottom bar shows how much of your Claude, Codex and other limits is used, for the accounts signed in to Orca. Choose 5h, 7d or all, a ring, bar or number, used or left, and the time until reset. Tap it for details. Only percentages and reset times reach the board, never account details.
+- **Settings → Bottom bar**: put items on the left, center or right of the bar, or take them out, the same way as tile lines. It also has the usage options: the bar shows how much of your Claude, Codex and other limits is used, for the accounts signed in to Orca. Choose 5h, 7d or all, a ring, bar or number, used or left, and the time until reset. Tap it for details. Only percentages and reset times reach the board, never account details.
 - The board follows your browser's language (English or Korean). Change it in **Settings → General**.
 - **Settings → Board** sets the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), and hiding idle sessions, per device.
-- Flip pages by swiping, the dots at the bottom, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
+- Flip pages by swiping, the dots above the bottom bar, arrow keys or the mouse wheel. A dot turns orange or red when that page has an urgent session.
 - Remote PC sessions refresh every 3 seconds by default; **Settings → General** offers 2, 3, 5 or 10 seconds (shorter means more load on the PC running Agent.D).
-- The host buttons in the bottom bar (`This PC`, `Mac mini` …) hide or show that machine's sessions.
+- **Settings → Board → Sessions by PC** hides or shows each machine's sessions. To switch them from the board, add **Sessions by PC** to the bottom bar.
 
 ## Turn a tablet into a board
 
@@ -128,7 +128,7 @@ A tap switches the Orca on **the PC Agent.D runs on**. If you sit at more than o
 1. Run `agentduck` on each PC (for https, also run the command shown in **Connect a tablet or phone** on each)
 2. Open one PC's URL (with `?k=<token>`) on the tablet and add it to the home screen
 3. On the other PC, open **Connect a tablet or phone** and copy the address
-4. On the tablet, tap the **PC button** (monitor icon) in the bottom bar → **Add a PC** → paste the address → tap the PC to switch
+4. On the tablet, tap the **PC button** (the duck with the PC name) in the bottom bar → **Add a PC** → paste the address → tap the PC to switch
 
 The list and the last PC you picked are stored on that device, so next time the picked PC opens right away. Layouts (slots and folders) are per PC.
 The page itself comes from the PC the icon points at, so make the icon from the PC that stays on the longest.

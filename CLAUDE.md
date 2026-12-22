@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.12 (GitHub Release)
+- 버전: 0.0.13 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
@@ -33,11 +33,11 @@ lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(Runti
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 lib/usage.mjs       사용량 한도: Orca `accounts.list` → 퍼센트·기간·초기화 시각만 추림(`toUsage`)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
-                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 다섯: 보드·타일·테마·사용량·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 다섯: 보드·타일·테마·하단 바·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 하단 바(`S.bar`)와 그 바로 위 가운데의 페이지 점, 알림음, wake lock,
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
 public/themes.js    테마 12종(기본 `agentd` 색은 index.html `:root`, 나머지는 실제 에디터 테마 색)·상태 모양 표시. `<head>` 에서 읽음. localStorage `theme`·`shapes`
 public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존성 없이 직접 구현
-public/usage.js     사용량 한도 화면(아래 줄·상세 창·설정 탭). 서비스는 이름으로만 적는다(로고는 OpenAI·Anthropic 등이 사용 허락을 요구해 쓰지 않음, 사용자 결정 2026-12-22). 설정은 localStorage `use_show|win|shape|val|time`
+public/usage.js     사용량 한도 화면(하단 바·상세 창·설정)과 하단 바 자리 맞추기(`fit`). 서비스는 이름으로만 적는다(로고는 OpenAI·Anthropic 등이 사용 허락을 요구해 쓰지 않음, 사용자 결정 2026-12-22). 설정은 localStorage `use_win|shape|val|time`
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
@@ -78,7 +78,10 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
 - 사용량 한도: 보드가 열려 있을 때만 1분마다 작업자로 `accounts.list {refreshUsage:false}`(Orca 가 가진 값, 0.2초. 안 되면 CLI `account list`). 값이 10분보다 오래됐을 때만 `{}` 로 새로 읽게 함(2초, 서비스에 요청이 나감).
   응답에 이메일·조직·계정 id 가 있으므로 `toUsage` 가 고른 값만 보드로 보낸다. `unavailable`(로그인 안 함)은 빼고 `error` 는 빈 목록. 아래 줄은 한 번에 두 서비스, 나머지는 `<` `>`·밀기로 넘김.
-  자리가 모자라면 상태 이름 → 페이지 점(윗줄로) → 하나씩 순서로 줄이고 값은 숨기지 않는다(사용자 결정)
+- 하단 바 (사용자 결정 2026-12-22): 항목은 설정 "하단 바"에서 타일 내용처럼 고른다(`chipEditor` 를 같이 씀). 기기별 localStorage `barItems` {left, mid, right}, `placeBar` 가 DOM 순서를 맞춘다.
+  PC 고르기(오리+고른 PC 이름, 앱 창에서는 오리만)와 설정은 뺄 수 없음. 상태 개수는 2×2 로 네 개 늘 표시(0 은 흐리게). PC별 세션 표시(호스트 숨김)는 기본으로 바에 없고 설정 → 보드에 있음.
+  페이지 점은 바의 항목이 아니라 바 바로 위에 고정. 자리가 모자라면 `fit` 이 사용량을 윗줄로 → 하나씩 → PC별 표시를 윗줄로. 값과 PC 이름은 숨기지 않는다.
+  `fit` 은 화면을 바꾼 직후 폭을 재므로 동작 줄이기 규칙에서 전환을 완전히 끈다(0.01ms 라도 있으면 이전 값이 읽힘)
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
   보드 화면이 계산해 `POST /api/board` 로 통째로 보내고 서버는 `sanitizeBoard` 로 검사만. 폴더 소속은 하나, 칸은 배열 크기마다.
   숨겨진(유휴·호스트 숨김) 세션의 칸은 비워 둠(사용자 결정). 자리 없는 항목은 앞쪽 빈칸부터. 사라진 세션 칸은 다음 저장 때 정리

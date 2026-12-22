@@ -4,7 +4,7 @@
   const APPS = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini', copilot: 'Copilot', cursor: 'Cursor', grok: 'Grok', antigravity: 'Antigravity',
     opencode: 'OpenCode', kimi: 'Kimi', minimax: 'MiniMax', zcode: 'ZCode', muse: 'Muse', deepseek: 'DeepSeek', mistral: 'Mistral' };
 
-  const OPTS = { show: ['1', '0'], win: ['all', 'h5', 'wk'], shape: ['ring', 'bar', 'num'], val: ['used', 'left'], time: ['0', '1'] }; // 첫 값이 기본
+  const OPTS = { win: ['all', 'h5', 'wk'], shape: ['ring', 'bar', 'num'], val: ['used', 'left'], time: ['0', '1'] }; // 첫 값이 기본
   const WARN = 80;   // 이만큼 쓰면 주황, 100 이면 빨강
 
   window.Usage = ({ T, ls, ic }) => {
@@ -43,7 +43,7 @@
       if (usage) list = usage.filter((p) => APPS[p.id]);
       const top = list.filter((p) => p.limits.length).map((p) => [p.id, chosen(p.limits)]);
       html = top.map(([id, ls2]) => `<span class="pv"><span class="nm">${APPS[id]}</span><span class="lims">${ls2.map(limHtml).join('')}</span></span>`).join('');
-      wrap.hidden = O.show !== '1' || !top.length;
+      wrap.hidden = !top.length;
       btn.className = `use s-${O.shape}`; put(btn, html);
       btn.setAttribute('aria-label', `${T('uTitle')}: ${top.map(([id, l]) => `${APPS[id]} ${l.map((x) => `${x.win} ${T(O.val === 'left' ? 'uLeftN' : 'uUsedN', { n: amount(x.used) })}`).join(', ')}`).join(' / ')}`);
       if ($('useDlg').open) paintDialog();
@@ -57,17 +57,15 @@
         + `<p class="use-foot">${ago ? T('uChecked', { n: ago }) : T('uCheckedNow')}</p>`);
     }
 
-    // 한 번에 두 서비스씩. 안 들어가면 상태 이름을 줄이고, 페이지 점을 윗줄로 올리고, 그래도 안 되면 하나씩. 값은 숨기지 않는다
+    // 하단 바 자리 맞추기. 값은 숨기지 않는다: 한 줄 → 사용량을 윗줄로(그래도 좁으면 하나씩) → PC 표시도 윗줄로
     function fit() {
-      const pv = [...btn.children], R = (e) => e.getBoundingClientRect();
-      bar.classList.remove('fit-short', 'fit-pager');
-      const row = () => bar.scrollWidth <= bar.clientWidth && R(bar.querySelector('.bar-r')).right <= R(bar).right - parseFloat(getComputedStyle(bar).paddingRight) + 1;
-      // 사용량을 빼고도 아래 줄이 넘치면(세션 페이지가 많은 휴대폰) 페이지 점을 윗줄로 올린다
-      const hid = wrap.hidden; wrap.hidden = true;
-      if (!row()) { bar.classList.add('fit-short'); if (!row()) bar.classList.add('fit-pager'); }
-      wrap.hidden = hid;
-      if (hid) return;
-      const ok = () => row() && [btn, ...pv].every((e) => e.scrollWidth <= e.clientWidth);
+      const pv = [...btn.children], hid = wrap.hidden || wrap.classList.contains('out'), has = (c) => bar.classList.contains(c);
+      // 윗줄로 올린 것을 뺀 나머지가 한 줄에 들어가는지 (줄바꿈과 상관없이 폭을 더해서 본다)
+      const row = () => {
+        const st = getComputedStyle(bar), gap = parseFloat(st.columnGap), els = [...bar.children].filter((e) => e.getClientRects().length && !(e === wrap && has('strip')) && !(e.id === 'hosts' && has('hosts-up')));
+        return els.reduce((n, e) => n + (e.className === 'sp' ? 0 : e.getBoundingClientRect().width) + gap, -gap) <= bar.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) + .5;
+      };
+      const ok = () => (has('strip') ? [btn, ...pv].every((e) => e.scrollWidth <= e.clientWidth) : row());
       const show = (n) => {
         pages = Math.ceil(pv.length / n); page = Math.min(page, pages - 1);
         const at = (i) => Math.floor(i / n);
@@ -79,12 +77,12 @@
       };
       // 어느 쪽을 보든 나누는 수가 같도록 모든 쪽이 들어가는지 본다
       const all = (n) => { const keep = page, cnt = Math.ceil(pv.length / n); let y = true; for (page = 0; page < cnt && y;) { const p = page; show(n); y = ok(); page = p + 1; } page = keep; return y; };
-      const up = bar.classList.contains('fit-pager');
-      let n = Math.min(2, pv.length);
-      for (const c of ['fit-short', 'fit-pager']) if (!all(n) && !(c === 'fit-pager' && !$('pager').classList.contains('show'))) bar.classList.add(c);
-      // 점을 올려도 둘이 안 들어가면 점은 제자리에 두고 하나씩 (그래도 넘칠 때만 올린다)
-      if (!all(n)) { n = 1; if (!up) { bar.classList.remove('fit-pager'); if (!all(1)) bar.classList.add('fit-pager'); } }
-      show(n);
+      const n = Math.min(2, pv.length), set = (...c) => { bar.classList.remove('hosts-up', 'fit-pc', 'strip'); bar.classList.add(...c); };
+      const up = hid ? [] : ['strip'];
+      // 휴대폰은 늘 사용량을 윗줄에 둔다
+      if (!hid && !matchMedia('(max-width: 480px)').matches) { set(); if (all(n)) return show(n); }
+      for (const c of [[], ['hosts-up'], ['hosts-up', 'fit-pc']]) { set(...up, ...c); if (row()) break; }
+      if (!hid) show(all(n) ? n : 1);
     }
     const turn = (d) => { page = Math.max(0, Math.min(page + d, pages - 1)); fit(); };
     prev.onclick = () => turn(-1); next.onclick = () => turn(1);
@@ -99,7 +97,6 @@
     // ---- 설정 탭 ----
     const pane = $('pane-usage');
     function paintSettings() {
-      pane.classList.toggle('off', O.show !== '1');
       $('usePrev').className = btn.className; $('usePrev').hidden = !btn.children.length; $('usePrevNone').hidden = !!btn.children.length;
       put($('usePrev'), html);
       pane.querySelectorAll('.seg button').forEach((b) => { const on = O[b.parentNode.dataset.k] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });

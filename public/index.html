@@ -42,23 +42,23 @@
   :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* ---- 아래 한 줄: 왼쪽 연결·개수 / 가운데 페이지 / 오른쪽 호스트·설정 ---- */
-  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 16px 12px; }
-  .bar-l, .bar-r { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
-  .bar-r { justify-content: flex-end; gap: 8px; }
+  /* ---- 하단 바: 항목 순서는 설정에서 고른 대로(placeBar), 자리 맞추기는 usage.js 의 fit ---- */
+  .bar { display: flex; align-items: center; gap: 8px; padding: 0 12px 8px; }
+  .bar > * { flex: none; } .bar > .sp { flex: 1 1 0; min-width: 0; } .bar > .out { display: none !important; }
+  .pcb { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 5px; border: 1px solid var(--line2); border-radius: 8px; background: var(--raised2); color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s var(--ease); }
+  .pcb:hover { border-color: var(--mute); } .pcb .ic { width: 16px; height: 16px; color: var(--dim); margin-left: -4px; }
+  .pcb .hname { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pcb:disabled { padding: 0; border: 0; background: none; cursor: default; }
   .brand { position: relative; display: inline-flex; flex: none; }
-  .brand img { width: 24px; height: 24px; border-radius: 6px; display: block; }
-  .brand .led { position: absolute; right: -3px; bottom: -3px; box-shadow: 0 0 0 2px var(--bg); }
+  .brand img { width: 22px; height: 22px; border-radius: 6px; display: block; }
+  .brand .led { position: absolute; right: -3px; bottom: -3px; box-shadow: 0 0 0 2px var(--bg); } .pcb:not(:disabled) .led { box-shadow: 0 0 0 2px var(--raised2); }
   .led { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); display: inline-block; flex: none; }
   .led.on { background: var(--done); } .led.off { background: var(--err); }
-  .counts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
-  .count { display: inline-flex; align-items: center; gap: 8px; }
-  .count b { font-weight: 600; color: var(--text); }
-  .count.hot { color: var(--need); } .count.hot b { color: var(--need); }
-  @media (max-width: 760px) {
-    .count .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .counts { gap: 12px; } .count { gap: 6px; }
-  }
+  /* 상태 개수: 2×2. 없으면 0 을 흐리게 */
+  .counts { display: grid; grid-template-columns: auto auto; gap: 0 6px; padding: 0 0 0 2px; font-size: 12px; line-height: 16px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .count { display: flex; align-items: center; gap: 6px; white-space: nowrap; } .count.zero { opacity: .45; }
+  .count b { font-weight: 600; color: var(--text); min-width: 2ch; } .count.hot b { color: var(--need); }
   .hosts { display: flex; gap: 4px; flex-wrap: wrap; }
   .host { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
     background: transparent; color: var(--dim); font-size: 13px; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
@@ -386,14 +386,7 @@
   .th i { height: 16px; border-radius: 4px; border: 1.5px solid; }
   .th em { display: block; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* 좁은 화면(휴대폰): 아래 줄을 한 줄로, 호스트 버튼은 점만 */
-  @media (max-width: 760px) { .host { padding: 0 10px; } .bar { grid-template-columns: auto 1fr auto; } .bar-r { flex-wrap: nowrap; } .hosts { justify-content: flex-end; } }
   @media (max-width: 560px) {
-    .bar { grid-template-columns: auto 1fr auto; gap: 8px; padding: 4px 12px 12px; }
-    .bar-l, .bar-r { flex-wrap: nowrap; gap: 8px; }
-    .counts { flex-wrap: nowrap; gap: 10px; }
-    .hosts { flex-wrap: nowrap; }
-    .host .hname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .host { gap: 0; width: 32px; padding: 0; justify-content: center; }
     .pager .arrow { display: none; }
   }
   /* ---- 사용량 한도 (public/usage.js) ---- */
@@ -410,36 +403,37 @@
   .uw { touch-action: pan-y; display: inline-flex; align-items: center; gap: 0; min-width: 0; } .uw[hidden] { display: none; } .uw .pv.away { display: none; }
   .un { display: grid; place-items: center; flex: none; position: relative; width: 18px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim); opacity: .7; cursor: pointer; } .un::after { content: ''; position: absolute; inset: -4px -6px; } .un .ic { width: 16px; height: 16px; } .un:hover { background: var(--raised); opacity: 1; } .un[hidden] { display: none; }
   .un:disabled { opacity: .2; cursor: default; background: none; } .un.warn { color: var(--need); opacity: 1; } .un.full { color: var(--err); opacity: 1; }
-  .bar { grid-template-columns: auto 1fr auto; } .bar .pager { justify-self: center; } .bar-l, .bar-r, .counts, .hosts { flex-wrap: nowrap; } .bar-l, .bar-r { min-width: max-content; }
-  .count { white-space: nowrap; }
-  /* 자리가 모자라면 상태 이름부터 줄인다 */
-  .bar.fit-short .count .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bar.fit-pager .pager { grid-column: 1 / -1; order: -1; justify-self: center; }
-  .bar.fit-pager .bar-r { grid-column: auto / -1; }
-  /* PC 창·iPad 세로: 아래 줄 위에 한 줄을 꽉 채워, 서비스마다 한 칸 */
-  @media (max-width: 1000px) {
-    .bar { grid-template-columns: auto auto 1fr auto; row-gap: 8px; } .bar-l { display: contents; } .bar .pager { grid-column: 3; } .bar-r { grid-column: 4; }
-    .uw { display: flex; grid-column: 1 / -1; order: -1; } .uw .use { flex: 1; }
-    .use { display: flex; gap: 0; width: 100%; min-width: 0; padding: 0; overflow: hidden; }
-    .use .pv { display: flex; flex: 1 1 0; min-width: max-content; padding: 0 8px; gap: 8px; justify-content: center; } .use .lims { min-width: max-content; } .use .pv + .pv { border-left: 1px solid var(--line); } .use .lims { gap: 10px; } .use .tm { font-size: 11px; }
-    .use.s-bar .lims { flex: 1; } .use.s-bar .lim { flex: 1; min-width: max-content; } .use.s-bar .ub { flex: 1; width: auto; min-width: 60px; }
-  }
+  /* ---- 하단 바 자리 맞추기: 한 줄 → 사용량을 윗줄로 → PC 표시도 윗줄로 → 고른 PC 이름 줄이기. 페이지 점은 바에 넣지 않고 늘 바 위에 ---- */
+  .bar .icon-btn { width: 32px; height: 32px; } .bar .done-btn { height: 32px; } .bar .use, .bar .un { height: 32px; } .bar .use { gap: 12px; padding: 0 10px; } .bar .use .ring { width: 26px; height: 26px; }
+  .bar.fit-pc .pcb .hname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .bar.fit-pc .pcb .ic { margin-left: -2px; }
+  .bar .hosts { gap: 0; flex-wrap: nowrap; border: 1px solid var(--line); border-radius: 8px; } .bar .hosts:empty { display: none; }
+  .bar .hosts .host { height: 30px; padding: 0 10px; gap: 6px; border: 0; border-radius: 7px; } .bar .hosts .host.off { text-decoration: line-through; }
+  .pager { flex: none; min-height: 28px; margin-top: -4px; padding: 0 12px; } .pager button { height: 28px; flex: 0 1 24px; min-width: 0; } .pager .arrow { flex: none; } .pager:not(.show) { display: none; }
+  .bar.strip, .bar.hosts-up { flex-wrap: wrap; } .bar.hosts-up > .hosts { order: -1; flex: 1 0 100%; min-width: 0; flex-wrap: wrap; box-sizing: border-box; } .bar.hosts-up .host { flex: 1 0 auto; justify-content: center; } .bar.strip > .uw { order: -2; flex: 1 0 100%; min-width: 0; }
+  /* 사용량을 윗줄로: 서비스마다 한 칸씩 고르게 */
+  .bar.strip .uw { display: flex; } .bar.strip .uw[hidden] { display: none; } .bar.strip .uw .use { flex: 1; }
+  .uw .pv.away { display: none !important; }
+  :is(.strip, .use-prev) .use { display: flex; gap: 0; width: 100%; min-width: 0; padding: 0; overflow: hidden; }
+  :is(.strip, .use-prev) .use .pv { display: flex; flex: 1 1 0; min-width: max-content; padding: 0 8px; gap: 8px; justify-content: center; } :is(.strip, .use-prev) .use .lims { min-width: max-content; } :is(.strip, .use-prev) .use .pv + .pv { border-left: 1px solid var(--line); }
+  :is(.strip, .use-prev) .use.s-bar .lims { flex: 1; } :is(.strip, .use-prev) .use.s-bar .lim { flex: 1; min-width: max-content; } :is(.strip, .use-prev) .use.s-bar .ub { flex: 1; width: auto; min-width: 60px; }
   /* 휴대폰: 서비스마다 칸 하나, 이름 아래에 한도 */
   @media (max-width: 480px) {
-    .un { height: 44px; }
-    .use { gap: 8px; height: auto; align-items: stretch; border: 0; border-radius: 0; background: none !important; }
-    .use .pv, .use .pv + .pv { flex: 1 1 0; min-width: max-content; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; }
-    .use.s-bar .pv, .use.s-bar .lims { min-width: 0; }
-    .use .lims { flex: 1; justify-content: flex-start; gap: 10px; } .use .nm { font-size: 12px; } .use .lim { gap: 3px; } .use .ring { width: 26px; height: 26px; }
-    .use.s-ring .tx, .use.s-num .tx { flex-direction: column; gap: 0; line-height: 1.25; } .use.s-num .lim { align-items: flex-start; } .use.s-num .k { line-height: 1.25; } .use .tm { font-size: 10.5px; letter-spacing: -.01em; }
-    .use.s-bar .lims { flex-direction: column; align-items: stretch; gap: 4px; } .use.s-bar .lim { flex: none; } .use.s-bar .tm { width: 40px; text-align: right; }
+    .bar .un { height: 44px; } .bar { gap: 6px 8px; } .pcb .hname { max-width: 88px; }
+    :is(.strip, .use-prev) .use { gap: 8px; height: auto !important; align-items: stretch; border: 0; border-radius: 0; background: none !important; }
+    :is(.strip, .use-prev) .use .pv, :is(.strip, .use-prev) .use .pv + .pv { flex: 1 1 0; min-width: max-content; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; }
+    :is(.strip, .use-prev) .use.s-bar .pv, :is(.strip, .use-prev) .use.s-bar .lims { min-width: 0; }
+    :is(.strip, .use-prev) .use .lims { flex: 1; justify-content: flex-start; gap: 10px; } :is(.strip, .use-prev) .use .nm { font-size: 12px; } :is(.strip, .use-prev) .use .lim { gap: 3px; } :is(.strip, .use-prev) .use .ring { width: 26px; height: 26px; }
+    :is(.strip, .use-prev) .use.s-ring .tx, :is(.strip, .use-prev) .use.s-num .tx { flex-direction: column; gap: 0; line-height: 1.25; } :is(.strip, .use-prev) .use.s-num .lim { align-items: flex-start; } :is(.strip, .use-prev) .use.s-num .k { line-height: 1.25; } :is(.strip, .use-prev) .use .tm { font-size: 10.5px; letter-spacing: -.01em; }
+    :is(.strip, .use-prev) .use.s-bar .lims { flex-direction: column; align-items: stretch; gap: 4px; } :is(.strip, .use-prev) .use.s-bar .lim { flex: none; } :is(.strip, .use-prev) .use.s-bar .tm { width: 40px; text-align: right; }
   }
   .set-tabs { grid-template-columns: repeat(5, 1fr); } .set-tabs button { white-space: nowrap; }
   .use-prev { display: flex; align-items: center; justify-content: center; min-height: 68px; margin: 4px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-  .use-prev .use { cursor: default; } .use-prev .pv { justify-content: center; }
-  @media (min-width: 481px) { .use-prev .use { flex-wrap: wrap; gap: 0; width: 100%; height: auto; min-height: 36px; justify-content: center; } .use-prev .pv { flex: 1 1 100%; min-height: 36px; border: 0 !important; } }
-  @media (max-width: 480px) { .use-prev .use { flex-wrap: wrap; } .use-prev .use .pv { flex: 1 1 40%; min-width: 126px; } }
-  #pane-usage.off .dep { display: none; }
+  .use-prev .use { cursor: default; }
+  @media (min-width: 481px) { .use-prev .use { flex-wrap: wrap; gap: 0; width: 100%; height: auto; min-height: 36px; justify-content: center; } .use-prev .use .pv { flex: 1 1 100%; min-height: 36px; border: 0 !important; } }
+  @media (max-width: 480px) { .use-prev .use { flex-wrap: wrap; } .use-prev .use.use .pv { flex: 1 1 40%; min-width: 126px; } }
+  #pane-usage.off .dep { display: none; } #pane-usage:not(.off) .nodep { display: none; }
+  /* 설정의 하단 바 미리보기: 실제 바를 복사해 창 폭에 맞게 줄인다 */
+  .bar-prev { overflow: hidden; margin: 4px 0 12px; padding: 12px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); } .bar-prev .bar { padding: 0 8px; box-sizing: border-box; }
   #useDlg { padding: 0; width: min(440px, 94vw); }
   .use-body { padding: 4px 24px 20px; }
   .use-p { padding: 16px 0; } .use-p + .use-p { border-top: 1px solid var(--line); }
@@ -452,7 +446,7 @@
   .use-msg { margin: 0; font-size: 14px; color: var(--dim); } .use-foot { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--dim); }
   @media (max-width: 480px) { .use-body { padding: 4px 16px 16px; } }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   }
 </style>
 </head>
@@ -461,20 +455,15 @@
 <div class="banner" id="banner"></div>
 <div class="fbar" id="fbar"><button id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span data-t="back">Back</span></button><b id="fName"></b><span class="out" data-t="dropOut"></span></div>
 <main id="grid"></main>
-<footer class="bar">
-  <div class="bar-l">
-    <span class="brand"><img src="/icon.svg" alt="Agent.D" title="Agent.D"><span class="led" id="conn" data-ta="title:conn,aria-label:conn" role="img"></span></span>
-    <div class="counts" id="counts"></div>
-    <div class="uw" id="useWrap" hidden><button type="button" class="un" id="usePrevPage" data-ta="aria-label:uPrev"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="use" id="useBtn"></button><button type="button" class="un" id="useNextPage" data-ta="aria-label:uNext"><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
-  </div>
-  <nav class="pager" id="pager"></nav>
-  <div class="bar-r">
-    <button class="host" id="pcBtn" hidden data-ta="title:pickPc"></button>
-    <div class="hosts" id="hosts"></div>
-    <button class="done-btn" id="doneBtn" data-t="finish">Done</button>
-    <button class="icon-btn" id="linkBtn" hidden data-ta="title:connect,aria-label:connect"><svg class="ic" viewBox="0 0 24 24"><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4M8 18h.01"/></svg></button>
-    <button class="icon-btn" id="setBtn" data-ta="title:settings,aria-label:settings"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
-  </div>
+<nav class="pager" id="pager"></nav>
+<footer class="bar" id="bar">
+  <button type="button" class="pcb" id="pcBtn"><span class="brand"><img src="/icon.svg" alt="Agent.D"><span class="led" id="conn" data-ta="title:conn,aria-label:conn" role="img"></span></span><span class="hname" id="pcName"></span><svg class="ic" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></button>
+  <div class="counts" id="counts"></div>
+  <div class="uw" id="useWrap" hidden><button type="button" class="un" id="usePrevPage" data-ta="aria-label:uPrev"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="use" id="useBtn"></button><button type="button" class="un" id="useNextPage" data-ta="aria-label:uNext"><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+  <div class="hosts" id="hosts"></div>
+  <button class="done-btn" id="doneBtn" data-t="finish">Done</button>
+  <button class="icon-btn" id="linkBtn" hidden data-ta="title:connect,aria-label:connect"><svg class="ic" viewBox="0 0 24 24"><rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4M8 18h.01"/></svg></button>
+  <button class="icon-btn" id="setBtn" data-ta="title:settings,aria-label:settings"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
 </footer>
 <div class="edge left" id="edgeL"></div><div class="edge right" id="edgeR"></div>
 
@@ -513,6 +502,7 @@
           <div class="seg" id="sSort" role="radiogroup" aria-labelledby="lSort"><button type="button" data-v="fixed" data-t="orderFixed"></button><button type="button" data-v="urgent" data-t="orderUrgent"></button></div>
           <p class="hint" id="sSortHint"></p></div>
         <label class="opt switch"><span><span data-t="sIdle"></span><small id="hIdle" data-t="sIdleSub"></small></span><input type="checkbox" role="switch" id="sIdle" aria-describedby="hIdle"></label>
+        <div id="sHostsRow"><h3 data-t="bHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
       </section>
       <section role="tabpanel" id="pane-tile" aria-labelledby="tab-tile">
         <div class="tpl-prev" id="sPrev" aria-hidden="true"></div>
@@ -525,7 +515,12 @@
         <label class="opt switch"><span><span data-t="sShapes"></span><small id="hShapes"><span class="marks" id="sMarks" aria-hidden="true"></span><span data-t="sShapesSub"></span></small></span><input type="checkbox" role="switch" id="sShapes" aria-describedby="hShapes"></label>
       </section>
       <section role="tabpanel" id="pane-usage" aria-labelledby="tab-usage">
-        <label class="opt switch"><span><span data-t="uShow"></span><small id="huShow" data-t="uSub"></small></span><input type="checkbox" role="switch" data-k="show" aria-describedby="huShow"></label>
+        <div class="bar-prev" id="barPrev" aria-hidden="true" inert></div>
+        <p class="hint" data-t="barHint"></p>
+        <div id="sBar"></div>
+        <button type="button" class="btn small" id="sBarReset"></button>
+        <h3 data-t="uTitle"></h3>
+        <p class="hint nodep" data-t="uOff"></p>
         <div class="use-prev dep" aria-hidden="true"><div class="use" id="usePrev"></div><span class="hint" id="usePrevNone" data-t="uNone"></span></div>
         <div class="opt dep"><span id="lu-win" data-t="uWin"></span>
           <div class="seg" data-k="win" role="radiogroup" aria-labelledby="lu-win"><button type="button" data-v="h5">5h</button><button type="button" data-v="wk">7d</button><button type="button" data-v="all" data-t="uAll"></button></div></div>
@@ -670,7 +665,28 @@
     } catch { return structuredClone(DEF_LINES); }
   };
   S.lines = readLines();
-  const save = () => { ls.set('tileLines', JSON.stringify(S.lines)); ls.set('sort', S.sort); ls.set('hideIdle', S.hideIdle ? '1' : '0'); ls.set('sound', S.sound ? '1' : '0'); ls.set('grid', S.grid); ls.set('size', S.size); };
+  // 하단 바: 자리(왼쪽·가운데·오른쪽)마다 보여 줄 항목 (기기별). PC 고르기와 설정은 뺄 수 없다
+  const BAR_EL = { pc: 'pcBtn', counts: 'counts', usage: 'useWrap', hosts: 'hosts', link: 'linkBtn', set: 'setBtn' };
+  const BAR_ITEMS = { pc: T('bPc'), counts: T('bCounts'), usage: T('uTitle'), hosts: T('bHosts'), ...(CAN_LINK && { link: T('bLink') }), set: T('settings') };
+  const ZONES = [['left', T('zLeft')], ['mid', T('zMid')], ['right', T('zRight')]], BAR_LOCK = { pc: 'left', set: 'right' };
+  const DEF_BAR = { left: ['pc', 'counts', 'usage'], mid: [], right: [...(CAN_LINK ? ['link'] : []), 'set'] };
+  S.bar = (() => {
+    let v = null; try { v = JSON.parse(ls.get('barItems') || 'null'); } catch {}
+    const out = {}, used = new Set();
+    if (!v || typeof v !== 'object') { Object.assign(out, structuredClone(DEF_BAR)); if (ls.get('use_show') === '0') out.left.pop(); return out; } // 0.0.12 의 "아래 줄에 보기" 끔을 이어받는다
+    for (const [z] of ZONES) out[z] = (Array.isArray(v[z]) ? v[z] : []).filter((k) => Object.hasOwn(BAR_ITEMS, k) && !used.has(k) && used.add(k));
+    for (const [k, z] of Object.entries(BAR_LOCK)) if (!used.has(k)) out[z].push(k);
+    return out;
+  })();
+  /** 고른 순서대로 하단 바를 다시 늘어놓는다. 자리 사이에는 빈 칸(.sp) */
+  function placeBar() {
+    const bar = $('bar'), sp = () => Object.assign(document.createElement('span'), { className: 'sp' });
+    bar.querySelectorAll('.sp').forEach((e) => e.remove());
+    const on = new Set(Object.values(S.bar).flat());
+    for (const [k, id] of Object.entries(BAR_EL)) $(id).classList.toggle('out', !on.has(k));
+    ZONES.forEach(([z], i) => { if (i) bar.append(sp()); for (const k of S.bar[z]) bar.append(...(k === 'set' ? [$('doneBtn')] : []), $(BAR_EL[k])); });
+  }
+  const save = () => { ls.set('tileLines', JSON.stringify(S.lines)); ls.set('barItems', JSON.stringify(S.bar)); ls.set('sort', S.sort); ls.set('hideIdle', S.hideIdle ? '1' : '0'); ls.set('sound', S.sound ? '1' : '0'); ls.set('grid', S.grid); ls.set('size', S.size); };
   const dims = () => { const m = /^(\d+)x(\d+)$/.exec(S.grid); return m ? { cols: +m[1], rows: +m[2] } : null; };
 
   let data = null, prevAlert = null, editing = null, fediting = null;
@@ -696,6 +712,7 @@
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   };
   const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  placeBar();
   const usage = Usage({ T, ls, ic });   // 사용량 한도 (public/usage.js)
   // 상태 점. "모양으로도 구분"을 켜면 점 대신 상태마다 다른 표시가 보인다
   const SHAPE = { needs_input: '<path d="M7 8a5 5 0 1 1 7.5 4.3C12.8 13.300 12 14 12 15.500M12 21h.01"/>', error: '<path d="M5 5l14 14M19 5 5 19"/>', working: '<path d="M7 4l12 8-12 8z"/>', done: '<path d="m4 13 5 5L20 6"/>' };
@@ -882,13 +899,17 @@
     if (!data) return;
     const c = data.counts;
     $('counts').innerHTML = [['needs_input', c.needs_input], ['error', c.error], ['working', c.working], ['done', c.done]]
-      .filter(([k, n]) => n || k === 'needs_input')
-      .map(([k, n]) => `<span class="count ${k === 'needs_input' && n ? 'hot' : ''}" title="${LABEL[k]} ${n}">${led(k)}<span class="lbl">${LABEL[k]}</span> <b>${n}</b></span>`).join('');
+      .map(([k, n]) => `<span class="count ${!n ? 'zero' : k === 'needs_input' ? 'hot' : ''}" title="${LABEL[k]} ${n}" role="img" aria-label="${LABEL[k]} ${n}">${led(k)}<b>${n}</b></span>`).join('');
     document.title = c.needs_input + c.error ? `(${c.needs_input + c.error}) Agent.D` : 'Agent.D';
 
     const multi = data.hosts.length > 1;
-    $('hosts').innerHTML = multi ? data.hosts.map((h) =>
+    $('sHostsRow').hidden = !multi;
+    const hostsHtml = multi ? data.hosts.map((h) =>
       `<button class="host ${hiddenHosts.has(h.id) ? 'off' : ''} ${h.up ? '' : 'down'}" data-host="${esc(h.id)}" aria-pressed="${!hiddenHosts.has(h.id)}" title="${esc(h.up ? (hiddenHosts.has(h.id) ? T('hostShow') : T('hostHide')) : T('hostDown', { err: h.error }))}"><i class="led ${h.up ? 'on' : 'off'}"></i><span class="hname">${esc(h.name)}</span></button>`).join('') : '';
+    const hostRows = multi ? data.hosts.map((h, i) => `<label class="opt switch"><span><span>${esc(h.name)}</span><small id="hHost${i}">${T(h.up ? 'hostUp' : 'offline')}</small></span><input type="checkbox" role="switch" data-host="${esc(h.id)}" aria-describedby="hHost${i}"></label>`).join('') : '';
+    // 바뀐 것만 다시 그린다 (포커스 유지)
+    for (const [el, html] of [[$('hosts'), hostsHtml], [$('sHosts'), hostRows]]) if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    $('sHosts').querySelectorAll('input').forEach((i) => { i.checked = !hiddenHosts.has(i.dataset.host); });
 
     usage.paint(data.usage || []);
 
@@ -914,6 +935,7 @@
     page = Math.min(Math.max(0, page), pages - 1);
     renderPager(v, pages);
     usage.fit(); // 페이지 표시가 바뀌면 자리도 바뀐다
+    paintBarPrev();
     const now = Date.now();
     const cell = (s) => {
       const it = v.cells.get(s);
@@ -1343,7 +1365,7 @@
       $(`pane-${b.dataset.tab}`).hidden = !on;
     }
     document.querySelector('.set-body').scrollTop = 0;
-    ls.set('setTab', k);
+    ls.set('setTab', k); paintBarPrev();
   }
   $('sTabs').onclick = (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
   $('sTabs').addEventListener('keydown', (e) => {
@@ -1377,7 +1399,7 @@
     segSet('sSize', S.size);
     $('sIdle').checked = S.hideIdle;
     $('sSound').checked = S.sound;
-    usage.paintSettings();
+    usage.paintSettings(); paintBar();
   }
   function paintThemes() {
     const nm = (x) => x.name || T('themeDefault'), cols = (c) => [c.need, c.err, c.work, c.done];
@@ -1389,48 +1411,81 @@
   }
   $('sThemes').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { THEMES.pick(v); paintThemes(); $('sThemes').querySelector('.on').focus(); } };
   $('sShapes').onchange = (e) => THEMES.pickShapes(e.target.checked);
-  const apply = () => { save(); paintSettings(); render(); };
+  const apply = () => { save(); placeBar(); paintSettings(); render(); };
   const PREVIEW = { key: 'preview', hostId: 'p', hostName: 'Mac mini', worktreeId: 'p', name: 'shop-web', branch: 'fix/login', tab: T('pvTab'),
     folder: 'login-fix', repo: 'acme/shop', comment: T('pvMemo'), task: T('pvTask'), status: 'in-review', state: 'working', type: 'claude',
     nth: 1, siblings: 2, unread: false, active: false, agents: [] };
-  function paintLines() {
-    const at = $('sLines').contains(document.activeElement) ? document.activeElement.dataset.k : null; // 다시 그려도 포커스 유지
-    $('sLinesReset').textContent = linesUndo ? T('undo') : T('reset');
-    $('sLinesReset').disabled = !linesUndo && JSON.stringify(S.lines) === JSON.stringify(DEF_LINES);
-    $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
-    const used = new Set(Object.values(S.lines).flat());
-    const chip = (k, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-k="${k}" aria-haspopup="menu">${FIELDS[k]}</button>`;
-    $('sLines').innerHTML = LINES.map(([ln, label]) => `<div class="bucket"><span>${label}</span><div class="chips" data-line="${ln}">${
-      S.lines[ln].map((k) => chip(k, true)).join('')}</div></div>`).join('')
-      + `<div class="bucket pool"><span>${T('lnPool')}</span><div class="chips" data-line="">${
-        Object.keys(FIELDS).filter((k) => !used.has(k)).map((k) => chip(k, false)).join('')}</div></div>`;
-    if (at) $('sLines').querySelector(`[data-k="${at}"]`)?.focus();
+  // 칩 편집기 (타일 내용·하단 바). 누르면 메뉴(어디에 넣을지·순서·빼기), 끌어서 옮길 수도 있다 (터치는 잠깐 누른 뒤에 끌어야 스크롤과 안 겹침)
+  // key: S 안의 이름, items: {항목: 이름}, lines: [[줄, 이름]], lock: 뺄 수 없는 항목, notes: 메뉴 위 설명, to: 넣기 문구
+  let menuAt = null;
+  function chipEditor({ box, reset, key, items, lines, def, lock = {}, notes = {}, to }) {
+    let undo = null, drag = null, moved = 0;
+    const chips = (ln) => [...box.querySelectorAll(`.chips[data-line="${ln}"] .chip`)].map((c) => c.dataset.k);
+    function paint() {
+      const at = box.contains(document.activeElement) ? document.activeElement.dataset.k : null; // 다시 그려도 포커스 유지
+      reset.textContent = undo ? T('undo') : T('reset');
+      reset.disabled = !undo && JSON.stringify(S[key]) === JSON.stringify(def);
+      const used = new Set(Object.values(S[key]).flat());
+      const chip = (k, on) => `<button type="button" class="chip${on ? ' on' : ''}" data-k="${k}" aria-haspopup="menu">${items[k]}</button>`;
+      const row = (ln, label, ks, on) => `<div class="bucket${on ? '' : ' pool'}"><span>${label}</span><div class="chips" data-line="${ln}">${ks.map((k) => chip(k, on)).join('')}</div></div>`;
+      box.innerHTML = lines.map(([ln, label]) => row(ln, label, S[key][ln], true)).join('') + row('', T('lnPool'), Object.keys(items).filter((k) => !used.has(k)), false);
+      if (at) box.querySelector(`[data-k="${at}"]`)?.focus();
+    }
+    function openMenu(c) {
+      const k = c.dataset.k, ln = c.closest('.chips').dataset.line, i = ln ? S[key][ln].indexOf(k) : -1, m = $('chipMenu');
+      const acts = [...lines.filter(([x]) => x !== ln).map(([x, label]) => [`to:${x}`, T(to, { line: label })]),
+        ...(i > 0 ? [['mv:-1', T('chipPrev')]] : []), ...(ln && i < S[key][ln].length - 1 ? [['mv:1', T('chipNext')]] : []), ...(ln && !lock[k] ? [['rm', T('chipRemove')]] : [])];
+      m.innerHTML = (notes[k] ? `<p>${notes[k]}</p>` : '') + acts.map(([a, l]) => `<button type="button" role="menuitem" data-a="${a}">${l}</button>`).join('');
+      m.setAttribute('aria-label', items[k]);
+      m.onclick = (e) => {
+        const a = e.target.closest('button')?.dataset.a; if (!a) return;
+        m.hidePopover();
+        if (ln) S[key][ln].splice(i, 1);
+        if (a.startsWith('to:')) S[key][a.slice(3)].push(k); else if (a.startsWith('mv:')) S[key][ln].splice(i + Number(a.slice(3)), 0, k);
+        undo = null; apply();
+        box.querySelector(`[data-k="${k}"]`)?.focus();
+      };
+      m.showPopover();
+      const r = c.getBoundingClientRect(), h = m.offsetHeight;
+      menuAt = { c, y: r.top }; c.setAttribute('aria-expanded', 'true');
+      m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8))}px`;
+      m.style.top = `${r.bottom + 4 + h < innerHeight ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
+      m.querySelector('button').focus();
+    }
+    reset.onclick = () => { const was = S[key]; S[key] = undo || structuredClone(def); undo = undo ? null : was; apply(); };
+    box.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c && Date.now() - moved > 300) openMenu(c); });
+    box.addEventListener('contextmenu', (e) => e.preventDefault());
+    box.addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.chip'); if (!c || e.button) return;
+      const d = drag = { c, x: e.clientX, y: e.clientY, moved: false, ready: e.pointerType !== 'touch' };
+      if (!d.ready) d.t = setTimeout(() => { if (drag === d) { d.ready = true; c.classList.add('dragging'); } }, 250);
+    });
+    // 끌기 시작한 뒤에는 화면이 같이 스크롤되지 않게
+    box.addEventListener('touchmove', (e) => { if (drag?.ready) e.preventDefault(); }, { passive: false });
+    const end = () => { const d = drag; drag = null; clearTimeout(d.t); d.c.classList.remove('dragging'); box.querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over')); return d; };
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const { c } = drag, far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6;
+      if (!drag.ready) { if (far) end(); return; }
+      if (!drag.moved) { if (!far) return; drag.moved = true; c.classList.add('dragging'); }
+      let to = document.elementFromPoint(e.clientX, e.clientY)?.closest('.chips');
+      if (!box.contains(to) || (lock[c.dataset.k] && !to.dataset.line)) to = null;
+      box.querySelectorAll('.chips.over').forEach((b) => b !== to && b.classList.remove('over'));
+      if (!to) return;
+      to.classList.add('over');
+      // 포인터보다 뒤(읽는 순서)에 있는 첫 칩 앞에 넣는다
+      const after = [...to.querySelectorAll('.chip')].find((o) => {
+        if (o === c) return false;
+        const r = o.getBoundingClientRect();
+        return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2);
+      });
+      if (after) { if (after.previousElementSibling !== c) to.insertBefore(c, after); } else if (to.lastElementChild !== c) to.appendChild(c);
+    });
+    window.addEventListener('pointerup', () => { if (drag && end().moved) { moved = Date.now(); for (const [ln] of lines) S[key][ln] = chips(ln); undo = null; apply(); } });
+    window.addEventListener('pointercancel', () => { if (drag) { end(); paint(); } });
+    return { paint, forget: () => { undo = null; } };
   }
-  // 칩: 누르면 메뉴(어느 줄에 넣을지·순서·빼기). 끌어서 옮길 수도 있다 (터치는 잠깐 누른 뒤에 끌어야 스크롤과 안 겹침)
-  let linesUndo = null, menuAt = null, chipDrag = null, chipMoved = 0;
-  const readBuckets = () => { for (const [ln] of LINES) S.lines[ln] = [...$('sLines').querySelectorAll(`.chips[data-line="${ln}"] .chip`)].map((c) => c.dataset.k); linesUndo = null; };
-  function openChipMenu(c) {
-    const k = c.dataset.k, ln = c.closest('.chips').dataset.line, i = ln ? S.lines[ln].indexOf(k) : -1, m = $('chipMenu');
-    const items = [...LINES.filter(([x]) => x !== ln).map(([x, label]) => [`to:${x}`, T('chipTo', { line: label })]),
-      ...(i > 0 ? [['mv:-1', T('chipPrev')]] : []), ...(ln && i < S.lines[ln].length - 1 ? [['mv:1', T('chipNext')]] : []), ...(ln ? [['rm', T('chipRemove')]] : [])];
-    m.innerHTML = (k === 'host' || k === 'agent' ? `<p>${T(k === 'host' ? 'chipHost' : 'chipAgent')}</p>` : '') + items.map(([a, l]) => `<button type="button" role="menuitem" data-a="${a}">${l}</button>`).join('');
-    m.setAttribute('aria-label', FIELDS[k]);
-    m.onclick = (e) => {
-      const a = e.target.closest('button')?.dataset.a; if (!a) return;
-      m.hidePopover();
-      if (ln) S.lines[ln].splice(i, 1);
-      if (a.startsWith('to:')) S.lines[a.slice(3)].push(k); else if (a.startsWith('mv:')) S.lines[ln].splice(i + Number(a.slice(3)), 0, k);
-      linesUndo = null; apply();
-      $('sLines').querySelector(`[data-k="${k}"]`)?.focus();
-    };
-    m.showPopover();
-    const r = c.getBoundingClientRect(), h = m.offsetHeight;
-    menuAt = { c, y: r.top }; c.setAttribute('aria-expanded', 'true');
-    m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8))}px`;
-    m.style.top = `${r.bottom + 4 + h < innerHeight ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
-    m.querySelector('button').focus();
-  }
-  $('chipMenu').addEventListener('toggle', (e) => { if (e.newState === 'closed') $('sLines').querySelectorAll('[aria-expanded]').forEach((c) => c !== menuAt?.c || !$('chipMenu').matches(':popover-open') ? c.removeAttribute('aria-expanded') : 0); });
+  $('chipMenu').addEventListener('toggle', (e) => { if (e.newState === 'closed') $('settings').querySelectorAll('.chip[aria-expanded]').forEach((c) => c !== menuAt?.c || !$('chipMenu').matches(':popover-open') ? c.removeAttribute('aria-expanded') : 0); });
   $('chipMenu').addEventListener('keydown', (e) => {
     const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
     e.preventDefault();
@@ -1438,35 +1493,25 @@
   });
   // 스크롤로 칩이 움직이면 메뉴를 닫는다 (포커스 때문에 늦게 온 스크롤 이벤트로는 닫지 않음)
   document.querySelector('.set-body').addEventListener('scroll', () => { if ($('chipMenu').matches(':popover-open') && Math.abs(menuAt.c.getBoundingClientRect().top - menuAt.y) > 4) $('chipMenu').hidePopover(); }, { passive: true });
-  $('sLines').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c && Date.now() - chipMoved > 300) openChipMenu(c); });
-  $('sLines').addEventListener('contextmenu', (e) => e.preventDefault());
-  $('sLines').addEventListener('pointerdown', (e) => {
-    const c = e.target.closest('.chip'); if (!c || e.button) return;
-    const d = chipDrag = { c, x: e.clientX, y: e.clientY, moved: false, ready: e.pointerType !== 'touch' };
-    if (!d.ready) d.t = setTimeout(() => { if (chipDrag === d) { d.ready = true; c.classList.add('dragging'); } }, 250);
-  });
-  // 끌기 시작한 뒤에는 화면이 같이 스크롤되지 않게
-  $('sLines').addEventListener('touchmove', (e) => { if (chipDrag?.ready) e.preventDefault(); }, { passive: false });
-  const endChip = () => { const d = chipDrag; chipDrag = null; clearTimeout(d.t); d.c.classList.remove('dragging'); $('sLines').querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over')); return d; };
-  window.addEventListener('pointermove', (e) => {
-    if (!chipDrag) return;
-    const { c } = chipDrag, far = Math.hypot(e.clientX - chipDrag.x, e.clientY - chipDrag.y) >= 6;
-    if (!chipDrag.ready) { if (far) endChip(); return; }
-    if (!chipDrag.moved) { if (!far) return; chipDrag.moved = true; c.classList.add('dragging'); }
-    const box = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sLines .chips');
-    $('sLines').querySelectorAll('.chips.over').forEach((b) => b !== box && b.classList.remove('over'));
-    if (!box) return;
-    box.classList.add('over');
-    // 포인터보다 뒤(읽는 순서)에 있는 첫 칩 앞에 넣는다
-    const after = [...box.querySelectorAll('.chip')].find((o) => {
-      if (o === c) return false;
-      const r = o.getBoundingClientRect();
-      return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2);
-    });
-    if (after) { if (after.previousElementSibling !== c) box.insertBefore(c, after); } else if (box.lastElementChild !== c) box.appendChild(c);
-  });
-  window.addEventListener('pointerup', () => { if (chipDrag && endChip().moved) { chipMoved = Date.now(); readBuckets(); apply(); } });
-  window.addEventListener('pointercancel', () => { if (chipDrag) { endChip(); paintLines(); } });
+  const lineEdit = chipEditor({ box: $('sLines'), reset: $('sLinesReset'), key: 'lines', items: FIELDS, lines: LINES, def: DEF_LINES, notes: { host: T('chipHost'), agent: T('chipAgent') }, to: 'chipTo' });
+  const barEdit = chipEditor({ box: $('sBar'), reset: $('sBarReset'), key: 'bar', items: BAR_ITEMS, lines: ZONES, def: DEF_BAR, lock: BAR_LOCK,
+    notes: { pc: T('bPcNote'), hosts: T('chipHost'), link: T('bLinkNote'), set: T('bSetNote') }, to: 'barTo' });
+  function paintLines() {
+    $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
+    lineEdit.paint();
+  }
+  /** 하단 바 미리보기: 지금 화면의 바를 그대로 복사한다. 넓은 화면은 가운데 빈 곳을 줄여 글자가 읽히게 */
+  function paintBarPrev() {
+    const box = $('barPrev'), bar = $('bar');
+    if (!$('settings').open || !box.clientWidth) return;
+    const c = bar.cloneNode(true), cw = box.clientWidth - 8, kids = [...bar.children].filter((e) => e.getClientRects().length && !e.classList.contains('sp'));
+    c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    const need = bar.matches('.strip, .hosts-up') ? bar.clientWidth : kids.reduce((n, e) => n + e.offsetWidth + 8, 40);
+    const w = Math.max(need, Math.min(bar.clientWidth, cw / .8));
+    c.style.width = `${w}px`; c.style.zoom = Math.min(1, cw / w);
+    if (box.dataset.html !== c.outerHTML) { box.dataset.html = c.outerHTML; box.replaceChildren(c); }
+  }
+  function paintBar() { $('pane-usage').classList.toggle('off', !Object.values(S.bar).flat().includes('usage')); barEdit.paint(); paintBarPrev(); }
   // 원격 갱신 간격: 이 PC 서버에 저장되는 유일한 설정
   function paintRemote(bad = false) {
     const none = (data?.hosts.length ?? 0) < 2, h = $('sRemoteHint');
@@ -1486,8 +1531,7 @@
   $('sLang').innerHTML = [['', T('langAuto')], ...Object.entries(I18N.LANGS).map(([k, l]) => [k, l.langName])].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
   $('sLang').value = I18N.pref || '';
   $('sLang').onchange = (e) => { try { sessionStorage.setItem('settings', 'sLang'); } catch {} I18N.set(e.target.value); }; // 다시 읽은 뒤 설정 창을 그 자리에서 다시 연다
-  $('sLinesReset').onclick = () => { const was = S.lines; S.lines = linesUndo || structuredClone(DEF_LINES); linesUndo = linesUndo ? null : was; apply(); };
-  $('setBtn').onclick = () => { if (jiggle) setJiggle(false); linesUndo = null; paintSettings(); showTab(ls.get('setTab')); $('settings').showModal(); };
+  $('setBtn').onclick = () => { if (jiggle) setJiggle(false); lineEdit.forget(); barEdit.forget(); paintSettings(); showTab(ls.get('setTab')); $('settings').showModal(); paintBarPrev(); };
   try { const id = sessionStorage.getItem('settings'); if (id) { sessionStorage.removeItem('settings'); $('setBtn').onclick(); $(id).focus(); } } catch {}
   $('sGridMode').onclick = (e) => {
     const v = e.target.closest('button')?.dataset.v; if (!v) return;
@@ -1501,19 +1545,19 @@
   $('sSound').onchange = (e) => { S.sound = e.target.checked; apply(); if (S.sound) beep(); };
   if (dims()) { ls.set('lastCols', String(dims().cols)); ls.set('lastRows', String(dims().rows)); }
 
-  $('hosts').onclick = (e) => {
-    const b = e.target.closest('[data-host]'); if (!b) return;
-    const id = b.dataset.host;
+  const toggleHost = (id) => {
     hiddenHosts.has(id) ? hiddenHosts.delete(id) : hiddenHosts.add(id);
     ls.set(HIDDEN_KEY, JSON.stringify([...hiddenHosts])); render();
   };
+  $('hosts').onclick = (e) => { const b = e.target.closest('[data-host]'); if (b) toggleHost(b.dataset.host); };
+  $('sHosts').onchange = (e) => toggleHost(e.target.dataset.host);
 
   // ---- PC 고르기 (외부에서 열었을 때만) ----
   function paintPcBtn() {
-    const b = $('pcBtn');
-    b.hidden = LOCAL;
-    b.innerHTML = `${ic('monitor')}<span class="hname">${esc(pcLabel(CUR))}</span>${ic('down')}`;
-    b.setAttribute('aria-label', T('pickPcNow', { name: pcLabel(CUR) }));
+    // 이 PC 의 앱 창에서는 고를 것이 없으므로 오리만 (버튼 모양 없음)
+    const b = $('pcBtn'), t = LOCAL ? 'Agent.D' : T('pickPcNow', { name: pcLabel(CUR) });
+    b.disabled = LOCAL; b.lastElementChild.style.display = LOCAL ? 'none' : ''; $('pcName').hidden = LOCAL; $('pcName').textContent = pcLabel(CUR);
+    b.title = t; b.setAttribute('aria-label', t);
   }
   // 각 PC 가 켜져 있고 토큰이 맞는지 (목록의 불빛)
   const probe = (p) => fetch((p.url === HOME ? '' : p.url) + '/api/state?k=' + encodeURIComponent(p.key), { cache: 'no-store' })

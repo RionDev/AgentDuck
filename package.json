@@ -1,6 +1,6 @@
 {
   "name": "agentduck",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "description": "Agent.D (Agent Duck): a Stream Deck for Orca, no hardware required. See every coding agent session on a tablet, phone or small window, and tap one to jump to it",
   "type": "module",
   "bin": { "agentduck": "bin/agentduck.mjs", "agentd": "bin/agentduck.mjs" },
