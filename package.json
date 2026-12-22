@@ -1,10 +1,10 @@
 {
   "name": "agentduck",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Agent.D (Agent Duck): a Stream Deck for Orca, no hardware required. See every coding agent session on a tablet, phone or small window, and tap one to jump to it",
   "type": "module",
   "bin": { "agentduck": "bin/agentduck.mjs", "agentd": "bin/agentduck.mjs" },
-  "files": ["bin", "lib", "public", "orca-plugin", "README.md"],
+  "files": ["bin", "lib", "public", "orca-plugin", "!orca-plugin/images", "README.md"],
   "engines": { "node": ">=22" },
   "scripts": { "start": "node bin/agentduck.mjs", "test": "node test/smoke.mjs" },
   "keywords": ["orca", "stream-deck", "ai-agents", "claude-code", "codex", "dashboard", "ipad", "tablet", "coding-agents"],

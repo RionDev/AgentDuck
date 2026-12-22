@@ -262,6 +262,9 @@ try {
   assert.equal(c.code, 0, 'start 뒤 stop: ' + c.out);
   assert.match((await cli('stop')).out, /꺼져 있습니다/, '이미 꺼졌으면 알림');
   for (const c of ['help', 'stop', 'doctor']) assert.doesNotMatch((await cli(c, { AGENTDUCK_LANG: 'en' })).out.replace('Old box 에 연결할 수 없습니다', ''), /[가-힣]/, `영어면 ${c} 에 한국어 없음`);
+  const pj = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8')), man = pj('orca-plugin/orca-plugin.json');
+  assert.equal(man.version, pj('package.json').version, '플러그인과 패키지 버전이 같음');
+  for (const i of [man.icon, man.cover.path, ...man.screenshots.map((x) => x.path)]) assert.ok(existsSync(join(ROOT, 'orca-plugin', i)), `플러그인 그림 ${i}`);
   // 백그라운드 서버는 언제 켜지고 꺼졌는지 로그에 남긴다 (Windows 는 WMI 로 띄운 serve --log)
   const slog = readFileSync(join(tmp, 'home', 'server.log'), 'utf8');
   assert.match(slog, /\] start pid=\d+/, '로그에 시작 기록');

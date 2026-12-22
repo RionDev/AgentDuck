@@ -3,8 +3,15 @@
   "execution": "trusted-worker",
   "id": "agentduck",
   "name": "Agent.D",
-  "version": "0.0.8",
-  "description": "Tells the Agent.D board (a Stream Deck on your tablet or phone, no hardware required) the moment an agent changes state, and shows how many sessions are waiting in the status bar.",
+  "version": "0.0.9",
+  "description": "See which agent is waiting and tap it, from a tablet, phone or small window. Shows the waiting count in the status bar and refreshes the board the moment an agent changes state. Needs the free Agent.D board: npm i -g github:RionDev/AgentDuck",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "cover": { "path": "images/cover.png", "alt": "A monitor running Orca next to a tablet showing one tile per agent session, with the waiting one highlighted" },
+  "screenshots": [
+    { "path": "images/board.png", "alt": "The Agent.D board: tiles coloured by state for waiting, error, working and done sessions", "caption": "One tile per agent. Tap it and Orca on your PC jumps to that session" },
+    { "path": "images/note.png", "alt": "The session dialog with the Orca worktree note and task status", "caption": "Edit the worktree note and task status right from the board" }
+  ],
   "engines": { "orca": ">=1.4.248" },
   "main": "main.mjs",
   "capabilities": [{ "kind": "agent:read" }],

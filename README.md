@@ -129,6 +129,16 @@ The list and the last PC you picked are stored on that device, so next time the 
 The page itself comes from the PC the icon points at, so make the icon from the PC that stays on the longest.
 If you open it without a token or with a wrong one, the same dialog lets you paste a URL with the token.
 
+## Orca plugin (optional)
+
+Shows how many sessions are waiting in Orca's status bar, and refreshes the board the moment an agent changes state. The board works without it.
+
+```bash
+orca plugin install riondev.agentduck
+```
+
+Orca lists what the plugin can do and prints the command to approve it.
+
 ## Commands
 
 After installing (`npm i -g`) you get the `agentduck` command (`agentd` for short).

@@ -35,7 +35,7 @@ export default async function activate(orca) {
         : { text: 'Agent.D', tone: 'neutral', icon: 'link', tooltip: 'Agent.D' });
       return c;
     } catch {
-      setItem({ text: L('Agent.D off', 'Agent.D 꺼짐'), tone: 'warning', icon: 'link', tooltip: L('The board server is not running: agentduck open', '보드 서버가 꺼져 있음: agentduck open') });
+      setItem({ text: L('Agent.D off', 'Agent.D 꺼짐'), tone: 'warning', icon: 'link', tooltip: L('The board is not running. Click for how to start it', '보드가 꺼져 있음. 누르면 켜는 방법을 보여 줌') });
       return null;
     }
   }
@@ -55,7 +55,7 @@ export default async function activate(orca) {
 
   orca.commands.register('agentduck.status', async () => {
     const c = await refresh();
-    if (!c) return L('The Agent.D server is not running. Run agentduck open in a terminal.', 'Agent.D 서버가 꺼져 있습니다. 터미널에서 agentduck open 을 실행하세요.');
+    if (!c) return L('The Agent.D board is not running. Run agentduck in a terminal. Not installed yet? npm i -g github:RionDev/AgentDuck', 'Agent.D 보드가 꺼져 있습니다. 터미널에서 agentduck 을 실행하세요. 아직 설치 전이면: npm i -g github:RionDev/AgentDuck');
     return L(`Waiting ${c.needs_input || 0} · Error ${c.error || 0} · Working ${c.working || 0} · Done ${c.done || 0}`,
       `대기 ${c.needs_input || 0} · 오류 ${c.error || 0} · 작업 ${c.working || 0} · 완료 ${c.done || 0}`);
   });

@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.8 (GitHub Release)
+- 버전: 0.0.9 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
@@ -41,6 +41,9 @@ scripts/site.mjs    데모 만들기(build → site-dist/)·이 PC 에서 보기
 public/icon.svg     아이콘
                     디자인: 흑연 무채색 바탕 + 상태 색 테두리·배경(사용자 요구, 스트림덱 느낌). 입력 대기=배경 깜빡, 작업 중=오로라 테두리(@property --a), 완료+안 읽음=테두리 깜빡. 아이콘은 lucide 선 아이콘(인라인 SVG, `ICON`/`ic()`), 이모지·글리프 금지. 간격 4px 격자, 곡선 하나(--ease)
 orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N 대기"
+                    Orca 커뮤니티 목록(orca.dev/plugins/RionDev/AgentDuck)은 저장소 토픽 `orca-plugin` + 새 v* 태그를 보고 자동으로 올린다. 올라간 버전은 못 바꾸므로
+                    고치면 버전을 올린다(package.json 과 같게, npm test 가 검사). `orca plugin install RionDev/AgentDuck` 은 하위 폴더라 안 됨 → 목록 id `riondev.agentduck`
+                    images/ 는 목록용 아이콘·표지·화면(가짜 데이터), npm 패키지에서는 뺌
 test/fake-orca.cjs  가짜 orca CLI (1.4.310 형식, 원격 env-mac 정상 / env-dead 실패, 내용 필드에 SECRET)
 test/smoke.mjs      전체 흐름 테스트 (`npm test`)
 docs/design-v2.md   설계 문서 (3판)
