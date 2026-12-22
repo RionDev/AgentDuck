@@ -2,14 +2,14 @@
 
 Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. Orca(stablyai/orca)의 모든 에이전트 세션
 (이 PC + SSH 원격 + 짝 맺은 다른 Orca)을 iPad·PC 앱 모드 창에 타일로 띄우고, 누르면 PC 의 Orca 를 그 세션으로 전환한다.
-사용자: 한국어로 소통. 화면 문구·문서는 한국어. 공개 배포 예정 (star 목표).
+사용자: 한국어로 소통. 화면·CLI 는 영어·한국어(기본은 브라우저·셸 언어, 그 외는 영어), 코드 주석·이 문서는 한국어. README 는 영어가 기본(`README.md`), 한국어는 `README.ko.md` (둘을 같이 고친다). 공개 배포 예정 (star 목표).
 
 ## 이름 규칙
 - 화면/문서 표시 이름: `Agent.D` (부제 Agent Duck). 아이콘: 선글라스·턱시도 비밀요원 오리 (`public/icon.svg`). "007"·총구 무늬는 상표라 쓰지 않음
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.7 (GitHub Release)
+- 버전: 0.0.8 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·입력 (Orca 모바일 앱의 몫)
@@ -34,6 +34,10 @@ lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
                     연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage), 상태·페이지·PC·호스트·설정은 아래 한 줄, 알림음, wake lock,
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
+public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
+lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
+site/               라이브 데모(GitHub Pages): index.html(책상 장면) + demo.js(가짜 서버). 보드는 public/index.html 을 그대로 씀
+scripts/site.mjs    데모 만들기(build → site-dist/)·이 PC 에서 보기(serve, 7979)
 public/icon.svg     아이콘
                     디자인: 흑연 무채색 바탕 + 상태 색 테두리·배경(사용자 요구, 스트림덱 느낌). 입력 대기=배경 깜빡, 작업 중=오로라 테두리(@property --a), 완료+안 읽음=테두리 깜빡. 아이콘은 lucide 선 아이콘(인라인 SVG, `ICON`/`ic()`), 이모지·글리프 금지. 간격 4px 격자, 곡선 하나(--ease)
 orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N 대기"
@@ -111,7 +115,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
-- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 22·24, 작업당 10분 제한, npm test). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
+- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 22·24, 작업당 10분 제한, npm test), `pages.yml` (main 병합 때 라이브 데모 배포, 저장소 설정에서 Pages 를 켜야 함). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
 - 커밋 작성자는 이 저장소 로컬 설정(GitHub noreply 주소). 전역 git 이메일을 쓰지 않는다
 
 ## 개발/테스트
