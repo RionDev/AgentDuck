@@ -191,7 +191,8 @@
   .f-dots i { width: .55em; height: .55em; border-radius: 50%; display: block; }
 
   /* ---- 흔들기 (자리 바꾸기·폴더) ---- */
-  body.jiggle .tile { animation: jiggle .26s ease-in-out infinite alternate; cursor: grab; }
+  /* [data-id]: 상태별 깜빡임(.tile.done.unseen)보다 우선하게 */
+  body.jiggle .tile[data-id] { animation: jiggle .26s ease-in-out infinite alternate; cursor: grab; }
   body.jiggle .tile:nth-child(2n) { animation-delay: -.13s; animation-direction: alternate-reverse; }
   body.jiggle .tile:active { transform: none; }
   @keyframes jiggle { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
@@ -318,8 +319,9 @@
     transition: border-color .15s var(--ease), background-color .15s var(--ease); }
   .chips.over { border-color: var(--work); background: color-mix(in srgb, var(--work) 8%, var(--bg)); }
   .bucket.pool .chips { border-style: solid; border-color: var(--line); }
-  .chip { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-  .chip.dragging { opacity: .55; outline: 2px solid var(--work); outline-offset: 1px; }
+  .chip { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .chip.ghost { position: fixed; z-index: 1; margin: 0; pointer-events: none; transition: none; background: var(--raised2); color: var(--text); border-color: var(--work); box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
+  .chip.gap { opacity: .4; outline: 2px dashed var(--work); outline-offset: -1px; }
   .chip { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line2); background: transparent; color: var(--mute);
     font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .chip:hover { color: var(--text); }
@@ -1512,7 +1514,7 @@
   const PREVIEW = { key: 'preview', hostId: 'p', hostName: 'Mac mini', worktreeId: 'p', name: 'shop-web', branch: 'fix/login', tab: T('pvTab'),
     folder: 'login-fix', repo: 'acme/shop', comment: T('pvMemo'), task: T('pvTask'), status: 'in-review', state: 'working', type: 'claude',
     nth: 1, siblings: 2, unread: false, active: false, agents: [] };
-  // 칩 편집기 (타일 내용·하단 바). 누르면 메뉴(어디에 넣을지·순서·빼기), 끌어서 옮길 수도 있다 (터치는 잠깐 누른 뒤에 끌어야 스크롤과 안 겹침)
+  // 칩 편집기 (타일 내용·하단 바). 누르면 메뉴(어디에 넣을지·순서·빼기), 끌어서 옮길 수도 있다 (칩은 touch-action: none 이라 터치도 바로 끌린다)
   // key: S 안의 이름, items: {항목: 이름}, lines: [[줄, 이름]], lock: 뺄 수 없는 항목, notes: 메뉴 위 설명, to: 넣기 문구
   let menuAt = null;
   function chipEditor({ box, reset, key, items, lines, def, lock = {}, notes = {}, to }) {
@@ -1554,17 +1556,21 @@
     box.addEventListener('contextmenu', (e) => e.preventDefault());
     box.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.chip'); if (!c || e.button) return;
-      const d = drag = { c, x: e.clientX, y: e.clientY, moved: false, ready: e.pointerType !== 'touch' };
-      if (!d.ready) d.t = setTimeout(() => { if (drag === d) { d.ready = true; c.classList.add('dragging'); } }, 250);
+      drag = { c, x: e.clientX, y: e.clientY, gap: null, moved: false };
     });
-    // 끌기 시작한 뒤에는 화면이 같이 스크롤되지 않게
-    box.addEventListener('touchmove', (e) => { if (drag?.ready) e.preventDefault(); }, { passive: false });
-    const end = () => { const d = drag; drag = null; clearTimeout(d.t); d.c.classList.remove('dragging'); box.querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over')); return d; };
+    // 누른 칩은 떠서 손가락을 따라가고, 들어갈 자리는 복사본(gap)이 보여 준다. 누른 칩을 DOM 에서 옮기면 터치가 끊길 수 있어 놓을 때까지 그대로 둔다
+    const lift = (d) => {
+      const r = d.c.getBoundingClientRect();
+      d.moved = true; d.gap = d.c.cloneNode(true); d.gap.classList.add('gap'); d.c.after(d.gap);
+      d.c.classList.add('ghost'); Object.assign(d.c.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
+    };
+    const end = () => { const d = drag; drag = null; box.querySelectorAll('.chips.over').forEach((b) => b.classList.remove('over')); return d; };
     window.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      const { c } = drag, far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6;
-      if (!drag.ready) { if (far) end(); return; }
-      if (!drag.moved) { if (!far) return; drag.moved = true; c.classList.add('dragging'); }
+      const { c } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved) { if (Math.hypot(dx, dy) < 6) return; lift(drag); }
+      const { gap } = drag;
+      c.style.transform = `translate(${dx}px, ${dy}px)`;
       let to = document.elementFromPoint(e.clientX, e.clientY)?.closest('.chips');
       if (!box.contains(to) || (lock[c.dataset.k] && !to.dataset.line)) to = null;
       box.querySelectorAll('.chips.over').forEach((b) => b !== to && b.classList.remove('over'));
@@ -1572,13 +1578,13 @@
       to.classList.add('over');
       // 포인터보다 뒤(읽는 순서)에 있는 첫 칩 앞에 넣는다
       const after = [...to.querySelectorAll('.chip')].find((o) => {
-        if (o === c) return false;
+        if (o === c || o === gap) return false;
         const r = o.getBoundingClientRect();
         return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2);
       });
-      if (after) { if (after.previousElementSibling !== c) to.insertBefore(c, after); } else if (to.lastElementChild !== c) to.appendChild(c);
+      if (after) { if (after.previousElementSibling !== gap) to.insertBefore(gap, after); } else if (to.lastElementChild !== gap) to.appendChild(gap);
     });
-    window.addEventListener('pointerup', () => { if (drag && end().moved) { moved = Date.now(); for (const [ln] of lines) S[key][ln] = chips(ln); undo = null; apply(); } });
+    window.addEventListener('pointerup', () => { if (!drag) return; const d = end(); if (d.moved) { d.c.remove(); moved = Date.now(); for (const [ln] of lines) S[key][ln] = chips(ln); undo = null; apply(); } });
     window.addEventListener('pointercancel', () => { if (drag) { end(); paint(); } });
     return { paint, forget: () => { undo = null; } };
   }
