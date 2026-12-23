@@ -138,12 +138,20 @@ If you don't touch the board for 10 minutes and something finishes or gets stuck
 
 ### Saved phrases
 
+<p align="center">
+<img src="docs/images/phrases-en.png" width="720" alt="Tapping the send button on a finished session: Continue, Run the tests, Commit your changes">
+</p>
+
 Turn on **Settings → General → Send saved phrases** and list a few prompts such as "Continue" or "Run the tests". Finished Claude and Codex sessions then get a send button on their tile. Tap it, pick a phrase, and Agent.D sends it to that session.
 
 - It's off by default, and only the phrases in the list can be sent. Any device that has your board's link can edit the list.
 - Nothing is sent if the session is working, is showing another prompt, or has unfinished text in its input box.
 
 ### PC performance
+
+<p align="center">
+<img src="docs/images/perf-en.png" width="720" alt="CPU, memory and disk of each PC in rows above the bottom bar">
+</p>
 
 Turn on **Settings → Board → PC performance** and choose top, bottom, left or right. Each PC gets its own row with CPU, memory and disk. Tap a row for its processes, sorted by CPU or memory.
 
