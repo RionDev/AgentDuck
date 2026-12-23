@@ -31,6 +31,10 @@ class RuntimeClient {
     }
     if (method === 'accounts.list') { log(`desktop accounts.list ${JSON.stringify(p)}`); return cli(['account', 'list']); }
     if (method === 'worktree.ps') return cli(['worktree', 'ps']);
+    let many = null; try { many = JSON.parse(fs.readFileSync(process.env.FAKE_ORCA_WINDOWS, 'utf8')); } catch {}
+    if (method === 'window.focus') { log(`desktop window.focus ${p.windowKey}`); return { ok: true, result: { focused: true } }; }
+    if (method === 'session.tabs.listAll' && many) return { ok: true, result: { snapshots: many.snapshots || [] } };
+    if (method === 'window.list' && many) return { ok: true, result: many };
     if (method === 'window.list') {
       return { ok: true, result: { windows: [{ windowKey: 'main', kind: 'main', view: { activeWorkspace: { hostId: shown.hostId, workspaceKey: shown.worktreeId } } }] } };
     }

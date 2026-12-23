@@ -31,6 +31,7 @@ lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
 lib/approve.mjs     보드에서 허용·거부: 터미널 화면의 확인 창 읽기(`readPrompt`)와 답하기
+lib/windows.mjs     Orca 창이 여럿일 때 세션이 든 창을 찾아(`ownerWindow`) 앞으로(`raiseWindow`)
 lib/say.mjs         정해 둔 문구 보내기: 입력창이 비었는지 화면으로 확인(`inputState`)하고 보내기, 목록 검사(`cleanPhrases`)
 lib/push.mjs        기기 알림(웹 푸시). VAPID 서명·aes128gcm 암호화를 Node crypto 로 직접. 언제 보낼지도 여기(`check`). 키·기기 목록은 데이터 폴더 `push.json`
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
@@ -108,6 +109,9 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   - 원격: `lib/orca-desktop.cjs` 가 Orca 번들의 CLI 모듈(`app.asar.unpacked/out/cli/runtime/client.js`, `ORCA_CLIENT_JS` 로 지정 가능)로
     paneKey 로 바로(터미널 목록 조회 없이) 이 PC 앱에 내부 RPC `terminal.reveal {worktreeId, tabId, leafId, executionHostId: "runtime:<envId>"}` 를 보낸다 (Orca CLI 의
     paired-terminal-desktop-reveal 과 같은 방식). 실패하면 `terminal switch --environment` (원격 서버 창이 바뀜)
+  - 창이 여럿이면(새 창에서 프로젝트 열기·탭 떼어 내기) 위 호출은 맞는 창 안의 세션만 바꾸고 창을 앞으로 가져오지 않는다(실측 1.4.318). 그래서 `window.list` 의
+    `ownerByWorkspace["local|<worktreeId>" 또는 "runtime:<envId>|<worktreeId>"]`(탭만 떼어 낸 창은 `session.tabs.listAll` 의 탭 그룹 id 와 claims 의 groupId)로 창을 찾아 `window.focus` 를 부른다.
+    "보는 중"도 앞에 있는 창 → 마지막으로 앞에 있던 창 → main 순서로 본다
   - 터미널 없으면 `worktree activate --worktree id:<worktreeId>`. macOS `open -b com.stablyai.orca`, Linux `wmctrl -a Orca`
 - 허용·거부(`/api/ask`, `/api/answer`, config `approve` 가 켜졌을 때만): 원격도 작업자로 바로 보낸다(`desktopCall` 의 env). CLI 로는 안 함.
   상태의 `toolInput` 은 160자에서 잘리고, 요청이 동시에 뜨면 화면과 다른 요청일 때도 있다(실측 1.4.318). 그래서 타일 한 줄에만 쓰고,

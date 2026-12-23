@@ -15,7 +15,7 @@ const LOG = join(tmp, 'calls.log');
 const env = {
   ...process.env, AGENTDUCK_LANG: 'ko', AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
   TAILSCALE_BIN: join(ROOT, 'test', 'fake-tailscale.cjs'),
-  ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'), FAKE_ORCA_SCREEN: join(tmp, 'screen.json'),
+  ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'), FAKE_ORCA_WINDOWS: join(tmp, 'windows.json'), FAKE_ORCA_SCREEN: join(tmp, 'screen.json'),
 };
 const BASE = `http://127.0.0.1:${PORT}`;
 const get = async (p) => (await fetch(BASE + p)).json();
@@ -145,6 +145,28 @@ try {
   r = await (await post('/api/focus', { key: by['r5::C:/git/chat'].key })).json();
   assert.equal(r.how, 'activate');
   assert.match(calls(), /worktree activate --worktree id:r5::C:\/git\/chat/);
+
+  check('포커스: Orca 창이 여럿이면 세션이 든 창을 앞으로');
+  {
+    const focused = () => (calls().match(/window\.focus .*/g) || []).map((l) => l.split(' ')[1]);
+    assert.deepEqual(focused(), [], '창이 하나면 부르지 않음');
+    const view = (hostId, k) => ({ activeWorkspace: { hostId, workspaceKey: k } });
+    const API = 'r1::C:/git/shop-api', WEB = 'r2::C:/git/shop-web', APP = 'm1::/Users/me/git/app';
+    const many = { ownerByWorkspace: { [`local|${API}`]: 'w-proj', [`runtime:env-mac|${APP}`]: 'w-mac' },
+      snapshots: [{ tabGroups: [{ id: 'g0', tabOrder: ['tabB'] }, { id: 'g1', tabOrder: ['tabC'] }] }],
+      windows: [{ windowKey: 'main', kind: 'main', focused: false, claims: [], view: view('local', WEB) },
+        { windowKey: 'w-proj', kind: 'project', focused: false, claims: [{ kind: 'project' }], view: view('local', API) },
+        { windowKey: 'w-mac', kind: 'project', focused: false, claims: [{ kind: 'project' }], view: view('runtime:env-mac', APP) },
+        { windowKey: 'w-tab', kind: 'tab', focused: false, claims: [{ kind: 'group', groupId: 'g1' }], view: view('local', WEB) }] };
+    writeFileSync(env.FAKE_ORCA_WINDOWS, JSON.stringify(many));
+    const go = async (key) => { const j = await (await post('/api/focus', { key })).json(); assert.ok(j.ok && !('window' in j)); };
+    await go(by[API].key);
+    await sleep(1300);
+    assert.deepEqual(await activeKeys(), [by[API].key], '새 창의 세션도 보는 중 표시가 남는다');
+    await go(m1.key); await go(web.find((t) => t.state === 'done').key); await go(web.find((t) => t.state === 'working').key);
+    assert.deepEqual(focused(), ['w-proj', 'w-mac', 'w-tab', 'main'], '프로젝트 창·원격 프로젝트 창·떼어 낸 탭 창·메인 창');
+    rmSync(env.FAKE_ORCA_WINDOWS);
+  }
 
   check('정해 둔 문구 보내기: 끝난 세션, 빈 입력창, 저장한 문구만');
   {
