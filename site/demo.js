@@ -37,9 +37,10 @@
     { id: 'claude', at: now, limits: [lim('5h', 300, 64, 95), lim('7d', 10080, 39, 8300)] },
     { id: 'codex', at: now, limits: [lim('5h', 300, 22, 212), lim('7d', 10080, 83, 6700)] },
   ];
+  const away = []; // 비운 사이 요약의 재료 (서버의 lib/away.mjs 대신)
   const view = () => {
     const n = (s) => tiles.filter((t) => t.state === s).length;
-    return { now: Date.now(), pc: 'demo', remoteSec, approve, board, usage,
+    return { now: Date.now(), pc: 'demo', remoteSec, approve, board, usage, away,
       hosts: HOSTS.map(([id, name]) => ({ id, name, remote: id !== 'local', up: true, error: '' })),
       tiles: tiles.map((t) => ({ ...t, ask: askOf(t), agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
       counts: { needs_input: n('needs_input'), error: n('error'), working: n('working'), done: n('done') } };
@@ -50,7 +51,12 @@
     es?.onmessage?.({ data: JSON.stringify(d) });
     if (parent !== window) parent.postMessage({ agentduck: 'state', tiles: d.tiles }, location.origin);
   };
-  const set = (t, state) => { t.state = state; t.since = Date.now(); t.unread = state === 'done' && !t.active; };
+  const set = (t, state) => {
+    const kind = state === 'done' ? 'done' : state === 'working' ? '' : 'stop', i = away.findIndex((e) => e.key === t.key && e.kind === kind);
+    if (i >= 0) away.splice(i, 1);
+    if (kind) away.push({ key: t.key, kind, at: Date.now(), name: t.name, tab: t.tab, hostId: t.hostId, hostName: t.hostName });
+    t.state = state; t.since = Date.now(); t.unread = state === 'done' && !t.active;
+  };
 
   window.EventSource = class { constructor() { es = this; setTimeout(() => { this.onopen?.(); push(); }, 0); } close() {} };
   const real = window.fetch.bind(window);

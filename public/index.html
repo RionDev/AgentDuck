@@ -479,6 +479,27 @@
   .use-r small { display: flex; align-items: center; gap: 6px; } .use-r small .ic { width: 14px; height: 14px; } .use-r small span { margin-left: auto; }
   .use-msg { margin: 0; font-size: 14px; color: var(--dim); } .use-foot { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--dim); }
   @media (max-width: 480px) { .use-body { padding: 4px 16px 16px; } }
+  /* ---- 비운 사이 요약 (public/away.js): 줄은 타일 영역 위에 겹쳐 띄워 타일이 움직이지 않는다 ---- */
+  .lower { position: relative; flex: none; display: flex; flex-direction: column; }
+  .aw { position: absolute; left: 0; bottom: 100%; z-index: 5; display: flex; align-items: center; height: 40px; max-width: calc(100% - 24px); margin: 0 12px 8px; border: 1px solid var(--mute); border-radius: 10px; background: var(--raised); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .aw[hidden], body.jiggle .aw { display: none; }
+  .aw button { height: 100%; border: 0; border-radius: 9px; background: none; cursor: pointer; } .aw button:hover { background: var(--raised2); }
+  .aw .go { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 6px 0 14px; white-space: nowrap; overflow: hidden; } .aw .go > b { font-weight: 600; }
+  .aw .n { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); } .aw .n b { color: var(--text); font-weight: 600; }
+  .aw .ic { width: 16px; height: 16px; } .aw .go > .ic { color: var(--mute); margin-left: -6px; }
+  .aw .x { flex: none; width: 40px; display: grid; place-items: center; color: var(--dim); border-left: 1px solid var(--line); border-radius: 0 9px 9px 0; }
+  #awDlg { padding: 0; width: min(600px, 94vw); max-height: min(88vh, 720px); overflow: hidden; } #awDlg[open] { display: flex; } #awDlg form { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .aw-body { overflow: auto; padding: 4px 12px 16px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--raised2) transparent; }
+  .aw-body h3 { margin: 16px 12px 4px; font-size: 14px; font-weight: 600; color: var(--dim); }
+  .ar { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; width: 100%; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); text-align: left; cursor: pointer; }
+  .ar:hover:not(:disabled) { background: var(--raised); } .ar:disabled { cursor: default; opacity: .6; } .ar:focus-visible { outline-offset: -2px; } .ar .led { width: 10px; height: 10px; }
+  .ar .tx { display: grid; gap: 2px; min-width: 0; } .ar .tx > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ar .tx b { font-size: 15px; font-weight: 600; } .ar small { font-size: 13px; color: var(--dim); }
+  .ar .rt { display: grid; gap: 2px; justify-items: end; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; } .ar .rt b { font-weight: 600; color: var(--c); }
+  .ar.seen .tx b, .ar.seen .rt b { color: var(--dim); font-weight: 500; } .ar.seen .led { opacity: .4; } .ar.bad { box-shadow: inset 0 0 0 1px var(--err); }
+  @media (max-width: 480px) {
+    .aw { right: 0; height: 44px; } .aw .go { flex: 1; gap: 10px; padding-left: 12px; } .aw .go > .ic { margin-left: auto; } .aw .w { display: none; }
+    #awDlg { width: 100vw; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: 16px 16px 0 0; } .aw-body { padding: 0 4px calc(16px + env(safe-area-inset-bottom)); }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
     /* 흔들기는 직접 켜는 작은 움직임이고 편집 중이라는 표시라 남긴다 */
@@ -491,7 +512,8 @@
 <div class="banner" id="banner"></div>
 <div class="fbar" id="fbar"><button id="backBtn"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span data-t="back">Back</span></button><b id="fName"></b><span class="out" data-t="dropOut"></span></div>
 <main id="grid"></main>
-<nav class="pager" id="pager"></nav>
+<div class="lower"><div class="aw" id="aw" hidden><button type="button" class="go" id="awGo"></button><button type="button" class="x" id="awX" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<nav class="pager" id="pager"></nav></div>
 <footer class="bar" id="bar">
   <button type="button" class="pcb" id="pcBtn"><span class="brand"><img src="/icon.svg" alt="Agent.D"><span class="led" id="conn" data-ta="title:conn,aria-label:conn" role="img"></span></span><span class="hname" id="pcName"></span><svg class="ic" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></button>
   <div class="counts" id="counts"></div>
@@ -547,6 +569,9 @@
           <div class="seg" id="sSort" role="radiogroup" aria-labelledby="lSort"><button type="button" data-v="fixed" data-t="orderFixed"></button><button type="button" data-v="urgent" data-t="orderUrgent"></button></div>
           <p class="hint" id="sSortHint"></p></div>
         <label class="opt switch"><span><span data-t="sIdle"></span><small id="hIdle" data-t="sIdleSub"></small></span><input type="checkbox" role="switch" id="sIdle" aria-describedby="hIdle"></label>
+        <div class="opt"><span id="lAway" data-t="awSet"></span>
+          <div class="seg" id="sAway" role="radiogroup" aria-labelledby="lAway"><button type="button" data-v="0"></button><button type="button" data-v="10"></button><button type="button" data-v="30"></button><button type="button" data-v="60"></button></div>
+          <p class="hint" data-t="awSetSub"></p></div>
         <div id="sHostsRow"><h3 data-t="bHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
       </section>
       <section role="tabpanel" id="pane-tile" aria-labelledby="tab-tile">
@@ -625,6 +650,13 @@
     <div class="use-body" id="useBody"></div>
   </form>
 </dialog>
+<dialog id="awDlg" aria-labelledby="awTitle">
+  <form method="dialog">
+    <header class="set-head"><div><h2 id="awTitle"></h2><div class="sub" id="awSub"></div></div>
+      <button class="icon-btn" value="close" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <div class="aw-body"><div id="awList"></div></div>
+  </form>
+</dialog>
 <dialog id="pcdlg" aria-labelledby="pcTitle">
   <form id="pcForm" novalidate>
     <header class="set-head"><button type="button" class="icon-btn" id="pcBack" data-ta="title:back,aria-label:back"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -665,6 +697,7 @@
 <script src="/qr.js"></script>
 <script src="/usage.js"></script>
 <script src="/alerts.js"></script>
+<script src="/away.js"></script>
 <script>
 (() => {
   const { t: T } = I18N;   // 화면 문구 (public/lang.js)
@@ -782,9 +815,9 @@
   const SHAPE = { needs_input: '<path d="M7 8a5 5 0 1 1 7.5 4.3C12.8 13.300 12 14 12 15.500M12 21h.01"/>', error: '<path d="M5 5l14 14M19 5 5 19"/>', working: '<path d="M7 4l12 8-12 8z"/>', done: '<path d="m4 13 5 5L20 6"/>' };
   const led = (s) => (SHAPE[s] ? `<i class="led mk" style="--c:${COLOR[s]};background:${COLOR[s]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[s]}</svg></i>` : `<i class="led" style="background:${COLOR[s]}"></i>`);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ago = (t) => {
+  const ago = (t, to = Date.now()) => {
     if (!t) return '';
-    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    const s = Math.max(0, Math.round((to - t) / 1000));
     if (s < 60) return T('sec', { n: s }); if (s < 3600) return T('min', { n: Math.floor(s / 60) });
     if (s < 86400) return T('hour', { n: Math.floor(s / 3600) });
     return T('day', { n: Math.floor(s / 86400) });
@@ -976,6 +1009,7 @@
     $('sHosts').querySelectorAll('input').forEach((i) => { i.checked = !hiddenHosts.has(i.dataset.host); });
 
     usage.paint(data.usage || []);
+    away.paint(data);
 
     const local = data.hosts.find((h) => h.id === 'local');
     const b = $('banner');
@@ -1106,6 +1140,14 @@
   const post = (path, body, more) => fetch(BASE + path, { method: 'POST', headers: H, body: JSON.stringify(body), ...more });
   const alerts = createAlerts({ $, T, ls, esc, segSet: (...a) => segSet(...a), post, get: (path) => fetch(BASE + path, { headers: H, cache: 'no-store' }), toast, pc: CUR.url });
 
+  /** 시각. 오늘이 아니면 요일도 */
+  const clock = (at) => {
+    const d = new Date(at), l = document.documentElement.lang, t = d.toLocaleTimeString(l, { hour: 'numeric', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? t : `${d.toLocaleDateString(l, { weekday: 'short' })} ${t}`;
+  };
+  // 비운 사이 요약 (public/away.js)
+  const away = createAway({ $, T, ls, ic, led, esc, COLOR, LABEL, segSet: (...a) => segSet(...a), focus: (k) => focus(k), ago, clock, hidden: (id) => hiddenHosts.has(id) });
+
   async function saveBoard() {
     holdBoardUntil = Date.now() + 4000;
     const r = await post('/api/board', { board }).catch(() => null);
@@ -1118,7 +1160,8 @@
       const r = await post('/api/focus', { key });
       mark(key, r.ok ? 'ok' : 'fail', 1200);
       if (!r.ok) toast(T('focusFail', { err: (await r.json().catch(() => ({}))).error || r.status }));
-    } catch { mark(key, 'fail', 1200); toast(T('noServer')); }
+      return r.ok;
+    } catch { mark(key, 'fail', 1200); toast(T('noServer')); return false; }
   }
 
   // ---- 누르기 = 전환·폴더 열기 / 꾹 누르기 = 흔들기 / 좌우로 밀기 = 페이지 / ✎ = 설정 ----
@@ -1501,7 +1544,7 @@
     paintRemote();
     paintLines();
     segSet('sSize', S.size);
-    $('sIdle').checked = S.hideIdle;
+    $('sIdle').checked = S.hideIdle; away.paintSettings();
     $('sSound').checked = S.sound;
     usage.paintSettings(); paintBar(); alerts.paint();
   }

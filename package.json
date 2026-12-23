@@ -6,7 +6,7 @@
   "bin": { "agentduck": "bin/agentduck.mjs", "agentd": "bin/agentduck.mjs" },
   "files": ["bin", "lib", "public", "orca-plugin", "!orca-plugin/images", "README.md"],
   "engines": { "node": ">=22" },
-  "scripts": { "start": "node bin/agentduck.mjs", "test": "node test/push.mjs && node test/smoke.mjs" },
+  "scripts": { "start": "node bin/agentduck.mjs", "test": "node test/push.mjs && node test/away.mjs && node test/smoke.mjs" },
   "keywords": ["orca", "stream-deck", "ai-agents", "claude-code", "codex", "dashboard", "ipad", "tablet", "coding-agents"],
   "license": "MIT"
 }

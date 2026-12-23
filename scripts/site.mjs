@@ -9,7 +9,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROO
 export function build() {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT);
-  for (const f of ['icon.svg', 'icon.png', 'lang.js', 'qr.js', 'themes.js', 'usage.js', 'alerts.js']) cpSync(join(ROOT, 'public', f), join(OUT, f));
+  for (const f of ['icon.svg', 'icon.png', 'lang.js', 'qr.js', 'themes.js', 'usage.js', 'alerts.js', 'away.js']) cpSync(join(ROOT, 'public', f), join(OUT, f));
   for (const f of ['index.html', 'demo.js']) cpSync(join(ROOT, 'site', f), join(OUT, f));
   // 보드는 그대로 쓰고, 하위 경로(GitHub Pages)에서 열리게 주소만 상대 경로로 바꾸고 가짜 서버를 끼운다
   const src = readFileSync(join(ROOT, 'public', 'index.html'), 'utf8');
@@ -18,7 +18,7 @@ export function build() {
   writeFileSync(join(OUT, 'board.html'), src
     .replace(tag, '<script src="lang.js"></script>\n<script src="demo.js"></script>')
     .replace(/<link rel="manifest"[^>]*>\n/, '')
-    .replaceAll('"/icon.svg"', '"icon.svg"').replace('"/icon.png"', '"icon.png"').replace('src="/themes.js"', 'src="themes.js"').replace('src="/qr.js"', 'src="qr.js"').replace('src="/usage.js"', 'src="usage.js"').replace('src="/alerts.js"', 'src="alerts.js"'));
+    .replaceAll('"/icon.svg"', '"icon.svg"').replace('"/icon.png"', '"icon.png"').replace('src="/themes.js"', 'src="themes.js"').replace('src="/qr.js"', 'src="qr.js"').replace('src="/usage.js"', 'src="usage.js"').replace('src="/alerts.js"', 'src="alerts.js"').replace('src="/away.js"', 'src="away.js"'));
 }
 
 build();

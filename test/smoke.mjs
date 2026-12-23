@@ -310,6 +310,8 @@ try {
     assert.equal(w.I18N.lang, 'ko', '브라우저 언어 중 지원하는 첫 언어');
     const { en, ...rest } = w.I18N.LANGS;
     for (const [l, d] of Object.entries(rest)) assert.deepEqual(Object.keys(d).sort(), Object.keys(en).sort(), `${l} 문구 키가 영어와 같아야 함`);
+    const awayJs = readFileSync(join(ROOT, 'public', 'away.js'), 'utf8');
+    for (const [, k] of awayJs.matchAll(/'(aw[A-Z]\w+)'/g)) assert.ok(k in en || html.includes(`id="${k}"`), `away.js 문구 ${k}`);
     const used = [...html.matchAll(/\bT\('(\w+)'|data-th?="(\w+)"/g)].map((m) => m[1] || m[2])
       .concat([...html.matchAll(/data-ta="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((p) => p.split(':')[1])));
     assert.ok(used.length > 100);
@@ -363,7 +365,7 @@ try {
   }
 
   check('정적 파일');
-  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
+  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'away.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.png')).headers.get('content-type'), 'image/png');
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
