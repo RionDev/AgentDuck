@@ -146,6 +146,43 @@ try {
   assert.equal(r.how, 'activate');
   assert.match(calls(), /worktree activate --worktree id:r5::C:\/git\/chat/);
 
+  check('정해 둔 문구 보내기: 끝난 세션, 빈 입력창, 저장한 문구만');
+  {
+    const { inputState, cleanPhrases, tellsDraft } = await import('../lib/say.mjs');
+    const L = '─'.repeat(60), cl = (input, ...foot) => ({ source: 'screen', tail: ['⏺ ok', L, input, L, '  status', ...foot] });
+    const cx = (input, ...above) => ({ source: 'screen', tail: ['• ok', ...above, input, '  gpt · ~/app'] });
+    const is = (type, scr, want, why) => assert.equal(inputState(type, scr), want, why);
+    is('claude', cl('❯'), 'ready'); is('claude', cl('❯ Try "fix lint errors"'), 'ready'); is('claude', cl('❯ run the tests'), 'ghost', '흐린 제안');
+    is('claude', { ...cl('❯'), draft: 'half' }, 'draft', '쓰다 만 글'); is('claude', cl('❯', '  esc to interrupt'), 'busy', '일하는 중');
+    is('claude', cl('! ls'), 'busy', '명령 모드'); is('claude', { ...cl('❯'), source: 'stream' }, 'busy'); is('claude', { source: 'screen', tail: ['$ '] }, 'busy', '셸');
+    is('claude', { source: 'screen', tail: [L, ' Do you want to proceed?', ' ❯ 1. Yes', ' esc to cancel'] }, 'busy', '확인 창');
+    is('codex', cx('› Ask Codex to do anything'), 'ready'); is('codex', cx('›'), 'ready'); is('codex', cx('› Ask Codex to do anything', '• Working (1s • esc to interrupt)'), 'busy');
+    is('codex', { source: 'screen', tail: ['› 1. Yes, proceed (y)', '  2. No', '  3. x'] }, 'busy', '메뉴');
+    assert.deepEqual(['1.4.317', '1.4.318', '1.5.0', '2.0.0', '1.3.999', ''].map(tellsDraft), [false, true, true, true, false, false]);
+    assert.deepEqual(cleanPhrases([' a ', 'a', 'b']), ['a', 'b']);
+    for (const bad of ['a', [''], ['a\nb'], ['\x1b'], [1], ['x'.repeat(201)], Array(13).fill('a')]) assert.equal(cleanPhrases(bad), null);
+
+    const st0 = await get('/api/state'), K = st0.tiles.find((t) => t.worktreeId.startsWith('r2::') && t.state === 'done').key, W = st0.tiles.find((t) => t.worktreeId.startsWith('r2::') && t.state === 'working').key;
+    const screen = (o) => writeFileSync(env.FAKE_ORCA_SCREEN, JSON.stringify(o)), sent = () => (calls().match(/terminal\.send .*/g) || []), go = (key, text) => post('/api/say', { key, text });
+    assert.equal(st0.say, false, '기본은 꺼짐');
+    assert.equal((await go(K, 'go on')).status, 403);
+    for (const bad of [{ say: 'yes' }, { phrases: ['a\nb'] }]) assert.equal((await post('/api/settings', bad)).status, 400);
+    assert.equal((await post('/api/settings', { say: true, phrases: ['go on', 'commit'] })).status, 200);
+    screen({ h3: cl('❯').tail });
+    assert.equal((await go(K, 'rm -rf /')).status, 400, '저장한 문구가 아니면 안 보냄');
+    assert.equal((await go(W, 'go on')).status, 409, '일하는 세션에는 안 보냄');
+    screen({ h3: { tail: cl('❯').tail, draft: 'half' } });
+    const dr = await go(K, 'go on'); assert.equal(dr.status, 409); assert.equal((await dr.json()).code, 'draft');
+    screen({ h3: ['$ '] }); assert.equal((await go(K, 'go on')).status, 409, '셸에는 안 보냄');
+    assert.deepEqual(sent(), []);
+    screen({ h3: cl('❯').tail });
+    assert.deepEqual((await Promise.all([go(K, 'go on'), go(K, 'go on')])).map((r) => r.status).sort(), [200, 409], '동시에 두 번 눌러도 한 번만');
+    assert.deepEqual(sent(), ['terminal.send h3 "go on" local enter']);
+    const saved = JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8'));
+    assert.deepEqual([saved.say, saved.phrases], [true, ['go on', 'commit']]);
+    assert.equal((await post('/api/settings', { say: false })).status, 200);
+  }
+
   check('허용·거부: 확인 창 읽기');
   const B = '─'.repeat(60), D = '╌'.repeat(60), FOOT = [' tab to amend · ctrl+x r to report unwanted prompt · esc to cancel'];
   const bash = (...cmd) => ['❯ run it', B, ' Bash command', ' Say what it does', D, ...cmd.map((c) => ' │ ' + c), D, ' Do you want to proceed?', ' ❯ 1. Yes', '   2. Yes, and switch to auto mode', '   3. No', ...FOOT];
@@ -199,7 +236,7 @@ try {
     assert.equal((await post('/api/answer', { key: K, id: ask.id, allow: true })).status, 409, '그 사이 다른 요청이 뜨면 안 보냄');
     screen({ h1: ['$ '], mh1: bash('git push') });
     assert.equal((await post('/api/answer', { key: K, id: ask.id, allow: true })).status, 409, '요청이 없어졌으면 안 보냄');
-    assert.deepEqual(sent(), []);
+    assert.ok(!sent().some((l) => /h1 /.test(l)));
     screen({ h1: bash('npm run deploy'), mh1: bash('git push') });
     assert.equal((await post('/api/answer', { key: K, id: ask.id })).status, 400, '허용인지 거부인지 없으면 안 보냄');
     assert.equal((await post('/api/answer', { key: K, id: ask.id, allow: true })).status, 200);
@@ -208,7 +245,7 @@ try {
     const M = by['m1::/Users/me/git/app'].key, ma = await (await post('/api/ask', { key: M })).json();
     assert.equal(ma.text, 'git push');
     assert.equal((await post('/api/answer', { key: M, id: ma.id, allow: true })).status, 200);
-    assert.deepEqual(sent(), ['terminal.send h1 "1" local', 'terminal.send h1 "\\u001b" local', 'terminal.send mh1 "1" env-mac'], '허용은 1, 거부는 Esc, 원격은 그 PC 로');
+    assert.deepEqual(sent().filter((l) => /h1 /.test(l)), ['terminal.send h1 "1" local', 'terminal.send h1 "\\u001b" local', 'terminal.send mh1 "1" env-mac'], '허용은 1, 거부는 Esc, 원격은 그 PC 로');
     assert.equal((await post('/api/ask', { key: by['r5::C:/git/chat'].key })).status, 409, '기다리는 요청이 없는 세션');
     assert.equal(JSON.parse(readFileSync(join(tmp, 'home', 'config.json'), 'utf8')).approve, true, '설정 파일에 저장');
     assert.equal((await post('/api/settings', { approve: false })).status, 200);

@@ -42,7 +42,7 @@
     function paint(usage) {
       if (usage) list = usage.filter((p) => APPS[p.id]);
       const top = list.filter((p) => p.limits.length).map((p) => [p.id, chosen(p.limits)]);
-      html = top.map(([id, ls2]) => `<span class="pv"><span class="nm">${APPS[id]}</span><span class="lims">${ls2.map(limHtml).join('')}</span></span>`).join('');
+      html = top.map(([id, ls2]) => `<span class="pv" style="--n:${ls2.length}"><span class="nm">${APPS[id]}</span><span class="lims">${ls2.map(limHtml).join('')}</span></span>`).join('');
       wrap.hidden = !top.length;
       btn.className = `use s-${O.shape}`; put(btn, html);
       btn.setAttribute('aria-label', `${T('uTitle')}: ${top.map(([id, l]) => `${APPS[id]} ${l.map((x) => `${x.win} ${T(O.val === 'left' ? 'uLeftN' : 'uUsedN', { n: amount(x.used) })}`).join(', ')}`).join(' / ')}`);
@@ -57,7 +57,7 @@
         + `<p class="use-foot">${ago ? T('uChecked', { n: ago }) : T('uCheckedNow')}</p>`);
     }
 
-    // 하단 바 자리 맞추기. 값은 숨기지 않는다: 한 줄 → 간격을 좁혀 한 줄(tight) → 한 줄에서 서비스를 하나씩 → 사용량을 윗줄로 → PC 표시도 윗줄로
+    // 하단 바 자리 맞추기. 값은 숨기지 않는다: 폭을 채운 한 줄(row1) → 아주 좁으면 간격을 줄이고(tight) → 사용량을 윗줄로 → PC 표시도 윗줄로
     function fit() {
       const pv = [...btn.children], hid = wrap.hidden || wrap.classList.contains('out'), has = (c) => bar.classList.contains(c);
       // 윗줄로 올린 것을 뺀 나머지가 한 줄에 들어가는지 (줄바꿈과 상관없이 폭을 더해서 본다)
@@ -65,7 +65,8 @@
         const st = getComputedStyle(bar), gap = parseFloat(st.columnGap), els = [...bar.children].filter((e) => e.getClientRects().length && !(e === wrap && has('strip')) && !(e.id === 'hosts' && has('hosts-up')));
         return els.reduce((n, e) => n + (e.className === 'sp' ? 0 : e.getBoundingClientRect().width) + gap, -gap) <= bar.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) + .5;
       };
-      const ok = () => (has('strip') ? [btn, ...pv].every((e) => e.scrollWidth <= e.clientWidth) : row());
+      const right = () => Math.max(...[...bar.children].map((e) => e.getBoundingClientRect().right)) <= bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) + .5;
+      const ok = () => (has('row1') ? right() : has('strip') ? [btn, ...pv].every((e) => e.scrollWidth <= e.clientWidth) : row());
       const show = (n) => {
         pages = Math.ceil(pv.length / n); page = Math.min(page, pages - 1);
         const at = (i) => Math.floor(i / n);
@@ -77,9 +78,20 @@
       };
       // 어느 쪽을 보든 나누는 수가 같도록 모든 쪽이 들어가는지 본다
       const all = (n) => { const keep = page, cnt = Math.ceil(pv.length / n); let y = true; for (page = 0; page < cnt && y;) { const p = page; show(n); y = ok(); page = p + 1; } page = keep; return y; };
-      const n = Math.min(2, pv.length), set = (...c) => { bar.classList.remove('hosts-up', 'fit-pc', 'strip', 'tight'); bar.classList.add(...c); };
+      const n = Math.min(2, pv.length), set = (...c) => { bar.classList.remove('row1', 'h2', 'h3', 'hosts-up', 'fit-pc', 'strip', 'tight'); bar.classList.add(...c); };
       const up = hid ? [] : ['strip'];
       // 휴대폰은 늘 사용량을 윗줄에 둔다
+      // 한 줄: 사용량이 남는 폭을 모두 채운다. 모자라면 호스트를 두 줄·세 줄로 쌓고(h2·h3), 그래도 모자라면 서비스를 하나씩
+      const wide = !matchMedia('(max-width: 480px)').matches;
+      if (wide) {
+        set('row1');
+        for (const [k, h2] of hid ? [[0, 0], [0, 1], [0, 2]] : [[n, 0], [n, 1], [n, 2], [1, 1], [1, 2]]) {
+          bar.classList.toggle('h2', h2 === 1); bar.classList.toggle('h3', h2 === 2);
+          if (k ? all(k) : right()) { if (k) show(k); return; }
+        }
+      }
+      // 아주 좁은 창: 예전처럼 간격을 줄이고, 안 되면 윗줄로
+      set();
       if (!hid && !matchMedia('(max-width: 480px)').matches) for (const [k, ...c] of [[n], [n, 'tight'], [1, 'tight']]) { set(...c); if (all(k)) return show(k); }
       for (const c of [[], ['hosts-up'], ['hosts-up', 'fit-pc']]) { set(...up, ...c); if (row()) break; }
       if (!hid) show(all(n) ? n : 1);

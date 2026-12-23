@@ -16,9 +16,10 @@ const screens = () => { try { return JSON.parse(fs.readFileSync(process.env.FAKE
 class RuntimeClient {
   constructor(dir, timeout, pairing, env) { this.env = env; }
   async call(method, p) {
-    if (method === 'terminal.read') return { ok: true, result: { terminal: { handle: p.terminal, source: p.screen ? 'screen' : 'stream', tail: screens()[p.terminal] || [] } } };
+    if (method === 'terminal.read') return { ok: true, result: { terminal: { handle: p.terminal, source: p.screen ? 'screen' : 'stream', tail: [].concat(screens()[p.terminal]?.tail ?? screens()[p.terminal] ?? []), ...(screens()[p.terminal]?.draft && { draft: screens()[p.terminal].draft }) } } };
+    if (method === 'status.get') return { ok: true, result: { appVersion: '1.4.318' } };
     if (method === 'terminal.send') {
-      log(`desktop terminal.send ${p.terminal} ${JSON.stringify(p.text)} ${this.env || 'local'}`);
+      log(`desktop terminal.send ${p.terminal} ${JSON.stringify(p.text)} ${this.env || 'local'}${p.enter ? ' enter' : ''}`);
       return { ok: true, result: { send: { handle: p.terminal, accepted: true, bytesWritten: 1 } } };
     }
     if (method === 'terminal.list' && this.env) return cli(['terminal', 'list', '--worktree', p.worktree, '--environment', this.env]);

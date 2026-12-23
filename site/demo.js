@@ -30,7 +30,7 @@
   }));
   const [d1, d2] = tiles.filter((t) => t.repo === 'docs').map((t) => t.key);
   let board = { folders: { fdocs: { name: L('Docs', '문서'), keys: [d1, d2] } }, grids: {} };
-  let remoteSec = 3, approve = false; // 허용·거부는 실제처럼 꺼진 채로, 설정에서 켜 볼 수 있다
+  let remoteSec = 3, approve = false, say = false, phrases = []; // 허용·거부는 실제처럼 꺼진 채로, 설정에서 켜 볼 수 있다
   const askOf = (t) => (approve && t.state === 'needs_input' && t.repo === 'shop-web' ? { tool: 'Bash', text: 'npx prisma migrate dev --name add_checkout' } : undefined);
   const lim = (win, min, used, inMin, model = '') => ({ win, min, model, used, resetsAt: now + inMin * M });
   const usage = [
@@ -40,9 +40,9 @@
   const away = []; // 비운 사이 요약의 재료 (서버의 lib/away.mjs 대신)
   const view = () => {
     const n = (s) => tiles.filter((t) => t.state === s).length;
-    return { now: Date.now(), pc: 'demo', remoteSec, approve, board, usage, away,
+    return { now: Date.now(), pc: 'demo', remoteSec, approve, say, phrases, board, usage, away,
       hosts: HOSTS.map(([id, name]) => ({ id, name, remote: id !== 'local', up: true, error: '' })),
-      tiles: tiles.map((t) => ({ ...t, ask: askOf(t), agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
+      tiles: tiles.map((t) => ({ ...t, ask: askOf(t), say: t.state === 'done', agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
       counts: { needs_input: n('needs_input'), error: n('error'), working: n('working'), done: n('done') } };
   };
   // PC 성능: 물을 때마다 조금씩 움직인다
@@ -76,8 +76,9 @@
     if (path === '/api/focus' && t) { tiles.forEach((x) => { x.active = x === t; }); t.unread = false; }
     if (path === '/api/meta' && t) { if ('comment' in b) t.comment = b.comment; if (b.status) t.status = b.status; }
     if (path === '/api/board') board = b.board;
-    if (path === '/api/settings') { if ('approve' in b) approve = b.approve; else remoteSec = b.remoteSec; }
+    if (path === '/api/settings') { if ('approve' in b) approve = b.approve; else if ('say' in b || 'phrases' in b) { say = b.say ?? say; phrases = b.phrases ?? phrases; } else remoteSec = b.remoteSec; }
     if (path === '/api/ask') return new Response(JSON.stringify(t && askOf(t) ? { ...askOf(t), id: 'demo' } : {}), { status: t && askOf(t) ? 200 : 409 });
+    if (path === '/api/say' && t) set(t, 'working');
     if (path === '/api/answer' && t) set(t, b.allow ? 'working' : 'done');
     setTimeout(push, 60);
     return new Response(JSON.stringify(path === '/api/state' ? view() : path === '/api/perf' ? perf(url.includes('top=1')) : { ok: true, how: 'switch' }), { headers: { 'content-type': 'application/json' } });

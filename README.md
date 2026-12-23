@@ -101,7 +101,7 @@ Positions and folders are saved on the PC and shared by every device.
   Agents can write it too: `orca worktree set --worktree active --comment "3/5 · writing tests"`
 - **Settings → Tiles**: choose what goes on the title, second and bottom lines, such as session name, branch, tab name, folder, repo, note, task status and host. Tap an item to move it, or drag it. The preview updates as you go.
 - **Settings → Theme**: 12 themes, including One Dark Pro, Dracula, Tokyo Night, Catppuccin, Nord, Gruvbox, Monokai, GitHub and Solarized. **Show states as shapes too** adds a mark to each state for people who find the colors hard to tell apart.
-- **Settings → Bottom bar**: put items on the left, center or right of the bar, or take them out, the same way as tile lines. It also has the usage options: the bar shows how much of your Claude, Codex and other limits is used, for the accounts signed in to Orca. Choose 5h, 7d or all, a ring, bar or number, used or left, and the time until reset. Tap it for details. Only percentages and reset times reach the board, never account details.
+- **Settings → Bottom bar**: choose which items the bar shows and in what order, the same way as tile lines. It also has the usage options: the bar shows how much of your Claude, Codex and other limits is used, for the accounts signed in to Orca. Choose 5h, 7d or all, a ring, bar or number, used or left, and the time until reset. Tap it for details. Only percentages and reset times reach the board, never account details.
 - **Settings → General → Allow or deny from the board** (off by default): when Claude or Codex asks for permission, the tile gets a **Review request** button. It shows the request as it appears on the Orca screen, with **Allow** and **Deny**. Agent.D reads the screen again before answering and sends nothing if the request has changed. Deny stops what the session is doing. Works for commands, file edits (the board shows the path, not the changes) and web page reads in Claude, and commands in Codex. Questions, plan approvals and anything else are answered in Orca.
 - The board follows your browser's language (English or Korean). Change it in **Settings → General**.
 - **Settings → Board** sets the grid (4×3, 2×5 …), tile size (S, M, L, fit to screen, which keeps the tile ratio), order (fixed slots or most urgent first), and hiding idle sessions, per device.
@@ -135,6 +135,13 @@ If you don't touch the board for 10 minutes and something finishes or gets stuck
 - Tap it for the list: what is waiting now, longest first, then what finished and when. Tap a session to open it in Orca; the list stays open for the next one.
 - It counts time without touching *this board*, so it also appears if you were busy at the PC. Choose 10 minutes, 30 minutes, 1 hour or off in **Settings → Board**.
 - The PC remembers the last 24 hours in memory only, and starts over when Agent.D restarts. The list has names, states and times, never conversations.
+
+### Saved phrases
+
+Turn on **Settings → General → Send saved phrases** and list a few prompts such as "Continue" or "Run the tests". Finished Claude and Codex sessions then get a send button on their tile. Tap it, pick a phrase, and Agent.D sends it to that session.
+
+- It's off by default, and only the phrases in the list can be sent. Any device that has your board's link can edit the list.
+- Nothing is sent if the session is working, is showing another prompt, or has unfinished text in its input box.
 
 ### PC performance
 

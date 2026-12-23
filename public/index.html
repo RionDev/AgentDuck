@@ -172,14 +172,19 @@
   #ask .row .btn { height: 56px; font-size: 16px; }
   #ask .row { margin-top: 16px; }
   #ask .cmd:empty { display: none; }
-  #ask .open { display: block; width: 100%; height: 44px; margin-top: 8px; border: 0; background: none; color: var(--dim); font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 10px; }
-  #ask .open:hover { background: var(--raised); color: var(--text); }
+  .say-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 16px; max-height: 50vh; overflow: auto; } .say-list .btn { height: auto; min-height: 56px; padding: 8px 12px; font-size: 16px; white-space: normal; overflow-wrap: anywhere; }
+  #say .hint.bad { color: var(--err); }
+  .phrases { display: grid; gap: 8px; margin: 4px 0 16px; } .phrases[hidden] { display: none; } .phrases > div { display: flex; gap: 8px; }
+  .phrases input { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; margin: 0; } .phrases .icon-btn { flex: none; width: 44px; height: 44px; } #sPhrases .btn.small { flex: none; height: 44px; margin: 0; }
+  :is(#ask, #say) .open { display: block; width: 100%; height: 44px; margin-top: 8px; border: 0; background: none; color: var(--dim); font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 10px; }
+  :is(#ask, #say) .open:hover { background: var(--raised); color: var(--text); }
   #ask .hint.bad { color: var(--err); }
   /* 키별 설정 */
   .t-edit { position: absolute; top: calc(var(--fs) * .35); right: calc(var(--fs) * .35); width: max(28px, calc(var(--fs) * 2)); height: max(28px, calc(var(--fs) * 2));
     border-radius: 8px; border: 0; background: transparent; color: var(--mute);
     display: grid; place-items: center; padding: 0; cursor: pointer; z-index: 1; transition: background-color .15s var(--ease), color .15s var(--ease); }
   .t-edit .ic { width: max(14px, calc(var(--fs) * .95)); height: max(14px, calc(var(--fs) * .95)); }
+  .t-say { right: calc(var(--fs) * .35 + max(28px, var(--fs) * 2) + 4px); } .tile:has(> .t-say) .t-state { padding-right: calc(max(28px, var(--fs) * 2) * 2); }
   .t-edit:hover { background: var(--raised); color: var(--text); }
   body.jiggle .t-edit { display: none; }
   .empty { grid-column: 1/-1; text-align: center; color: var(--dim); padding: 64px 24px; font-size: 15px; }
@@ -463,6 +468,19 @@
     .bar.tight { gap: 6px; } .bar.tight .pcb { gap: 6px; font-size: 14px; } .bar.tight .use { gap: 8px; padding: 0 8px; font-size: 14px; } .bar.tight .use .pv, .bar.tight .use .lims { gap: 6px; } .bar.tight .use .lim { gap: 4px; }
     .bar.tight .use .ub { width: 68px; padding: 0 5px; gap: 3px; font-size: 13px; } .bar.tight .use .tm { font-size: 12px; } .bar.tight .use .ring { width: 28px; height: 28px; font-size: 10px; }
   }
+  /* 한 줄: 고정 폭 항목 + 남는 폭을 모두 채우는 사용량 */
+  .bar.row1 { gap: 8px; padding-bottom: 10px; } .bar.row1:has(> :is(.uw:not([hidden]), .hosts:not(:empty)):not(.out)) > .sp { display: none; }
+  .bar.row1 > .pcb:not(:disabled) { width: 164px; height: 52px; padding: 0 8px; box-sizing: border-box; } .bar.row1 .pcb .hname { flex: 1; max-width: none; min-width: 0; text-align: left; }
+  .bar.row1 > .counts { width: 76px; box-sizing: border-box; font-size: 15px; line-height: 22px; }
+  .bar.row1 > :is(.icon-btn, .done-btn) { height: 52px; } .bar.row1 > .icon-btn { width: 52px; }
+  .bar.row1 > .hosts { display: grid; grid-auto-flow: column; grid-auto-columns: 118px; height: 52px; box-sizing: border-box; } .bar.row1 > .hosts:is(.out, :empty) { display: none; } .bar.row1 > .hosts .host { width: 100%; height: 100%; min-width: 0; box-sizing: border-box; padding: 0 10px; justify-content: flex-start; } .bar.row1 .host .hname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar.row1.h2 > .hosts { grid-template-rows: 1fr 1fr; } .bar.row1.h2 > .hosts .host { height: 25px; font-size: 13px; }
+  .bar.row1.h3 > .hosts { grid-template-rows: repeat(3, minmax(0, 1fr)); } .bar.row1.h3 > .hosts .host { font-size: 12px; line-height: 16px; }
+  .bar.row1 > .uw:not([hidden]):not(.out) { display: flex; flex: 1 0 auto; } .bar.row1 .use.use { flex: 1 0 auto; height: 52px; padding: 0 12px; gap: 14px; }
+  .bar.row1 .use .pv { flex: var(--n) 0 auto; gap: 8px; } .bar.row1 .use .lims { flex: 1 0 auto; gap: 8px; } .bar.row1 .use .lim { flex: 1 0 0; min-width: max-content; }
+  .bar.row1 .use.s-bar .lim { flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; min-width: 66px; } .bar.row1 .use.s-bar .ub { width: auto; height: 24px; box-sizing: border-box; padding: 0 6px; font-size: 14px; } .bar.row1 .use.s-bar .tm { font-size: 13px; line-height: 17px; text-align: center; }
+  .bar.row1 .use:is(.s-ring, .s-num) .lim { justify-content: center; gap: 6px; } .bar.row1 .use:is(.s-ring, .s-num) .tx { flex-direction: column; align-items: flex-start; gap: 0; line-height: 20px; } .bar.row1 .use:is(.s-ring, .s-num) .tm { font-size: 13px; line-height: 17px; } .bar.row1 .use .ring { width: 36px; height: 36px; font-size: 12px; }
+  .bar.row1:has(> .uw[hidden], > .uw.out) > .hosts:not(:empty) { flex: 1; grid-auto-columns: minmax(0, 1fr); }
   .bar.fit-pc .pcb .hname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .bar.fit-pc .pcb .ic { margin-left: -2px; }
   .bar .hosts { gap: 0; flex-wrap: nowrap; border: 1px solid var(--line); border-radius: 8px; } .bar .hosts:empty { display: none; }
   .bar .hosts .host { height: 30px; padding: 0 10px; gap: 6px; border: 0; border-radius: 7px; } .bar .hosts .host.off { text-decoration: line-through; }
@@ -569,6 +587,13 @@
   </form>
 </dialog>
 
+<dialog id="say" aria-labelledby="yTitle" aria-describedby="yHint">
+  <h2 id="yTitle"></h2>
+  <div class="say-list" id="yList"></div>
+  <p class="hint" id="yHint" aria-live="polite"></p>
+  <button type="button" class="open" id="yOpen" data-t="openOnPc"></button>
+</dialog>
+
 <dialog id="ask" aria-labelledby="aTitle" aria-describedby="aHint">
   <h2 id="aTitle"></h2>
   <div class="sub" id="aSub"></div>
@@ -654,6 +679,8 @@
           <div class="seg" id="sRemote" role="radiogroup" aria-labelledby="lRemote"><button type="button" data-v="2"></button><button type="button" data-v="3"></button><button type="button" data-v="5"></button><button type="button" data-v="10"></button></div>
           <p class="hint" id="sRemoteHint" aria-live="polite"></p></div>
         <label class="opt switch"><span><span data-t="sAsk"></span><small id="hAsk" data-t="sAskSub"></small></span><input type="checkbox" role="switch" id="sAsk" aria-describedby="hAsk"></label>
+        <label class="opt switch"><span><span data-t="sSay"></span><small id="hSay" data-t="sSaySub"></small></span><input type="checkbox" role="switch" id="sSay" aria-describedby="hSay"></label>
+        <div class="phrases" id="sPhrases" hidden></div>
       </section>
     </div>
     <div id="chipMenu" popover role="menu"></div>
@@ -798,26 +825,29 @@
     } catch { return structuredClone(DEF_LINES); }
   };
   S.lines = readLines();
-  // 하단 바: 자리(왼쪽·가운데·오른쪽)마다 보여 줄 항목 (기기별). PC 고르기와 설정은 뺄 수 없다
+  // 하단 바: 한 줄에 순서대로 보여 줄 항목 (기기별). PC 고르기와 설정은 뺄 수 없다
   const BAR_EL = { pc: 'pcBtn', counts: 'counts', usage: 'useWrap', hosts: 'hosts', link: 'linkBtn', set: 'setBtn' };
   const BAR_ITEMS = { pc: T('bPc'), counts: T('bCounts'), usage: T('uTitle'), hosts: T('bHosts'), ...(CAN_LINK && { link: T('bLink') }), set: T('settings') };
-  const ZONES = [['left', T('zLeft')], ['mid', T('zMid')], ['right', T('zRight')]], BAR_LOCK = { pc: 'left', set: 'right' };
-  const DEF_BAR = { left: ['pc', 'counts', 'usage'], mid: [], right: [...(CAN_LINK ? ['link'] : []), 'set'] };
+  const ZONES = [['row', T('zRow')]], BAR_LOCK = { pc: 'row', set: 'row' };
+  const DEF_BAR = { row: ['pc', 'counts', 'usage', ...(CAN_LINK ? ['link'] : []), 'set'] };
   S.bar = (() => {
     let v = null; try { v = JSON.parse(ls.get('barItems') || 'null'); } catch {}
-    const out = {}, used = new Set();
-    if (!v || typeof v !== 'object') { Object.assign(out, structuredClone(DEF_BAR)); if (ls.get('use_show') === '0') out.left.pop(); return out; } // 0.0.12 의 "아래 줄에 보기" 끔을 이어받는다
-    for (const [z] of ZONES) out[z] = (Array.isArray(v[z]) ? v[z] : []).filter((k) => Object.hasOwn(BAR_ITEMS, k) && !used.has(k) && used.add(k));
-    for (const [k, z] of Object.entries(BAR_LOCK)) if (!used.has(k)) out[z].push(k);
-    return out;
+    if (!v || typeof v !== 'object') { const out = structuredClone(DEF_BAR); if (ls.get('use_show') === '0') out.row = out.row.filter((k) => k !== 'usage'); return out; } // 0.0.12 의 "아래 줄에 보기" 끔을 이어받는다
+    // 0.0.19 까지는 왼쪽·가운데·오른쪽으로 나눠 저장했다. 그 순서대로 이어 붙인다
+    const all = v.row ?? [v.left, v.mid, v.right].flatMap((x) => (Array.isArray(x) ? x : []));
+    const row = [...new Set(Array.isArray(all) ? all : [])].filter((k) => Object.hasOwn(BAR_ITEMS, k));
+    if (!row.includes('pc')) row.unshift('pc');
+    if (!row.includes('set')) row.push('set');
+    return { row };
   })();
-  /** 고른 순서대로 하단 바를 다시 늘어놓는다. 자리 사이에는 빈 칸(.sp) */
+  /** 고른 순서대로 하단 바를 다시 늘어놓는다. 끝에 모인 아이콘 버튼 앞에 빈 칸(.sp): 폭을 채울 항목이 없을 때만 쓰인다 */
   function placeBar() {
-    const bar = $('bar'), sp = () => Object.assign(document.createElement('span'), { className: 'sp' });
+    const bar = $('bar'), row = S.bar.row, sp = Object.assign(document.createElement('span'), { className: 'sp' });
     bar.querySelectorAll('.sp').forEach((e) => e.remove());
     const on = new Set(Object.values(S.bar).flat());
     for (const [k, id] of Object.entries(BAR_EL)) $(id).classList.toggle('out', !on.has(k));
-    ZONES.forEach(([z], i) => { if (i) bar.append(sp()); for (const k of S.bar[z]) bar.append(...(k === 'set' ? [$('doneBtn')] : []), $(BAR_EL[k])); });
+    let end = row.length; while (end && ['set', 'link'].includes(row[end - 1])) end--;
+    row.forEach((k, i) => bar.append(...(i === end ? [sp] : []), ...(k === 'set' ? [$('doneBtn')] : []), $(BAR_EL[k])));
   }
   const save = () => { ls.set('tileLines', JSON.stringify(S.lines)); ls.set('barItems', JSON.stringify(S.bar)); ls.set('sort', S.sort); ls.set('hideIdle', S.hideIdle ? '1' : '0'); ls.set('sound', S.sound ? '1' : '0'); ls.set('grid', S.grid); ls.set('size', S.size); };
   const dims = () => { const m = /^(\d+)x(\d+)$/.exec(S.grid); return m ? { cols: +m[1], rows: +m[2] } : null; };
@@ -841,6 +871,7 @@
     left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
     monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
+    send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.500a.5.5 0 0 0-.024.937l7.930 3.180a2 2 0 0 1 1.112 1.110z"/><path d="m21.854 2.147-10.940 10.939"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
@@ -981,6 +1012,7 @@
     return '';
   }
 
+  const sayOk = (t) => !!(data?.say && data.phrases?.length && t.say && !t.offline);
   function tileHtml(t, slot, multi, now) {
     const m = marks.get(t.key); const extra = m && m.until > now ? m.cls : '';
     // 줄마다 설정한 항목. 빈 값과 앞에서 나온 값은 건너뜀
@@ -991,7 +1023,7 @@
     const line = sl.map((x) => x.v).join(' · ');
     const st = t.offline ? T('offline') : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
     return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
-      <button class="t-edit" data-edit="${esc(t.key)}" title="${T('editSession')}" aria-label="${T('editSession')}">${ic('edit')}</button>
+      <button class="t-edit" data-edit="${esc(t.key)}" title="${T('editSession')}" aria-label="${T('editSession')}">${ic('edit')}</button>${sayOk(t) ? `<button class="t-edit t-say" data-say="${esc(t.key)}" title="${T('sayBtn')}" aria-label="${T('sayBtn')}">${ic('send')}</button>` : ''}
       <div class="t-state">${led(t.state)}<span class="st">${esc(st)}</span></div>
       <div class="t-name" title="${esc(title)}">${esc(title)}</div>
       ${t.ask ? `<div class="t-line t-cmd">${esc(t.ask.text || askName(t.ask))}</div><button class="t-ask" data-ask="${esc(t.key)}">${T('askBtn')}</button></section>` : `${line ? `<div class="t-line">${esc(line)}</div>` : ''}
@@ -1142,7 +1174,7 @@
     if (d.board && !drag && Date.now() > holdBoardUntil) board = clone(d.board);
     if (!drag) render();
     if ($('settings').open) paintRemote();
-    checkAsk();
+    checkAsk(); checkSay();
   }
 
   function beep() {
@@ -1260,6 +1292,7 @@
   grid.addEventListener('contextmenu', (e) => e.preventDefault());
   grid.addEventListener('click', (e) => {
     const a = e.target.closest('.t-ask'); if (a) return openAsk(a.dataset.ask);
+    const y = e.target.closest('.t-say'); if (y) return openSay(y.dataset.say);
     const b = e.target.closest('.t-edit'); if (!b) return;
     e.stopPropagation();
     if (b.dataset.fedit) openFolderDlg(b.dataset.fedit); else openDetail(b.dataset.edit);
@@ -1301,6 +1334,34 @@
   $('aOpen').onclick = () => { const k = asking?.key; $('ask').close(); if (k) focus(k); };
   $('ask').addEventListener('close', () => { asking = null; });
   $('ask').addEventListener('click', (e) => { if (e.target === $('ask')) $('ask').close(); });
+
+  // ---- 정해 둔 문구 보내기: 끝난 세션에만. 입력창이 비어 있는지는 서버가 보내기 직전에 화면을 읽어 확인한다 ----
+  let saying = null; // { key, at, busy }
+  function openSay(key) {
+    const t = data.tiles.find((x) => x.key === key); if (!t || !sayOk(t)) return;
+    saying = { key, at: Date.now(), busy: false };
+    $('yTitle').textContent = [t.name, t.tab].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ');
+    $('yList').replaceChildren(...data.phrases.map((p) => Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: p })));
+    $('yHint').textContent = T('sayHint'); $('yHint').classList.remove('bad');
+    $('say').showModal();
+  }
+  // 창을 보는 사이 세션이 다시 일하기 시작했으면 닫는다
+  function checkSay() {
+    if (saying && !saying.busy && $('say').open && !data.tiles.some((x) => x.key === saying.key && sayOk(x))) { $('say').close(); toast(T('sayGone')); }
+  }
+  $('yList').onclick = async (e) => {
+    const b = e.target.closest('button'), a = saying;
+    if (!b || !a || a.busy || Date.now() - a.at < 400) return; // 두 번 누르기로 바로 보내지지 않게
+    const on = (v) => { a.busy = !v; $('yList').querySelectorAll('button').forEach((x) => { x.disabled = !v; }); };
+    on(false); $('yHint').textContent = T('saySending'); $('yHint').classList.remove('bad');
+    const r = await post('/api/say', { key: a.key, text: b.textContent }).catch(() => null), v = r && !r.ok ? await r.json().catch(() => null) : null;
+    if (saying !== a) return;
+    if (r?.ok) { $('say').close(); mark(a.key, 'ok', 1200); toast(T('saySent', { p: b.textContent })); return; }
+    on(true); $('yHint').textContent = T(!r ? 'noServer' : v?.code === 'draft' ? 'sayDraft' : r.status === 409 ? 'sayBusy' : 'sayFail'); $('yHint').classList.add('bad');
+  };
+  $('yOpen').onclick = () => { const k = saying?.key; $('say').close(); if (k) focus(k); };
+  $('say').addEventListener('close', () => { saying = null; });
+  $('say').addEventListener('click', (e) => { if (e.target === $('say')) $('say').close(); });
 
   // ---- 흔들기 (자리 바꾸기·폴더) ----
   function setJiggle(on) {
@@ -1704,22 +1765,23 @@
     $('sPrev').innerHTML = tileHtml({ ...PREVIEW, since: Date.now() - 180000 }, null, true, Date.now());
     lineEdit.paint();
   }
-  /** 하단 바 미리보기: 지금 화면의 바를 그대로 복사한다. 넓은 화면은 가운데 빈 곳을 줄여 글자가 읽히게 */
+  /** 하단 바 미리보기: 지금 화면의 바를 그대로 복사해 줄인다. 폭을 채울 항목이 없으면 빈 곳을 줄여 글자가 읽히게 */
   function paintBarPrev() {
     const box = $('barPrev'), bar = $('bar');
     if (!$('settings').open || !box.clientWidth) return;
     const c = bar.cloneNode(true), cw = box.clientWidth - 8, kids = [...bar.children].filter((e) => e.getClientRects().length && !e.classList.contains('sp'));
     c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
-    const need = bar.matches('.strip, .hosts-up') ? bar.clientWidth : kids.reduce((n, e) => n + e.offsetWidth + 8, 40);
+    const need = bar.matches('.strip, .hosts-up') || !bar.querySelector('.sp')?.getClientRects().length ? bar.clientWidth : kids.reduce((n, e) => n + e.offsetWidth + 8, 40);
     const w = Math.max(need, Math.min(bar.clientWidth, cw / .8));
-    c.style.width = `${w}px`; c.style.zoom = Math.min(1, cw / w);
+    // zoom 은 글자 크기가 폭과 다르게 반올림돼 끝이 잘린다(WebKit)
+    const k = Math.min(1, cw / w); c.style.width = `${w}px`; c.style.transform = `scale(${k})`; c.style.transformOrigin = '0 0'; c.style.marginBottom = `${-bar.offsetHeight * (1 - k)}px`;
     if (box.dataset.html !== c.outerHTML) { box.dataset.html = c.outerHTML; box.replaceChildren(c); }
   }
   function paintBar() { $('pane-usage').classList.toggle('off', !Object.values(S.bar).flat().includes('usage')); barEdit.paint(); paintBarPrev(); }
   // 원격 갱신 간격: 이 PC 서버에 저장되는 유일한 설정
   function paintRemote(bad = false) {
     const none = (data?.hosts.length ?? 0) < 2, h = $('sRemoteHint');
-    segSet('sRemote', String(data?.remoteSec ?? 3)); $('sAsk').checked = !!data?.approve;
+    segSet('sRemote', String(data?.remoteSec ?? 3)); $('sAsk').checked = !!data?.approve; paintPhrases();
     $('sRemote').style.display = none ? 'none' : '';
     h.classList.toggle('bad', bad);
     h.textContent = bad ? T('remoteFail') : none ? T('remoteNone') : T('remoteHint');
@@ -1731,6 +1793,24 @@
     if (ok && data) data.remoteSec = v;
     paintRemote(!ok);
   };
+  // 정해 둔 문구: 이 PC 서버에 저장. 고치는 중(포커스)에는 다시 그리지 않는다
+  function paintPhrases(force = false) {
+    const box = $('sPhrases'), list = data?.phrases || [];
+    $('sSay').checked = !!data?.say; box.hidden = !data?.say;
+    if (!force && box.contains(document.activeElement)) return;
+    box.innerHTML = list.map((p, i) => `<div><input type="text" maxlength="200" value="${esc(p)}" aria-label="${T('phraseN', { n: i + 1 })}" enterkeyhint="done"><button type="button" class="icon-btn" data-i="${i}" aria-label="${T('phraseDel', { p: esc(p) })}">${ic('x')}</button></div>`).join('')
+      + (list.length < 12 ? `<div><input type="text" maxlength="200" id="sPhraseNew" placeholder="${T('phraseNew')}" aria-label="${T('phraseNew')}" enterkeyhint="done"><button type="button" class="btn small" data-add>${T('phraseAdd')}</button></div>` : '');
+  }
+  async function saySet(b) {
+    const ok = await post('/api/settings', b).then((r) => r.ok, () => false);
+    if (ok && data) Object.assign(data, b); else toast(T('remoteFail'));
+    paintPhrases(true); render(); return ok;
+  }
+  const phraseVals = () => [...new Set([...$('sPhrases').querySelectorAll('input')].map((i) => i.value.trim()).filter(Boolean))];
+  $('sSay').onchange = (e) => saySet({ say: e.target.checked, ...(e.target.checked && !data?.phrases?.length && { phrases: T('phraseDef').split('|') }) });
+  $('sPhrases').addEventListener('change', () => saySet({ phrases: phraseVals() }));
+  $('sPhrases').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur?.(); } });
+  $('sPhrases').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) saySet({ phrases: data.phrases.filter((_, i) => i !== Number(b.dataset.i)) }); });
   $('sAsk').onchange = async (e) => {
     const v = e.target.checked;
     const ok = await post('/api/settings', { approve: v }).then((r) => r.ok, () => false);

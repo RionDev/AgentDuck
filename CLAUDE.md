@@ -12,7 +12,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - 버전: 0.0.19 (GitHub Release)
 
 ## 범위 (결정된 것)
-- 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부만 예외 (사용자 결정 2026-12-22, 기본 꺼짐)
+- 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부(2026-12-22)와 정해 둔 문구 보내기(2026-12-23)만 예외 (사용자 결정, 둘 다 기본 꺼짐)
 - 진행도는 Orca worktree 메모(`comment`)를 타일에 보여주는 것으로 대신. 보드에서 메모·작업 상태(`workspaceStatus`)를 고칠 수 있음
 - 구조: 세션 모으기는 Orca 짝 맺기가 맡고, Agent.D 는 Orca 가 도는 PC 에서 실행. 타일을 누르면 **그 PC 의 Orca** 가 바뀐다.
   앉는 PC 가 여럿이면 PC 마다 Agent.D 를 켜고, 외부 보드(iPad)에서 열 PC 를 고른다 (사용자 결정 2026-12-19, 아이콘 하나로)
@@ -31,6 +31,7 @@ lib/hosts.mjs       호스트 발견(environment list) + 폴링(이 PC 1초, 원
 lib/focus.mjs       세션 전환(terminal switch / 원격은 이 PC 앱에 reveal / worktree activate), 메모·상태 변경(worktree set)
 lib/orca-desktop.cjs 상시 작업자 프로세스: Orca 번들 CLI 모듈(RuntimeClient)로 이 PC Orca 앱에 RPC (수 ms, CLI 는 0.5초 남짓)
 lib/approve.mjs     보드에서 허용·거부: 터미널 화면의 확인 창 읽기(`readPrompt`)와 답하기
+lib/say.mjs         정해 둔 문구 보내기: 입력창이 비었는지 화면으로 확인(`inputState`)하고 보내기, 목록 검사(`cleanPhrases`)
 lib/push.mjs        기기 알림(웹 푸시). VAPID 서명·aes128gcm 암호화를 Node crypto 로 직접. 언제 보낼지도 여기(`check`). 키·기기 목록은 데이터 폴더 `push.json`
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 lib/usage.mjs       사용량 한도: Orca `accounts.list` → 퍼센트·기간·초기화 시각만 추림(`toUsage`)
@@ -89,10 +90,15 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 타일 순서: config.json `order` = 처음 본 순서 (자리 없는 타일을 빈칸에 채우는 순서)
 - 사용량 한도: 보드가 열려 있을 때만 1분마다 작업자로 `accounts.list {refreshUsage:false}`(Orca 가 가진 값, 0.2초. 안 되면 CLI `account list`). 값이 10분보다 오래됐을 때만 `{}` 로 새로 읽게 함(2초, 서비스에 요청이 나감).
   응답에 이메일·조직·계정 id 가 있으므로 `toUsage` 가 고른 값만 보드로 보낸다. `unavailable`(로그인 안 함)은 빼고 `error` 는 빈 목록. 아래 줄은 한 번에 두 서비스, 나머지는 `<` `>`·밀기로 넘김.
-- 하단 바 (사용자 결정 2026-12-22): 항목은 설정 "하단 바"에서 타일 내용처럼 고른다(`chipEditor` 를 같이 씀). 기기별 localStorage `barItems` {left, mid, right}, `placeBar` 가 DOM 순서를 맞춘다.
-  PC 고르기(오리+고른 PC 이름, 앱 창에서는 오리만)와 설정은 뺄 수 없음. 상태 개수는 2×2 로 네 개 늘 표시(0 은 흐리게). PC별 세션 표시(호스트 숨김)는 기본으로 바에 없고 설정 → 보드에 있음.
-  페이지 점은 바의 항목이 아니라 바 바로 위에 고정. 자리가 모자라면 `fit` 이 간격·막대를 좁히고(`tight`) → 한 줄에서 서비스를 하나씩(`<` `>`) → 사용량을 윗줄로 → PC별 표시를 윗줄로 (사용자가 두 줄을 싫어함). 휴대폰만 늘 윗줄. 값과 PC 이름은 숨기지 않는다.
-  `fit` 은 화면을 바꾼 직후 폭을 재므로 동작 줄이기 규칙에서 전환을 완전히 끈다(0.01ms 라도 있으면 이전 값이 읽힘). 흔들기 애니메이션만은 그 설정에서도 남긴다
+- 하단 바 (사용자 결정 2026-12-23): 왼쪽·가운데·오른쪽 구분 없이 **한 줄, 순서만** 고른다(`chipEditor` 를 같이 씀). 기기별 localStorage `barItems` {row}, 0.0.19 까지의 {left, mid, right} 는 이어 붙여 읽는다. `placeBar` 가 DOM 순서를 맞춘다.
+  **빈 곳을 두지 않는다**: PC 고르기·상태 개수·원격 호스트·설정은 폭 고정(긴 이름은 `...`), 사용량이 남는 폭을 모두 채운다. 남은 시간은 값 아래. 높이 62px(`row1`).
+  자리가 모자라면 `fit` 이 원격 호스트를 두 줄·세 줄로 쌓고(`h2`·`h3`) → 서비스를 하나씩(`<` `>`) → 그래도 안 되는 아주 좁은 창만 예전 방식(간격 줄이기·윗줄). 휴대폰은 늘 윗줄. 값은 숨기지 않는다.
+  PC 고르기(앱 창에서는 오리만)와 설정은 뺄 수 없음. 상태 개수는 2×2 로 네 개 늘 표시(0 은 흐리게). 페이지 점은 바의 항목이 아니라 바 바로 위에 고정.
+  `fit` 은 화면을 바꾼 직후 폭을 재므로 동작 줄이기 규칙에서 전환을 완전히 끈다(0.01ms 라도 있으면 이전 값이 읽힘). 흔들기 애니메이션만은 그 설정에서도 남긴다.
+  iPad 는 사파리 엔진이라 크롬이 아니라 WebKit(WKWebView)으로 1024×748·768×1004 를 잰다
+- 정해 둔 문구 보내기(`/api/say`, config `say`·`phrases`, 기본 꺼짐, 사용자 결정 2026-12-23): 끝난(done) Claude·Codex 세션에만, 목록의 문구만. 자유 입력은 없음.
+  Orca 는 입력창에 쓰다 만 글이 있으면 그 뒤에 붙여 보낸다(실측 1.4.318). 그래서 보내기 직전에 `terminal.read {screen:true}` 를 읽어 `draft` 가 없고 입력창이 빈 모양일 때만
+  `terminal.send {text, enter, agentPrompt}` 로 보낸다. `draft` 는 1.4.318 에서 확인. 그보다 옛 Orca 는 입력창에 글이 보이면 보내지 않는다
 - 화면 새로 읽기: 홈 화면 앱은 며칠씩 떠 있어 업데이트해도 옛 화면이 남는다. 보드가 30초마다·다시 보일 때 이 페이지를 준 PC 에 `GET /api/ver`(public 파일 지문)를 묻고, 처음 값과 다르면 창이 닫혀 있고 5초 넘게 안 만졌을 때 새로 읽는다
 - 보드 배치: config.json `board` = `{ folders: {id: {name, keys}}, grids: {"4x3"|"auto": {top: {키|"f:<id>": 칸}, inner: {폴더id: {키: 칸}}}} }`.
   보드 화면이 계산해 `POST /api/board` 로 통째로 보내고 서버는 `sanitizeBoard` 로 검사만. 폴더 소속은 하나, 칸은 배열 크기마다.
@@ -118,7 +124,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 버튼 타일(앱 열기·키 조합·명령 실행)은 만들지 않는다 (사용자 결정 2026-12-23)
 - 호스트 이름은 Orca 것이라 보드에서 바꾸지 않는다(사용자 결정 2026-12-22). 화면 이름도 Orca 한국어 화면과 같은 "원격 호스트"
 - 타일 묶음 밖의 남는 자리는 비워 둔다. 케이스처럼 배경·테두리를 넣어 봤으나 붕 떠 보여 뺐다(사용자 결정 2026-12-22)
-- 하단 바는 40px(휴대폰 폭은 32px). 0.0.13 에서 줄였다가 사용자가 작다고 해서 키움. 사용자의 iPad 는 1024×768
+- 사용자의 iPad 는 1024×768
 - 메모·상태: `worktree set --worktree id:<worktreeId> --comment=<값> --workspace-status <id>`
 - 여러 PC(아이콘 하나): 보드는 이 페이지를 준 PC(`agentdKey`) + 추가한 PC 목록(`agentdPcs` [{url: origin, key, name}])을 localStorage 에 두고,
   고른 PC(`agentdCur`)의 주소로 SSE·POST 를 보낸다(다른 출처, CORS). 바꾸면 페이지를 다시 읽는다. 루프백(앱 창)은 늘 자기 서버, PC 버튼 없음.
