@@ -16,10 +16,10 @@ window.createAbout = ({ $, T, esc, base, headers, pcName, pcAddr }) => {
   $('abChk').onclick = async () => {
     if (busy) return;
     busy = true; $('abChk').disabled = true; note(`<span>${esc(T('abChecking'))}</span>`);
-    let d = null, why = '';
-    try { const r = await fetch(`${base}/api/update`, { method: 'POST', headers, body: '{}' }), j = await r.json(); if (r.ok) d = j; else why = j.error || `HTTP ${r.status}`; } catch {}
+    let d = null;
+    try { const r = await fetch(`${base}/api/update`, { method: 'POST', headers, body: '{}' }); d = r.ok ? await r.json() : null; } catch {}
     busy = false; $('abChk').disabled = false;
-    if (!d) note(`<span>${esc(why ? T('abFail', { why }) : T('abGone'))}</span>`, true); // 이유가 없으면 그 PC 에 닿지 못한 것
+    if (!d) note(`<span>${esc(T('abFail'))}</span>`, true);
     else note(d.newer ? how(T('abNewer', { v: d.latest })) : `<span>${esc(T('abLatest'))}</span>`);
   };
   return { load };
