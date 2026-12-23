@@ -33,7 +33,7 @@
 **1. Orca 가 도는 PC 의 터미널에서 실행**
 
 ```bash
-npx github:RionDev/AgentDuck
+npx agentduck
 ```
 
 이 PC 에 주소창 없는 작은 보드 창이 열리고, 터미널에 접속 주소가 나옵니다. 서버는 백그라운드에서 돌아서 터미널을 닫아도 꺼지지 않습니다 (끄기: `agentduck stop`).
@@ -56,7 +56,7 @@ Agent.D 실행 중 (포트 7878, 백그라운드. 끄기: agentduck stop)
 **3. 계속 쓸 거라면 설치**
 
 ```bash
-npm i -g github:RionDev/AgentDuck
+npm i -g agentduck
 agentduck autostart      # 로그인할 때 자동으로 켜기
 ```
 

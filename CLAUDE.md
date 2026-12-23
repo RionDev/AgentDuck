@@ -2,14 +2,14 @@
 
 Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. Orca(stablyai/orca)의 모든 에이전트 세션
 (이 PC + SSH 원격 + 짝 맺은 다른 Orca)을 iPad·PC 앱 모드 창에 타일로 띄우고, 누르면 PC 의 Orca 를 그 세션으로 전환한다.
-사용자: 한국어로 소통. 화면·CLI 는 영어·한국어(기본은 브라우저·셸 언어, 그 외는 영어), 코드 주석·이 문서는 한국어. README 는 영어가 기본(`README.md`), 한국어는 `README.ko.md` (둘을 같이 고친다). GitHub 에 공개 (star 목표). npm 에는 아직 없음.
+사용자: 한국어로 소통. 화면·CLI 는 영어·한국어(기본은 브라우저·셸 언어, 그 외는 영어), 코드 주석·이 문서는 한국어. README 는 영어가 기본(`README.md`), 한국어는 `README.ko.md` (둘을 같이 고친다). GitHub 에 공개 (star 목표). npm 에도 공개(`npx agentduck`).
 
 ## 이름 규칙
 - 화면/문서 표시 이름: `Agent.D` (부제 Agent Duck). 아이콘: 선글라스·턱시도 비밀요원 오리 (`public/icon.svg`). "007"·총구 무늬는 상표라 쓰지 않음
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.21 (GitHub Release)
+- 버전: 0.0.22 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부(2026-12-22)와 정해 둔 문구 보내기(2026-12-23)만 예외 (사용자 결정, 둘 다 기본 꺼짐)
@@ -170,7 +170,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 
 ## 저장소·브랜치
 - GitHub: RionDev/AgentDuck. `main` = 릴리즈, `develop` = 개발. 작업은 develop 에서, 릴리즈 때 develop → main 병합 후 main 에 `v<버전>` 태그
-- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 22·24, 작업당 10분 제한, npm test), `pages.yml` (main 병합 때 라이브 데모 배포: https://riondev.github.io/AgentDuck/). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, Secrets 의 NPM_TOKEN 있으면 npm publish)
+- Actions: `ci.yml` (main 에 병합(push)될 때만 + 수동 실행, 3 OS × Node 22·24, 작업당 10분 제한, npm test), `pages.yml` (main 병합 때 라이브 데모 배포: https://riondev.github.io/AgentDuck/). 기본 브랜치는 main 유지(릴리즈용), `release.yml` (v* 태그 → 버전 확인·테스트·GitHub Release, npm 배포. 토큰 없이 npm 의 trusted publisher(RionDev/AgentDuck, release.yml)로 하고, 이미 npm 에 있는 버전이면 건너뜀)
 - 커밋 작성자는 이 저장소 로컬 설정(GitHub noreply 주소). 전역 git 이메일을 쓰지 않는다
 
 ## 개발/테스트

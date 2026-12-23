@@ -33,7 +33,7 @@ See who is waiting for you at a glance, and tap to jump Orca on your PC straight
 **1. Run it in a terminal on the PC where Orca runs**
 
 ```bash
-npx github:RionDev/AgentDuck
+npx agentduck
 ```
 
 A small board window without an address bar opens on this PC, and the terminal prints the URLs. The server runs in the background, so closing the terminal does not stop it (stop it with `agentduck stop`).
@@ -56,7 +56,7 @@ Use **Add to Home Screen** in your browser to open it full screen like an app.
 **3. Install it if you keep using it**
 
 ```bash
-npm i -g github:RionDev/AgentDuck
+npm i -g agentduck
 agentduck autostart      # start automatically when you log in
 ```
 

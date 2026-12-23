@@ -1,5 +1,5 @@
 # 릴리즈: main 에서 v* 태그(예: v0.1.0)를 올리면 테스트 후 GitHub Release 를 만든다.
-# 저장소 Secrets 에 NPM_TOKEN 이 있으면 npm 에도 배포한다 (없으면 건너뜀).
+# npm 에도 배포한다. 토큰 없이 npm 의 trusted publisher(OIDC)로 하며, 이미 npm 에 있는 버전이면 건너뛴다.
 name: Release
 
 on:
@@ -8,12 +8,11 @@ on:
 
 permissions:
   contents: write
+  id-token: write # npm trusted publishing
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --generate-notes --title "Agent.D $GITHUB_REF_NAME"
       - name: npm 배포
-        if: env.NPM_TOKEN != ''
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if [ "$(npm view "agentduck@$v" version 2>/dev/null)" = "$v" ]; then echo "agentduck@$v 는 이미 npm 에 있음"; exit 0; fi
+          npx -y npm@11 publish --access public
