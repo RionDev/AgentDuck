@@ -27,7 +27,7 @@
     --text: #ededed; --dim: #a1a1a6; --mute: #85858b;
     /* 상태 (램프 안에 앉도록 채도를 낮춤) */
     --need: #f0883e; --err: #e5484d; --work: #6b9cf5; --done: #4cc38a; --idle: #6f6f76; --unread: #b48cff;
-    --a1: #4c7dff; --a2: #39c6e8; --a3: #8a7bff; /* 작업 중 테두리에 흐르는 빛 */
+    --a1: #4c7dff; --a2: #39c6e8; --a3: #8a7bff; --g1: #4c7dff; --g2: #c08cff; --g3: #2fb8a8; /* a: 작업 중 테두리에 흐르는 빛, g: PC 성능 그래프(CPU·메모리·디스크) */
     --gap: 12px;
     --ease: cubic-bezier(.22, 1, .36, 1);
   }
@@ -412,11 +412,11 @@
   .pfr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.6fr)); gap: 0 20px; align-items: center; width: 100%; box-sizing: border-box; height: 40px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; } .pfr + .pfr { border-top: 1px solid var(--line); }
   button.pfr { cursor: pointer; } button.pfr:hover { background: var(--raised); } button.pfr:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 11px; }
   .pfh { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pfc { --c: var(--dim); display: grid; grid-template-columns: auto 44px minmax(0, 1fr); gap: 0 8px; align-items: center; min-width: 0; white-space: nowrap; } .pfc.warn { --c: var(--need); } .pfc.full { --c: var(--err); } .pfc.none { visibility: hidden; }
+  .pfc { --c: var(--dim); display: grid; grid-template-columns: auto 44px minmax(0, 1fr); gap: 0 8px; align-items: center; min-width: 0; white-space: nowrap; } .pfc[data-k=cpu] { --c: var(--g1); } .pfc[data-k=mem] { --c: var(--g2); } .pfc[data-k=disk] { --c: var(--g3); } .pfc.warn { --c: var(--need); } .pfc.full { --c: var(--err); } .pfc.none { visibility: hidden; }
   .pfc b { font-size: 16px; font-weight: 650; color: var(--text); text-align: right; } .pfc b small { margin-left: 1px; font-size: 11px; font-weight: 500; color: var(--dim); } .pfc:is(.warn, .full) b { color: var(--c); }
   .pfg { display: block; height: 6px; border-radius: 3px; background: var(--raised2); overflow: hidden; } .pfg i { display: block; height: 100%; border-radius: 3px; background: var(--c); } .pfg svg { display: none; width: 100%; height: 100%; }
   .pfc.line .pfg { height: 24px; border-radius: 0; background: none; } .pfc.line .pfg i { display: none; } .pfc.line .pfg svg { display: block; }
-  .pfg polyline { fill: none; stroke: var(--c); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .pfg polygon { fill: color-mix(in srgb, var(--c) 18%, transparent); }
+  .pfg polyline { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .pfg polygon { fill: color-mix(in srgb, var(--c) 22%, transparent); }
   .pfn { display: none; font-size: 12px; }
   body.pf-top > .perf { order: -1; margin: 12px 12px 0; }
   /* 왼쪽·오른쪽: PC 마다 위에서 아래로 */

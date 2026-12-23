@@ -443,7 +443,7 @@ try {
     const cr = (a, b) => { const [x, y] = [lum(a) + 0.05, lum(b) + 0.05]; return Math.max(x, y) / Math.min(x, y); };
     assert.equal(w.THEMES.LIST.length, 12);
     for (const { id, c } of w.THEMES.LIST.slice(1)) {
-      assert.equal(Object.values(c).filter((v) => /^#[0-9a-f]{6}$/.test(v)).length, 16, id + ' 색 16개');
+      assert.equal(Object.values(c).filter((v) => /^#[0-9a-f]{6}$/.test(v)).length, 19, id + ' 색 19개');
       for (const k of ['text', 'dim', 'mute', 'need', 'err', 'work', 'done']) assert.ok(cr(c[k], c.key) >= 4.5, `${id} ${k} 대비 ${cr(c[k], c.key).toFixed(1)}`);
     }
   }
