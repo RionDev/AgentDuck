@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.22 (GitHub Release)
+- 버전: 1.0.0 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부(2026-12-22)와 정해 둔 문구 보내기(2026-12-23)만 예외 (사용자 결정, 둘 다 기본 꺼짐)
@@ -51,7 +51,7 @@ public/perf.js      PC 성능 칸(`#perf`)·프로세스 창(`#perfDlg`)·설정
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
-site/               라이브 데모(GitHub Pages): index.html(책상 장면) + demo.js(가짜 서버). 보드는 public/index.html 을 그대로 씀
+site/               라이브 데모(GitHub Pages): index.html(책상 장면) + demo.js(가짜 서버) + og.png(링크 미리보기 그림, 1200×630). 보드는 public/index.html 을 그대로 씀
 scripts/site.mjs    데모 만들기(build → site-dist/)·이 PC 에서 보기(serve, 7979)
 public/icon.svg     아이콘
                     디자인: 흑연 무채색 바탕 + 상태 색 테두리·배경(사용자 요구, 스트림덱 느낌). 입력 대기=배경 깜빡, 작업 중=오로라 테두리(@property --a), 완료+안 읽음=테두리 깜빡. 아이콘은 lucide 선 아이콘(인라인 SVG, `ICON`/`ic()`), 이모지·글리프 금지. 간격 4px 격자, 곡선 하나(--ease)

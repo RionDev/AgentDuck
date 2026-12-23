@@ -10,7 +10,7 @@ export function build() {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT);
   for (const f of ['icon.svg', 'icon.png', 'lang.js', 'qr.js', 'themes.js', 'usage.js', 'alerts.js', 'away.js', 'perf.js']) cpSync(join(ROOT, 'public', f), join(OUT, f));
-  for (const f of ['index.html', 'demo.js']) cpSync(join(ROOT, 'site', f), join(OUT, f));
+  for (const f of ['index.html', 'demo.js', 'og.png']) cpSync(join(ROOT, 'site', f), join(OUT, f));
   // 보드는 그대로 쓰고, 하위 경로(GitHub Pages)에서 열리게 주소만 상대 경로로 바꾸고 가짜 서버를 끼운다
   const src = readFileSync(join(ROOT, 'public', 'index.html'), 'utf8');
   const tag = '<script src="/lang.js"></script>';

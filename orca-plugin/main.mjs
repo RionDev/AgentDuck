@@ -1,6 +1,6 @@
 // Agent.D 플러그인: 에이전트 상태가 바뀌면 보드 서버에 즉시 다시 읽기를 요청하고,
 // Orca 상태 표시줄에 기다리는 세션 수를 보여준다.
-// 서버가 없어도 Orca 동작에는 영향이 없다 (보드는 2초 폴링으로도 갱신됨).
+// 서버가 없어도 Orca 동작에는 영향이 없다 (보드는 1초 폴링으로도 갱신됨).
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

@@ -11,6 +11,7 @@
 
 [![CI](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RionDev/AgentDuck?color=4c8dff)](https://github.com/RionDev/AgentDuck/releases)
+[![npm](https://img.shields.io/npm/v/agentduck?color=cb3837)](https://www.npmjs.com/package/agentduck)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-3fb950)
 [![License](https://img.shields.io/badge/license-MIT-a1a1a6)](LICENSE)
 
@@ -224,6 +225,20 @@ Orca 가 플러그인이 하는 일을 보여 주고, 승인하는 명령을 알
 - Windows/Wayland 에서는 전환할 때 Orca 창이 앞으로 안 올라올 수 있습니다 (탭은 바뀜).
 - 빠른 갱신과 원격 세션 띄우기는 Orca 앱 안의 모듈을 씁니다. Orca 업데이트로 안 맞으면 자동으로 `orca` CLI 로 돌아갑니다(조금 느림).
   `AGENTDUCK_NO_DESKTOP=1` 이면 처음부터 CLI 만 씁니다.
+
+</details>
+
+<details>
+<summary><b>지우기</b></summary>
+
+<br>
+
+1. `agentduck autostart` 를 켰다면 먼저 해제합니다.
+   - macOS: `launchctl unload ~/Library/LaunchAgents/dev.agentduck.plist` 실행 후 그 파일 삭제
+   - Windows: 작업 관리자에서 `wscript` 를 끝내고, 시작프로그램 폴더(`Win+R` → `shell:startup`)의 `agentduck.vbs` 삭제
+   - Linux: `systemctl --user disable --now agentduck`
+2. `agentduck stop` 을 실행한 뒤 `npm rm -g agentduck` 을 실행합니다.
+3. 설정 폴더 `~/.agentduck` (Windows 는 `%APPDATA%\agentduck`) 을 지웁니다.
 
 </details>
 

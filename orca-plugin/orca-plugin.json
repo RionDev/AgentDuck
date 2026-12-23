@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "agentduck",
   "name": "Agent.D",
-  "version": "0.0.22",
+  "version": "1.0.0",
   "description": "See which agent is waiting and tap it, from a tablet, phone or small window. Shows the waiting count in the status bar and refreshes the board the moment an agent changes state. Needs the free Agent.D board, see https://github.com/RionDev/AgentDuck",
   "license": "MIT",
   "icon": "images/icon.png",

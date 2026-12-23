@@ -11,6 +11,7 @@ See who is waiting for you at a glance, and tap to jump Orca on your PC straight
 
 [![CI](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RionDev/AgentDuck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RionDev/AgentDuck?color=4c8dff)](https://github.com/RionDev/AgentDuck/releases)
+[![npm](https://img.shields.io/npm/v/agentduck?color=cb3837)](https://www.npmjs.com/package/agentduck)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-3fb950)
 [![License](https://img.shields.io/badge/license-MIT-a1a1a6)](LICENSE)
 
@@ -224,6 +225,20 @@ After installing (`npm i -g`) you get the `agentduck` command (`agentd` for shor
 - On Windows/Wayland the Orca window may not come to the front when switching (the tab still changes).
 - Fast refresh and revealing remote sessions use a module inside the Orca app. If an Orca update breaks it, Agent.D falls back to the `orca` CLI automatically (a bit slower).
   Set `AGENTDUCK_NO_DESKTOP=1` to use only the CLI.
+
+</details>
+
+<details>
+<summary><b>Uninstall</b></summary>
+
+<br>
+
+1. If you turned on `agentduck autostart`, undo that first.
+   - macOS: `launchctl unload ~/Library/LaunchAgents/dev.agentduck.plist`, then delete that file
+   - Windows: end `wscript` in Task Manager, then delete `agentduck.vbs` from the Startup folder (`Win+R` → `shell:startup`)
+   - Linux: `systemctl --user disable --now agentduck`
+2. Run `agentduck stop`, then `npm rm -g agentduck`.
+3. Delete the settings folder, `~/.agentduck` (Windows: `%APPDATA%\agentduck`).
 
 </details>
 
