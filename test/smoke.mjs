@@ -365,6 +365,8 @@ try {
   }
 
   check('정적 파일');
+  assert.match((await (await fetch(BASE + '/api/ver')).json()).ver, /^[0-9a-f]{12}$/, '떠 있던 보드가 업데이트를 알아챌 지문');
+  assert.equal((await fetch(BASE + '/api/ver', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401);
   for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'away.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.png')).headers.get('content-type'), 'image/png');
