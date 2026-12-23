@@ -81,11 +81,13 @@
       const n = Math.min(2, pv.length), set = (...c) => { bar.classList.remove('row1', 'h2', 'h3', 'hosts-up', 'fit-pc', 'strip', 'tight'); bar.classList.add(...c); };
       const up = hid ? [] : ['strip'];
       // 휴대폰은 늘 사용량을 윗줄에 둔다
-      // 한 줄: 사용량이 남는 폭을 모두 채운다. 모자라면 호스트를 두 줄·세 줄로 쌓고(h2·h3), 그래도 모자라면 서비스를 하나씩
+      // 한 줄: 사용량이 남는 폭을 모두 채운다. 모자라면 서비스를 하나씩
       const wide = !matchMedia('(max-width: 480px)').matches;
       if (wide) {
         set('row1');
-        for (const [k, h2] of hid ? [[0, 0], [0, 1], [0, 2]] : [[n, 0], [n, 1], [n, 2], [1, 1], [1, 2]]) {
+        // 원격 호스트는 늘 세로로 쌓아(둘이면 2줄, 셋부터 3줄) 사용량에 폭을 내준다. 사용량이 없으면 한 줄로 펼친다
+        const cnt = document.getElementById('hosts').children.length, st = Math.min(2, Math.max(0, cnt - 1));
+        for (const [k, h2] of hid ? [[0, 0], [0, st]] : [[n, st], [1, st]]) {
           bar.classList.toggle('h2', h2 === 1); bar.classList.toggle('h3', h2 === 2);
           if (k ? all(k) : right()) { if (k) show(k); return; }
         }
