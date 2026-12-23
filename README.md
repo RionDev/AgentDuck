@@ -60,6 +60,8 @@ npm i -g github:RionDev/AgentDuck
 agentduck autostart      # start automatically when you log in
 ```
 
+To update, run the same install command again, then `agentduck restart`. On a tablet, close the app completely and open it again.
+
 ## Reading the tiles
 
 <img src="docs/images/states-en.gif" width="100%" alt="Tiles by state: waiting for input, working, done (unseen), done, error, idle, viewing">
@@ -121,6 +123,18 @@ Stand a spare tablet or phone on your desk and use it like a real Stream Deck.
   **Connect a tablet or phone** on the PC and run the command it shows once. Reopen the dialog and the QR code uses the `https://` URL.
   If another program already uses Tailscale's https port, the command picks a different one so nothing gets overwritten.
 - Turn on the sound for new input requests and errors in **Settings → Alerts**.
+
+### What happened while you were away
+
+<p align="center">
+<img src="docs/images/away-en.png" width="720" alt="The away summary: sessions waiting now and sessions that finished during the last 43 minutes">
+</p>
+
+If you don't touch the board for 10 minutes and something finishes or gets stuck, a line appears above the bottom bar, such as **Away for 43m · Waiting 1 · Error 1 · Done 3**. It floats over the tiles, so nothing moves.
+
+- Tap it for the list: what is waiting now, longest first, then what finished and when. Tap a session to open it in Orca; the list stays open for the next one.
+- It counts time without touching *this board*, so it also appears if you were busy at the PC. Choose 10 minutes, 30 minutes, 1 hour or off in **Settings → Board**.
+- The PC remembers the last 24 hours in memory only, and starts over when Agent.D restarts. The list has names, states and times, never conversations.
 
 ### Notifications when the board is closed
 

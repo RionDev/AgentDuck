@@ -2,7 +2,7 @@
 
 Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. Orca(stablyai/orca)의 모든 에이전트 세션
 (이 PC + SSH 원격 + 짝 맺은 다른 Orca)을 iPad·PC 앱 모드 창에 타일로 띄우고, 누르면 PC 의 Orca 를 그 세션으로 전환한다.
-사용자: 한국어로 소통. 화면·CLI 는 영어·한국어(기본은 브라우저·셸 언어, 그 외는 영어), 코드 주석·이 문서는 한국어. README 는 영어가 기본(`README.md`), 한국어는 `README.ko.md` (둘을 같이 고친다). 공개 배포 예정 (star 목표).
+사용자: 한국어로 소통. 화면·CLI 는 영어·한국어(기본은 브라우저·셸 언어, 그 외는 영어), 코드 주석·이 문서는 한국어. README 는 영어가 기본(`README.md`), 한국어는 `README.ko.md` (둘을 같이 고친다). GitHub 에 공개 (star 목표). npm 에는 아직 없음.
 
 ## 이름 규칙
 - 화면/문서 표시 이름: `Agent.D` (부제 Agent Duck). 아이콘: 선글라스·턱시도 비밀요원 오리 (`public/icon.svg`). "007"·총구 무늬는 상표라 쓰지 않음
@@ -42,6 +42,8 @@ public/alerts.js    설정 → 알림(기기별 localStorage `alerts`)과 푸시
 public/icon.png     192px 아이콘(iOS 홈 화면·알림용)
 public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존성 없이 직접 구현
 public/usage.js     사용량 한도 화면(하단 바·상세 창·설정)과 하단 바 자리 맞추기(`fit`). 서비스는 이름으로만 적는다(로고는 OpenAI·Anthropic 등이 사용 허락을 요구해 쓰지 않음, 사용자 결정 2026-12-22). 설정은 localStorage `use_win|shape|val|time`
+lib/away.mjs        비운 사이 요약의 재료: 세션이 끝난 때·막힌 때(메모리에만, 24시간). 켤 때 이미 있던 일은 빼고 4초 이어진 상태만
+public/away.js      비운 사이 요약 줄(`#aw`)·목록(`#awDlg`)·설정. 비웠는지는 기기마다 정함(localStorage `awayMin` 0·10·30·60 분, `away` {last, from, to})
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
@@ -56,8 +58,9 @@ orca-plugin/        agent.status.changed → POST /api/ping, 상태 표시줄 "N
 test/fake-orca.cjs  가짜 orca CLI (1.4.310 형식, 원격 env-mac 정상 / env-dead 실패, 내용 필드에 SECRET)
 test/fake-tailscale.cjs 가짜 tailscale CLI
 test/smoke.mjs      전체 흐름 테스트 (`npm test`)
+test/away.mjs       비운 사이 요약: 적는 때·안 적는 때 (`npm test` 에 포함)
 test/push.mjs       알림 테스트: RFC 8291 예시와 대조, 보내는 때 (`npm test` 에 포함, 바깥으로 안 보냄)
-docs/design-v2.md   설계 문서 (3판)
+docs/design-v2.md   처음 설계 문서 (3판, 0.0.1 때 기록. 지금 동작은 이 문서와 README 가 기준)
 docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF. 실제 세션 화면은 저장소 이름이 보이므로 쓰지 않는다)
 ```
 의존성 없음(Node 22+ 내장 모듈만). 이 원칙 유지.
@@ -104,6 +107,8 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 알림(`/api/push`, `/off`, `/seen`, `/test`): 상태가 4초 이어지면 한 번, 입력 대기는 정한 간격으로 다시. 켤 때 이미 있던 일은 안 보냄. 보드를 보는 기기는 20초마다 `/seen` 을 보내고 45초 끊기면 안 보는 것으로 친다.
   고른 PC 하나만 보낸다(PC 끼리 서로의 세션을 보여 주므로 겹침). PC 를 바꾸면 보드가 새로 등록한다. 푸시 주소는 알려진 푸시 서버만 받는다(`HOSTS`). 서명의 연락처는 저장소 주소(사용자 이메일 금지).
   알림에는 세션 이름·탭 이름·상태만. 명령·대화 내용은 넣지 않는다. 실제 Chrome(FCM)으로 도착 확인 2026-12-22, 아이폰·iPad 는 아직
+- 비운 사이 요약 (사용자 결정 2026-12-23): 보드를 만지지 않은 시간으로 잰다(PC 에서 일하느라 안 만져도 뜸). 줄은 타일 영역 위에 겹쳐 띄우고 타일을 움직이지 않는다.
+  목록은 연 때의 것으로 고정하고 상태 글자만 새로 고친다. 누르는 동안(`down`)에는 다시 그리지 않는다(그리면 click 이 사라짐, 실측). 닫으면 줄도 사라진다
 - 호스트 이름은 Orca 것이라 보드에서 바꾸지 않는다(사용자 결정 2026-12-22). 화면 이름도 Orca 한국어 화면과 같은 "원격 호스트"
 - 타일 묶음 밖의 남는 자리는 비워 둔다. 케이스처럼 배경·테두리를 넣어 봤으나 붕 떠 보여 뺐다(사용자 결정 2026-12-22)
 - 하단 바는 40px(휴대폰 폭은 32px). 0.0.13 에서 줄였다가 사용자가 작다고 해서 키움. 사용자의 iPad 는 1024×768
@@ -160,5 +165,5 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 여러 PC 흐름 수동 확인: 서버 둘을 포트만 달리 띄우고(`AGENTDUCK_HOME`·`AGENTDUCK_PORT` 따로) `http://<내부 IP>:<포트>/` 로 연다 (127.0.0.1 은 PC 고르기가 없음)
 
 ## 다음 아이디어 (사용자와 상의 후)
-- Claude Code 단독(hook)·tmux 세션도 타일로 (Orca 밖 사용자까지)
+- (하지 않음: Claude Code 단독·tmux 세션. Agent.D 는 Orca 전용, 사용자 결정 2026-12-22)
 - Tauri 데스크톱 래퍼 (항상 위·트레이·단축키)

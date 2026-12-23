@@ -1,6 +1,8 @@
 # Agent.D 설계안 (검토용)
 
-상태: 3판 · 2026-12-16 · 구현됨(0.0.1, 미배포) · 패키지·CLI 이름 `agentduck` (별칭 `agentd`), 데이터 폴더 `~/.agentduck`
+> **처음 설계 기록입니다.** 0.0.1 을 만들 때의 내용이라 갱신 간격, 화면, API, 하지 않기로 한 것 등이 지금과 다릅니다. 지금 동작은 [README](../README.ko.md) 와 [CLAUDE.md](../CLAUDE.md) 를 보세요.
+
+상태: 3판 · 2026-12-16 · 구현됨(0.0.1) · 패키지·CLI 이름 `agentduck` (별칭 `agentd`), 데이터 폴더 `~/.agentduck`
 
 ## 1. 한 줄 정의
 
@@ -165,6 +167,6 @@ agentduck doctor         # orca CLI 경로, Orca 연결, 원격 환경, 포트, 
 
 ## 12. 나중
 
-- Claude Code 단독(hook)·tmux 세션도 타일로 (Orca 밖 사용자까지 넓히기)
-- 웹 푸시 (HTTPS + 홈 화면 앱)
+- ~~Claude Code 단독(hook)·tmux 세션도 타일로~~ (하지 않음: Orca 전용)
+- ~~웹 푸시~~ (0.0.15 에 넣음)
 - Tauri 데스크톱 래퍼 (항상 위, 트레이, 단축키)
