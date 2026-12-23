@@ -457,8 +457,9 @@ try {
     assert.equal(npmHits, 0, '버튼을 누르기 전에는 npm 에 묻지 않음');
     assert.deepEqual(await (await post('/api/update', {})).json(), { version: v, latest: '999.0.0', newer: true });
     npmBody = JSON.stringify({ version: v }); assert.equal((await (await post('/api/update', {})).json()).newer, false);
-    npmBody = '<html>'; assert.equal((await post('/api/update', {})).status, 502);
-    assert.equal(npmHits, 3);
+    npmBody = '<html>'; const bad = await post('/api/update', {});
+    assert.equal(bad.status, 502); assert.equal((await bad.json()).error, 'unexpected answer', '실패 이유를 알려 줌');
+    assert.equal(npmHits, 4, '실패하면 한 번 더 물음');
     const { newer } = await import('../lib/about.mjs');
     assert.ok(newer('1.10.0', '1.9.9')); assert.ok(!newer('1.0.0', '1.0.1')); assert.ok(!newer('1.0.0-beta', '0.9.0'));
   }
