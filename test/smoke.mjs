@@ -12,7 +12,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(join(tmpdir(), 'agentduck-'));
 const PORT = String(17000 + Math.floor(Math.random() * 1000));
 const LOG = join(tmp, 'calls.log');
+let npmHits = 0, npmBody = JSON.stringify({ version: '999.0.0' });
+const npm = http.createServer((q, r) => { npmHits++; r.end(npmBody); });
+await new Promise((ok) => npm.listen(0, '127.0.0.1', ok));
 const env = {
+  AGENTDUCK_NPM_URL: `http://127.0.0.1:${npm.address().port}/`,
   ...process.env, AGENTDUCK_LANG: 'ko', AGENTDUCK_HOME: join(tmp, 'home'), AGENTDUCK_PORT: PORT,
   TAILSCALE_BIN: join(ROOT, 'test', 'fake-tailscale.cjs'),
   ORCA_BIN: join(ROOT, 'test', 'fake-orca.cjs'), ORCA_CLIENT_JS: join(ROOT, 'test', 'fake-orca-client.cjs'), FAKE_ORCA_LOG: LOG, FAKE_ORCA_STATE: join(tmp, 'meta.json'), FAKE_ORCA_WINDOWS: join(tmp, 'windows.json'), FAKE_ORCA_SCREEN: join(tmp, 'screen.json'),
@@ -369,6 +373,8 @@ try {
     assert.equal(w.I18N.lang, 'ko', '브라우저 언어 중 지원하는 첫 언어');
     const { en, ...rest } = w.I18N.LANGS;
     for (const [l, d] of Object.entries(rest)) assert.deepEqual(Object.keys(d).sort(), Object.keys(en).sort(), `${l} 문구 키가 영어와 같아야 함`);
+    const aboutJs = readFileSync(join(ROOT, 'public', 'about.js'), 'utf8');
+    for (const [, k] of aboutJs.matchAll(/'(ab[A-Z]\w+)'/g)) assert.ok(k in en || html.includes(`id="${k}"`), `about.js 문구 ${k}`);
     const awayJs = readFileSync(join(ROOT, 'public', 'away.js'), 'utf8');
     for (const [, k] of awayJs.matchAll(/'(aw[A-Z]\w+)'/g)) assert.ok(k in en || html.includes(`id="${k}"`), `away.js 문구 ${k}`);
     const perfJs = readFileSync(join(ROOT, 'public', 'perf.js'), 'utf8');
@@ -442,10 +448,25 @@ try {
     }
   }
 
+  check('정보 탭: 버전과 업데이트 확인');
+  {
+    const v = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+    const a = await (await fetch(BASE + '/api/about')).json();
+    assert.equal(a.version, v); assert.ok(a.pc); assert.match(a.orca, /^1\.4\.3/);
+    assert.equal((await fetch(BASE + '/api/about', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401);
+    assert.equal(npmHits, 0, '버튼을 누르기 전에는 npm 에 묻지 않음');
+    assert.deepEqual(await (await post('/api/update', {})).json(), { version: v, latest: '999.0.0', newer: true });
+    npmBody = JSON.stringify({ version: v }); assert.equal((await (await post('/api/update', {})).json()).newer, false);
+    npmBody = '<html>'; assert.equal((await post('/api/update', {})).status, 502);
+    assert.equal(npmHits, 3);
+    const { newer } = await import('../lib/about.mjs');
+    assert.ok(newer('1.10.0', '1.9.9')); assert.ok(!newer('1.0.0', '1.0.1')); assert.ok(!newer('1.0.0-beta', '0.9.0'));
+  }
+
   check('정적 파일');
   assert.match((await (await fetch(BASE + '/api/ver')).json()).ver, /^[0-9a-f]{12}$/, '떠 있던 보드가 업데이트를 알아챌 지문');
   assert.equal((await fetch(BASE + '/api/ver', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401);
-  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'away.js', 'perf.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
+  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'away.js', 'perf.js', 'about.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.png')).headers.get('content-type'), 'image/png');
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');
@@ -491,7 +512,7 @@ try {
   if (stderr) console.error('서버 stderr:\n' + stderr);
   throw e;
 } finally {
-  server.kill();
+  server.kill(); npm.close();
   await sleep(200);
   rmSync(tmp, { recursive: true, force: true });
 }

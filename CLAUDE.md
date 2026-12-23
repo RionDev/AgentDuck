@@ -37,7 +37,7 @@ lib/push.mjs        기기 알림(웹 푸시). VAPID 서명·aes128gcm 암호화
 lib/server.mjs      HTTP·SSE·인증·보안·CORS (다른 PC 의 보드가 토큰으로 붙음)
 lib/usage.mjs       사용량 한도: Orca `accounts.list` → 퍼센트·기간·초기화 시각만 추림(`toUsage`)
 public/index.html   보드 (빌드 없음). 고정 칸(가로×세로, 기본 4×3)+페이지 / 자동, 타일 크기 소·중·대(고정 px, 창이 작을 때만 축소)·화면 맞춤(기본 중), 칸 자리(빈칸 허용)·폴더, 꾹 눌러 흔들기·끌어 옮기기,
-                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 여섯: 보드·타일·테마·하단 바·알림·일반. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 하단 바(`S.bar`)와 그 바로 위 가운데의 페이지 점, 알림음, wake lock,
+                    연필 버튼 세션·폴더 설정, 설정 모달(기기별 localStorage, 탭 일곱: 보드·타일·테마·하단 바·알림·일반·정보. 넓으면 탭이 왼쪽, 마지막 탭은 `setTab`), 하단 바(`S.bar`)와 그 바로 위 가운데의 페이지 점, 알림음, wake lock,
                     PC 고르기(외부에서 열 때만. 목록은 기기 localStorage)
 public/themes.js    테마 12종(기본 `agentd` 색은 index.html `:root`, 나머지는 실제 에디터 테마 색)·상태 모양 표시. `<head>` 에서 읽음. localStorage `theme`·`shapes`
 public/alerts.js    설정 → 알림(기기별 localStorage `alerts`)과 푸시 등록. public/sw.js 는 알림 표시만(화면 저장 안 함)
@@ -48,6 +48,8 @@ lib/away.mjs        비운 사이 요약의 재료: 세션이 끝난 때·막힌
 public/away.js      비운 사이 요약 줄(`#aw`)·목록(`#awDlg`)·설정. 비웠는지는 기기마다 정함(localStorage `awayMin` 0·10·30·60 분, `away` {last, from, to})
 lib/perf.mjs        PC 성능: 이 PC 의 CPU·메모리·디스크·프로세스(OS 별), 짝 맺은 원격의 메모리(Orca `diagnostics.memory`). 물을 때만 잰다
 public/perf.js      PC 성능 칸(`#perf`)·프로세스 창(`#perfDlg`)·설정. 기기별 localStorage `perfPos` off(기본)·top·bottom·left·right
+lib/about.mjs       설정 → 정보: 버전·PC 이름·Orca 버전(`GET /api/about`), 새 버전 확인(`POST /api/update`, 버튼을 눌렀을 때만 npm 에 묻는다. 자동으로 묻지 않음)
+public/about.js     정보 탭(`#pane-about`). 고른 PC 의 버전을 보여 주고, 그 PC 가 이 탭이 없던 버전(404)이면 업데이트 명령을 보여 준다
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만

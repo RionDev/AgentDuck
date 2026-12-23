@@ -81,7 +81,7 @@
     if (path === '/api/say' && t) set(t, 'working');
     if (path === '/api/answer' && t) set(t, b.allow ? 'working' : 'done');
     setTimeout(push, 60);
-    return new Response(JSON.stringify(path === '/api/state' ? view() : path === '/api/perf' ? perf(url.includes('top=1')) : { ok: true, how: 'switch' }), { headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(path === '/api/state' ? view() : path === '/api/perf' ? perf(url.includes('top=1')) : path === '/api/about' ? { version: '__VERSION__', pc: L('Demo PC', '데모 PC'), orca: '1.4.319' } : path === '/api/update' ? { version: '__VERSION__', latest: '__VERSION__', newer: false } : { ok: true, how: 'switch' }), { headers: { 'content-type': 'application/json' } });
   };
 
   // 바깥 페이지의 Orca 모형에서 답하면 그 세션이 다시 일한다
