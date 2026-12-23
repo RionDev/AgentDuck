@@ -38,7 +38,7 @@ try {
   check('서버 기동 + 이 PC·원격 타일 수집');
   let s = null;
   for (let i = 0; i < 60; i++) {
-    try { s = await get('/api/state'); if (s.tiles.some((t) => t.hostName === 'Mac mini') && s.hosts.some((h) => h.id === 'env-dead' && h.error)) break; } catch {}
+    try { s = await get('/api/state'); if (s.tiles.some((t) => t.hostId === 'local') && s.tiles.some((t) => t.hostName === 'Mac mini') && s.hosts.some((h) => h.id === 'env-dead' && h.error)) break; } catch {}
     await sleep(250);
   }
   assert.ok(s, '서버 응답 없음');
