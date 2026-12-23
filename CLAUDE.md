@@ -9,7 +9,7 @@ Agent.D (Agent Duck) 는 **장비 없이 쓰는 Orca 용 스트림덱**이다. O
 - npm 패키지·CLI: `agentduck` (짧은 별칭 `agentd`). npm 의 `agentd` 는 남의 패키지라 쓰지 않음
 - Orca 플러그인 id: `agentduck`
 - 데이터 폴더: `~/.agentduck` (Windows `%APPDATA%\agentduck`), 환경변수 `AGENTDUCK_HOME`, 포트 `AGENTDUCK_PORT`
-- 버전: 0.0.20 (GitHub Release)
+- 버전: 0.0.21 (GitHub Release)
 
 ## 범위 (결정된 것)
 - 하지 않는 것: todo·진행도 저장 (Orca, Claude Code, 사용자의 비공개 도구가 이미 함), 세션 내용 보기·글 입력 (Orca 모바일 앱의 몫). 권한 요청의 허용·거부(2026-12-22)와 정해 둔 문구 보내기(2026-12-23)만 예외 (사용자 결정, 둘 다 기본 꺼짐)
