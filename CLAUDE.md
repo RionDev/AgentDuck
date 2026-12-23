@@ -167,7 +167,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 2. Chat 세션에서 `worktree activate` 가 그 세션까지 여는지
 3. Windows 에서 전환 시 Orca 창이 앞으로 오는지
 4. iPad Safari 홈 화면 앱: (토큰 유지 확인됨 2026-12-18) 소리, wake lock(HTTPS 필요), 알림 도착, 홈 화면 아이콘(PNG 로 바꿈)
-5. (일부 확인 2026-12-23) 플러그인: Windows Orca 에 공식 목록으로 설치(`orca plugin install riondev.agentduck`)해 상태 표시줄 `Agent.D`(대기 0)까지 확인. 실제 세션이 기다릴 때 `N 대기` 로 바뀌는 것은 아직(가짜 host 로만 확인).
+5. (확인됨 2026-12-23) 플러그인: Windows Orca 에 공식 목록으로 설치(`orca plugin install riondev.agentduck`), 상태 표시줄 `Agent.D` → 세션이 허락을 기다리면 `1 대기` 로 바뀜
    awesome-orca-plugins 는 Orca 공식 목록에서 매주 월요일 자동으로 만들어지므로 PR 을 보내지 않는다
 6. (확인됨 2026-12-18) `tailscale serve --bg 7878` → `https://<PC 이름>.<tailnet>.ts.net/?k=<토큰>` 으로 iPad 접속 동작 (방화벽 규칙 불필요). 443 을 다른 프로그램이 쓰는 PC 에서는 덮어쓰므로 태블릿 연결 창이 알려 주는 명령을 쓴다.
 7. (확인됨 2026-12-19) 여러 PC: 헤드리스 Chrome + 서버 둘로 확인, 사용자 실제 환경(윈도우·맥북 0.0.6)에서 동작 확인
