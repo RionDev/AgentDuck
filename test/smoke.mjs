@@ -312,12 +312,31 @@ try {
     for (const [l, d] of Object.entries(rest)) assert.deepEqual(Object.keys(d).sort(), Object.keys(en).sort(), `${l} 문구 키가 영어와 같아야 함`);
     const awayJs = readFileSync(join(ROOT, 'public', 'away.js'), 'utf8');
     for (const [, k] of awayJs.matchAll(/'(aw[A-Z]\w+)'/g)) assert.ok(k in en || html.includes(`id="${k}"`), `away.js 문구 ${k}`);
+    const perfJs = readFileSync(join(ROOT, 'public', 'perf.js'), 'utf8');
+    for (const [, k] of perfJs.matchAll(/'(pf[A-Z]\w+)'/g)) assert.ok(k in en || html.includes(`id="${k}"`), `perf.js 문구 ${k}`);
     const used = [...html.matchAll(/\bT\('(\w+)'|data-th?="(\w+)"/g)].map((m) => m[1] || m[2])
       .concat([...html.matchAll(/data-ta="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((p) => p.split(':')[1])));
     assert.ok(used.length > 100);
     assert.deepEqual(used.filter((k) => !(k in en)), [], '보드가 쓰는 문구는 모두 문구표에');
     const code = html.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
     assert.doesNotMatch(code, /[가-힣]/, '화면 문구는 public/lang.js 에');
+  }
+
+  check('PC 성능: 토큰이 있어야 하고, 이 PC 값과 원격 메모리, 프로세스는 이름만');
+  {
+    assert.equal((await fetch(BASE + '/api/perf', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401);
+    let p = await get('/api/perf');
+    for (let i = 0; i < 40 && !p.others.length; i++) { await new Promise((r) => setTimeout(r, 250)); p = await get('/api/perf'); }
+    assert.ok(p.cpu >= 0 && p.cpu <= 100 && p.cores > 0, JSON.stringify(p));
+    assert.ok(p.mem.used > 0 && p.mem.used < p.mem.total, JSON.stringify(p.mem));
+    assert.ok(p.disk.used > 0 && p.disk.used <= p.disk.total, JSON.stringify(p.disk));
+    assert.equal(p.id, 'rt-local', '같은 PC 를 알아보는 id');
+    assert.deepEqual(p.others, [{ id: 'rt-mac', name: 'Mac mini', mem: { used: 11360000000, total: 16e9 } }], '연결 안 되는 원격은 빠짐');
+    assert.equal(p.top, undefined, '목록은 물을 때만');
+    const { top } = await get('/api/perf?top=1');
+    assert.ok(top.length > 5, `프로세스 ${top.length}개`);
+    for (const x of top) { assert.deepEqual(Object.keys(x).sort(), ['cpu', 'mem', 'name', 'pid']); assert.ok(x.name && x.pid > 0 && x.cpu >= 0 && x.mem >= 0, JSON.stringify(x)); }
+    assert.ok(top.some((x) => /node/i.test(x.name)) || top.some((x) => x.mem > 1e7), '메모리 값이 있어야 함');
   }
 
   check('알림 등록: 토큰이 있어야 하고, 푸시 서버 주소만 받고, 목록·키는 안 내줌');
@@ -367,7 +386,7 @@ try {
   check('정적 파일');
   assert.match((await (await fetch(BASE + '/api/ver')).json()).ver, /^[0-9a-f]{12}$/, '떠 있던 보드가 업데이트를 알아챌 지문');
   assert.equal((await fetch(BASE + '/api/ver', { headers: { 'x-forwarded-for': '100.64.0.9' } })).status, 401);
-  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'away.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
+  for (const f of ['themes.js', 'qr.js', 'usage.js', 'alerts.js', 'away.js', 'perf.js', 'sw.js']) assert.match((await fetch(`${BASE}/${f}`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(BASE + '/lang.js')).headers.get('content-type'), /javascript/);
   assert.equal((await fetch(BASE + '/icon.png')).headers.get('content-type'), 'image/png');
   assert.equal((await fetch(BASE + '/icon.svg')).headers.get('content-type'), 'image/svg+xml');

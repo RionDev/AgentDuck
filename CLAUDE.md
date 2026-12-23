@@ -44,6 +44,8 @@ public/qr.js        QR 만들기(바이트 모드, ECC M, 버전 1~10). 의존�
 public/usage.js     사용량 한도 화면(하단 바·상세 창·설정)과 하단 바 자리 맞추기(`fit`). 서비스는 이름으로만 적는다(로고는 OpenAI·Anthropic 등이 사용 허락을 요구해 쓰지 않음, 사용자 결정 2026-12-22). 설정은 localStorage `use_win|shape|val|time`
 lib/away.mjs        비운 사이 요약의 재료: 세션이 끝난 때·막힌 때(메모리에만, 24시간). 켤 때 이미 있던 일은 빼고 4초 이어진 상태만
 public/away.js      비운 사이 요약 줄(`#aw`)·목록(`#awDlg`)·설정. 비웠는지는 기기마다 정함(localStorage `awayMin` 0·10·30·60 분, `away` {last, from, to})
+lib/perf.mjs        PC 성능: 이 PC 의 CPU·메모리·디스크·프로세스(OS 별), 짝 맺은 원격의 메모리(Orca `diagnostics.memory`). 물을 때만 잰다
+public/perf.js      PC 성능 칸(`#perf`)·프로세스 창(`#perfDlg`)·설정. 기기별 localStorage `perfPos` off(기본)·top·bottom·left·right
 lib/connect.mjs     다른 기기에서 열 주소(https·tailnet·내부망) 찾기. `tailscale serve` 의 443 을 이미 쓰면 `--https=8443` 명령을 안내 (`TAILSCALE_BIN` 으로 지정 가능)
 public/lang.js      화면 문구표(en·ko). 화면 문구는 여기에만 넣고 `T('키')`·`data-t`·`data-ta`·`data-th` 로 쓴다 (npm test 가 키 짝과 index.html 의 한국어를 검사)
 lib/lang.mjs        터미널 문구 `L(영어, 한국어)`. `AGENTDUCK_LANG=en|ko` 로 지정. 서버 로그·오류 응답은 영어만
@@ -110,6 +112,10 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
   알림에는 세션 이름·탭 이름·상태만. 명령·대화 내용은 넣지 않는다. 실제 Chrome(FCM)으로 도착 확인 2026-12-22, 아이폰·iPad 는 아직
 - 비운 사이 요약 (사용자 결정 2026-12-23): 보드를 만지지 않은 시간으로 잰다(PC 에서 일하느라 안 만져도 뜸). 줄은 타일 영역 위에 겹쳐 띄우고 타일을 움직이지 않는다.
   목록은 연 때의 것으로 고정하고 상태 글자만 새로 고친다. 누르는 동안(`down`)에는 다시 그리지 않는다(그리면 click 이 사라짐, 실측). 닫으면 줄도 사라진다
+- PC 성능 (사용자 결정 2026-12-23): CPU·메모리·디스크만(GPU·네트워크·타일 메모리는 뺌). PC 마다 한 줄, 왼쪽·오른쪽은 묶음. 폭 600px 이하는 옆 대신 위. 누르면 top.
+  추가한 PC 는 보드가 그 PC 의 `GET /api/perf`(`?top=1` 이면 프로세스)를 직접 부르고(2초), Orca 로만 이어진 원격은 고른 PC 가 메모리만 준다(15초, 원격 윈도우는 1.7초 걸림).
+  같은 PC 는 Orca `runtimeId`(`status` 와 `environment list`)로 한 줄로 합친다. 프로세스는 이름만, 인자·경로·사용자는 보내지 않는다
+- 버튼 타일(앱 열기·키 조합·명령 실행)은 만들지 않는다 (사용자 결정 2026-12-23)
 - 호스트 이름은 Orca 것이라 보드에서 바꾸지 않는다(사용자 결정 2026-12-22). 화면 이름도 Orca 한국어 화면과 같은 "원격 호스트"
 - 타일 묶음 밖의 남는 자리는 비워 둔다. 케이스처럼 배경·테두리를 넣어 봤으나 붕 떠 보여 뺐다(사용자 결정 2026-12-22)
 - 하단 바는 40px(휴대폰 폭은 32px). 0.0.13 에서 줄였다가 사용자가 작다고 해서 키움. 사용자의 iPad 는 1024×768

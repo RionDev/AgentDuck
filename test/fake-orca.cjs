@@ -56,8 +56,9 @@ if (env === 'env-dead') fail('environment_unreachable', 'Old box 에 연결할 �
 const rows = env === 'env-mac' ? MAC : LOCAL;
 const sel = (opt('--worktree') || '').replace(/^id:/, '');
 
-if (k === 'status') out({ app: { running: true }, runtime: { state: 'ready', reachable: true, appVersion: '1.4.310-fake' } });
-else if (k === 'environment list') out({ environments: [{ id: 'env-mac', name: 'Mac mini' }, { id: 'env-dead', name: 'Old box' }] });
+if (k === 'diagnostics memory') out({ host: { totalMemory: 16e9, memoryUsagePercent: 71 }, worktrees: [{ sessions: [{ sessionId: 'SECRET' }] }] });
+else if (k === 'status') out({ app: { running: true }, runtime: { state: 'ready', reachable: true, runtimeId: 'rt-local', appVersion: '1.4.310-fake' } });
+else if (k === 'environment list') out({ environments: [{ id: 'env-mac', name: 'Mac mini', runtimeId: 'rt-mac' }, { id: 'env-dead', name: 'Old box' }] });
 else if (k === 'worktree ps') out({ worktrees: rows, totalCount: rows.length, truncated: false });
 else if (k === 'account list') {
   const lim = (usedPercent, windowMinutes, h) => ({ usedPercent, windowMinutes, resetsAt: now + h * 3600000, resetDescription: 'SECRET-DESC' });

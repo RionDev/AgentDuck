@@ -45,6 +45,15 @@
       tiles: tiles.map((t) => ({ ...t, ask: askOf(t), agents: [{ type: t.type, state: t.state, since: t.since, task: '' }] })),
       counts: { needs_input: n('needs_input'), error: n('error'), working: n('working'), done: n('done') } };
   };
+  // PC 성능: 물을 때마다 조금씩 움직인다
+  const G = 2 ** 30, load = { cpu: 28, mem: 52 };
+  const PROCS = [['claude', 41, .61], ['node', 28, 1.4], ['Orca', 12, .9], ['codex', 9, .42], ['Google Chrome', 7, 1.8], ['tsserver', 5, .7], ['postgres', 1.2, .2], ['WindowServer', 4, .3]];
+  const perf = (top) => {
+    load.cpu = Math.max(6, Math.min(80, load.cpu + (Math.random() - .5) * 20)); load.mem = Math.max(48, Math.min(60, load.mem + (Math.random() - .5) * 2));
+    return { id: 'demo', cpu: Math.round(load.cpu), cores: 8, mem: { used: load.mem * .16 * G, total: 16 * G }, disk: { used: 372 * G, total: 494 * G },
+      others: [{ id: 'mac', name: 'Mac mini', mem: { used: 11.4 * G, total: 16 * G } }, { id: 'gpu', name: 'gpu-box', mem: { used: 24.3 * G, total: 64 * G } }],
+      ...(top && { top: PROCS.map(([name, cpu, m], i) => ({ pid: 400 + i, name, cpu: Math.max(0, cpu + (Math.random() - .5) * cpu), mem: m * G })) }) };
+  };
   let es = null;
   const push = () => {
     const d = view();
@@ -71,7 +80,7 @@
     if (path === '/api/ask') return new Response(JSON.stringify(t && askOf(t) ? { ...askOf(t), id: 'demo' } : {}), { status: t && askOf(t) ? 200 : 409 });
     if (path === '/api/answer' && t) set(t, b.allow ? 'working' : 'done');
     setTimeout(push, 60);
-    return new Response(JSON.stringify(path === '/api/state' ? view() : { ok: true, how: 'switch' }), { headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(path === '/api/state' ? view() : path === '/api/perf' ? perf(url.includes('top=1')) : { ok: true, how: 'switch' }), { headers: { 'content-type': 'application/json' } });
   };
 
   // 바깥 페이지의 Orca 모형에서 답하면 그 세션이 다시 일한다

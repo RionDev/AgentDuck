@@ -136,6 +136,14 @@ If you don't touch the board for 10 minutes and something finishes or gets stuck
 - It counts time without touching *this board*, so it also appears if you were busy at the PC. Choose 10 minutes, 30 minutes, 1 hour or off in **Settings → Board**.
 - The PC remembers the last 24 hours in memory only, and starts over when Agent.D restarts. The list has names, states and times, never conversations.
 
+### PC performance
+
+Turn on **Settings → Board → PC performance** and choose top, bottom, left or right. Each PC gets its own row with CPU, memory and disk. Tap a row for its processes, sorted by CPU or memory.
+
+- PCs you added to the PC list on a tablet or phone show everything, as long as Agent.D is running there. If you open the board over https, the other PCs need https addresses too.
+- PCs that are only paired in Orca show memory.
+- Agent.D measures only while a board with this turned on is open. It sends process names, never their arguments or paths.
+
 ### Notifications when the board is closed
 
 **Settings → Alerts → Notify this device** sends a notification when a session starts waiting for input or stops with an error (finished sessions too, if you pick them), even with the board closed.

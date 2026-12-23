@@ -402,6 +402,31 @@
   .note { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; color: var(--dim); }
   .note code { display: inline-block; margin-top: 4px; color: var(--text); }
   #cBody[hidden], #cPick[hidden], #cHow[hidden] { display: none; }
+  /* ---- PC 성능 (public/perf.js) ---- */
+  .perf { flex: none; min-width: 0; margin: 0 12px 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; } .perf[hidden] { display: none; }
+  .pfr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.6fr)); gap: 0 20px; align-items: center; width: 100%; box-sizing: border-box; height: 40px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; } .pfr + .pfr { border-top: 1px solid var(--line); }
+  button.pfr { cursor: pointer; } button.pfr:hover { background: var(--raised); } button.pfr:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 11px; }
+  .pfh { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pfc { --c: var(--dim); display: grid; grid-template-columns: auto 44px minmax(0, 1fr); gap: 0 8px; align-items: center; min-width: 0; white-space: nowrap; } .pfc.warn { --c: var(--need); } .pfc.full { --c: var(--err); } .pfc.none { visibility: hidden; }
+  .pfc b { font-size: 16px; font-weight: 650; color: var(--text); text-align: right; } .pfc b small { margin-left: 1px; font-size: 11px; font-weight: 500; color: var(--dim); } .pfc:is(.warn, .full) b { color: var(--c); }
+  .pfg { display: block; height: 6px; border-radius: 3px; background: var(--raised2); overflow: hidden; } .pfg i { display: block; height: 100%; border-radius: 3px; background: var(--c); } .pfg svg { display: none; width: 100%; height: 100%; }
+  .pfc.line .pfg { height: 24px; border-radius: 0; background: none; } .pfc.line .pfg i { display: none; } .pfc.line .pfg svg { display: block; }
+  .pfg polyline { fill: none; stroke: var(--c); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .pfg polygon { fill: color-mix(in srgb, var(--c) 18%, transparent); }
+  .pfn { display: none; font-size: 12px; }
+  body.pf-top > .perf { order: -1; margin: 12px 12px 0; }
+  /* 왼쪽·오른쪽: PC 마다 위에서 아래로 */
+  body.pf-side { display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / 180px minmax(0, 1fr); } body.pf-side.pf-right { grid-template-columns: minmax(0, 1fr) 180px; }
+  body.pf-side > :is(.banner, .fbar, main, .lower) { grid-column: 2; min-width: 0; } body.pf-right > :is(.banner, .fbar, main, .lower) { grid-column: 1; }
+  body.pf-side > .banner { grid-row: 1; } body.pf-side > .fbar { grid-row: 2; } body.pf-side > main { grid-row: 3; } body.pf-side > .lower { grid-row: 4; } body.pf-side > .bar { grid-row: 5; grid-column: 1 / -1; min-width: 0; }
+  body.pf-side > .perf { grid-row: 1 / 5; grid-column: 1; align-self: start; max-height: calc(100% - 24px); box-sizing: border-box; margin: 12px 0 12px 12px; overflow: hidden auto; scrollbar-width: none; } body.pf-right > .perf { grid-column: 2; margin: 12px 12px 12px 0; }
+  .pf-side .pfr { display: flex; flex-direction: column; align-items: stretch; gap: 10px; height: auto; padding: 14px 12px; } .pf-side .pfh { font-size: 15px; }
+  :is(.pf-side .perf, .pf-now) .pfc { grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; } :is(.pf-side .perf, .pf-now) .pfc b { font-size: 20px; line-height: 1.2; } :is(.pf-side .perf, .pf-now) .pfg { grid-column: 1 / -1; align-self: center; } .pf-side .perf .pfc.line .pfg { height: 28px; } .pf-side .perf .pfc.none { display: none; }
+  @media (max-width: 480px) { .pfr { gap: 0 10px; height: 34px; padding: 0 10px; } .pfc { grid-template-columns: auto 1fr; gap: 0 4px; } .pfc b { font-size: 14px; text-align: left; } .perf .pfg { display: none; } .pfh, .perf .pft { font-size: 12px; } }
+  #perfDlg { padding: 0; width: min(560px, 94vw); height: min(88vh, 680px); overflow: hidden; } #perfDlg[open] { display: flex; } #perfDlg form { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pf-body { flex: 1; overflow: auto; padding: 16px 24px 20px; font-size: 14px; font-variant-numeric: tabular-nums; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--raised2) transparent; }
+  .pf-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 16px; color: var(--dim); } .pf-now .pfc { align-content: start; } .pf-now .pfg { height: 32px !important; display: grid; align-items: center; background: none; } .pf-now .pfg i { height: 6px; } .pf-now .pfn { display: block; grid-column: 1 / -1; }
+  .pf-body table { width: 100%; margin-top: 12px; border-collapse: collapse; table-layout: fixed; } .pf-body th { font-size: 13px; font-weight: 600; color: var(--dim); } .pf-body :is(th, td) { height: 32px; padding: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pf-body :is(th, td):first-child { width: 56%; text-align: left; } .pf-body td { border-top: 1px solid var(--line); }
+  @media (max-width: 480px) { #perfDlg { width: 100vw; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: 16px 16px 0 0; } .pf-body { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); } .pf-now { gap: 12px; } }
   /* 테마 고르기 */
   .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .th { min-width: 0; border: 1px solid var(--line2); border-radius: 10px; padding: 8px 8px 6px; background: var(--bg); cursor: pointer; font-size: 13px; color: var(--dim); text-align: left; }
@@ -514,6 +539,7 @@
 <main id="grid"></main>
 <div class="lower"><div class="aw" id="aw" hidden><button type="button" class="go" id="awGo"></button><button type="button" class="x" id="awX" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <nav class="pager" id="pager"></nav></div>
+<section class="perf" id="perf" data-ta="aria-label:pfSet" hidden></section>
 <footer class="bar" id="bar">
   <button type="button" class="pcb" id="pcBtn"><span class="brand"><img src="/icon.svg" alt="Agent.D"><span class="led" id="conn" data-ta="title:conn,aria-label:conn" role="img"></span></span><span class="hname" id="pcName"></span><svg class="ic" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></button>
   <div class="counts" id="counts"></div>
@@ -572,6 +598,9 @@
         <div class="opt"><span id="lAway" data-t="awSet"></span>
           <div class="seg" id="sAway" role="radiogroup" aria-labelledby="lAway"><button type="button" data-v="0"></button><button type="button" data-v="10"></button><button type="button" data-v="30"></button><button type="button" data-v="60"></button></div>
           <p class="hint" data-t="awSetSub"></p></div>
+        <div class="opt"><span id="lPerf" data-t="pfSet"></span>
+          <div class="seg" id="sPerf" role="radiogroup" aria-labelledby="lPerf"><button type="button" data-v="off" data-t="pfOff"></button><button type="button" data-v="top" data-t="pfTop"></button><button type="button" data-v="bottom" data-t="pfBottom"></button><button type="button" data-v="left" data-t="pfLeft"></button><button type="button" data-v="right" data-t="pfRight"></button></div>
+          <p class="hint" data-t="pfSetSub"></p></div>
         <div id="sHostsRow"><h3 data-t="bHosts"></h3><p class="hint" data-t="bHostsSub"></p><div id="sHosts"></div></div>
       </section>
       <section role="tabpanel" id="pane-tile" aria-labelledby="tab-tile">
@@ -650,6 +679,13 @@
     <div class="use-body" id="useBody"></div>
   </form>
 </dialog>
+<dialog id="perfDlg" aria-labelledby="pfTitle">
+  <form method="dialog">
+    <header class="set-head"><div><h2 id="pfTitle"></h2><div class="sub" data-t="pfSet"></div></div>
+      <button class="icon-btn" value="close" data-ta="title:close,aria-label:close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <div class="pf-body"><div class="pf-now" id="pfNow"></div><div class="seg" id="pfSort" role="radiogroup" data-ta="aria-label:pfSort"><button type="button" data-v="cpu">CPU</button><button type="button" data-v="mem" data-t="pfMem"></button></div><div id="pfList"></div></div>
+  </form>
+</dialog>
 <dialog id="awDlg" aria-labelledby="awTitle">
   <form method="dialog">
     <header class="set-head"><div><h2 id="awTitle"></h2><div class="sub" id="awSub"></div></div>
@@ -698,6 +734,7 @@
 <script src="/usage.js"></script>
 <script src="/alerts.js"></script>
 <script src="/away.js"></script>
+<script src="/perf.js"></script>
 <script>
 (() => {
   const { t: T } = I18N;   // 화면 문구 (public/lang.js)
@@ -1160,6 +1197,10 @@
   // 비운 사이 요약 (public/away.js)
   const away = createAway({ $, T, ls, ic, led, esc, COLOR, LABEL, segSet: (...a) => segSet(...a), focus: (k) => focus(k), ago, clock, hidden: (id) => hiddenHosts.has(id) });
 
+  // PC 성능 (public/perf.js). 고른 PC 가 맨 앞. 이 PC 앱 창은 자기 것만
+  const perf = createPerf({ $, T, ls, esc, segSet: (...a) => segSet(...a), onLayout: () => { if (data && !drag) render(); },
+    pcs: (LOCAL ? [CUR] : [CUR, ...pcs.filter((p) => p !== CUR)]).map((p) => ({ url: p.url, key: p.key, base: p.url === HOME ? '' : p.url, label: () => (LOCAL ? T('thisPc') : pcLabel(p)) })) });
+
   async function saveBoard() {
     holdBoardUntil = Date.now() + 4000;
     const r = await post('/api/board', { board }).catch(() => null);
@@ -1556,7 +1597,7 @@
     paintRemote();
     paintLines();
     segSet('sSize', S.size);
-    $('sIdle').checked = S.hideIdle; away.paintSettings();
+    $('sIdle').checked = S.hideIdle; away.paintSettings(); perf.paintSettings();
     $('sSound').checked = S.sound;
     usage.paintSettings(); paintBar(); alerts.paint();
   }
