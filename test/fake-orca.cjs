@@ -42,6 +42,9 @@ const LOCAL = [
 const MAC = [
   wt('m1::/Users/me/git/app', '/Users/me/git/app', 'fix/ios-crash', [agent('mtab:mleaf', 'blocked', ASKING)]),
   wt('m2::/Users/me/git/site', '/Users/me/git/site', 'feat/blog', [agent('mtab2:l', 'working')]),
+  // 메인은 끝났고 서브 에이전트만 일함 / 예약·셸만 남음 (1.4.318 실측 모양)
+  wt('m3::/Users/me/git/i18n', '/Users/me/git/i18n', 'docs/i18n', [agent('mtab3:l', 'working', { mainAgent: { state: 'done', stateStartedAt: now - 240000 }, subagents: [{ state: 'working', description: 'SECRET-SUB' }, { state: 'working' }, { state: 'done' }] })]),
+  wt('m4::/Users/me/git/notes', '/Users/me/git/notes', 'chore/notes', [agent('mtab4:l', 'working', { workingMode: 'monitoring', mainAgent: { state: 'done', stateStartedAt: now - 9e6 }, programStatus: { state: 'done' } })]),
 ];
 const TERMS = {
   local: [

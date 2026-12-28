@@ -42,7 +42,7 @@ window.createAway = ({ $, T, ls, ic, led, esc, COLOR, LABEL, segSet, focus, ago,
     const row = (e) => {
       const t = tiles.get(e.key), st = t?.state, done = e.kind === 'done', still = !done && (st === 'needs_input' || st === 'error');
       const sub = [t?.tab ?? e.tab, multi ? data.hosts.find((h) => h.id === e.hostId)?.name || e.hostName : ''].filter(Boolean).join(' · ');
-      const cur = !t ? T('awGone') : t.offline ? T('offline') : done && st === 'working' ? T('awAgain') : '';
+      const cur = !t ? T('awGone') : t.offline ? T('offline') : done && st === 'working' && t.work !== 'bg' ? T('awAgain') : '';
       const right = done ? `<span>${esc(clock(e.at - skew))}</span>` : still ? `<b>${LABEL[st]}</b><small>${T('awFor', { t: ago(e.at - skew) })}</small>` : cur ? '' : `<span>${LABEL[st]}</span>`;
       return `<button type="button" class="ar ${e.cls || ''}" data-i="${key(e)}" style="--c:${COLOR[done ? 'done' : still ? st : 'idle']}" ${t ? '' : 'disabled'}>${led(done ? 'done' : still ? st : 'idle')}
         <span class="tx"><b>${esc(t?.name ?? e.name)}</b><small>${esc(sub)}</small></span><span class="rt">${right}${cur ? `<small>${cur}</small>` : ''}</span></button>`;

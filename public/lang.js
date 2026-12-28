@@ -4,7 +4,7 @@
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const en = {
     langName: 'English',
-    needs_input: 'Waiting', error: 'Error', working: 'Working', done: 'Done', idle: 'Idle',
+    needs_input: 'Waiting', error: 'Error', working: 'Working', sub: 'Subagents', subN: 'Subs {n}', bg: 'Background', done: 'Done', idle: 'Idle',
     stTodo: 'To do', stProgress: 'In progress', stReview: 'In review', stDone: 'Completed',
     sec: '{n}s', min: '{n}m', hour: '{n}h', day: '{n}d',
     thisPc: 'This PC', viewing: 'Viewing', offline: 'Disconnected',
@@ -124,7 +124,7 @@
   };
   const ko = {
     langName: '한국어',
-    needs_input: '입력 대기', error: '오류', working: '작업 중', done: '완료', idle: '유휴',
+    needs_input: '입력 대기', error: '오류', working: '작업 중', sub: '서브 에이전트', subN: '서브 {n}', bg: '백그라운드', done: '완료', idle: '유휴',
     stTodo: '할 일', stProgress: '진행 중', stReview: '검토 중', stDone: '완료',
     sec: '{n}초', min: '{n}분', hour: '{n}시간', day: '{n}일',
     thisPc: '이 PC', viewing: '보는 중', offline: '연결 끊김',

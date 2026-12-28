@@ -52,6 +52,13 @@ try {
   assert.notEqual(web[0].key, web[1].key);
   assert.equal(s.tiles.filter((t) => t.worktreeId === 'r3::C:/git/docs').length, 1, '에이전트 없는 세션은 타일 1개');
 
+  check('작업 중 나누기: 서브 에이전트·백그라운드');
+  const m3 = by['m3::/Users/me/git/i18n'], m4 = by['m4::/Users/me/git/notes'];
+  assert.deepEqual([m3.state, m3.work, m3.subs], ['working', 'sub', 2]);
+  assert.deepEqual([m4.state, m4.work, m4.subs], ['working', 'bg', undefined]);
+  assert.ok(s.tiles.filter((t) => t.state === 'working').length - s.counts.working === 1, '백그라운드는 작업 중 개수에서 뺌');
+  assert.ok(web.every((t) => !t.work), '메인이 일하면 그냥 작업 중');
+
   check('상태 매핑');
   assert.equal(by['r1::C:/git/shop-api'].state, 'needs_input');
   assert.equal(by['r1::C:/git/shop-api'].unread, true);

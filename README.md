@@ -71,6 +71,8 @@ To update, run the same install command again, then `agentduck restart`. On a ta
 |---|---|
 | Orange border, **pulsing background** | Waiting for input. A human has to answer |
 | Blue border with **flowing light** | Working |
+| Violet-blue border with **flowing light** | Its turn is over, subagents are still working |
+| Steady teal border | Its turn is over, only a background shell or a scheduled job is left |
 | **Blinking** green border + purple `!` | Done, not checked yet |
 | Green border | Done |
 | Red border | Error |

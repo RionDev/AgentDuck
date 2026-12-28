@@ -28,9 +28,11 @@
     /* 상태 (램프 안에 앉도록 채도를 낮춤) */
     --need: #f0883e; --err: #e5484d; --work: #6b9cf5; --done: #4cc38a; --idle: #6f6f76; --unread: #b48cff;
     --a1: #4c7dff; --a2: #39c6e8; --a3: #8a7bff; --g1: #4c7dff; --g2: #c08cff; --g3: #2fb8a8; /* a: 작업 중 테두리에 흐르는 빛, g: PC 성능 그래프(CPU·메모리·디스크) */
+    --sub: color-mix(in oklab, color-mix(in oklab, var(--work) 45%, var(--unread)) 82%, var(--text)); --back: var(--a2); /* 작업 중 가운데 서브 에이전트만 일함 / 셸·예약만 남음 */
     --gap: 12px;
     --ease: cubic-bezier(.22, 1, .36, 1);
   }
+  html:is([data-theme=catppuccin-latte], [data-theme=solarized-light]) { --back: color-mix(in oklab, var(--a2) 62%, var(--text)); } /* 밝은 테마에서 글자가 읽히게 */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   ::selection { background: rgba(237, 237, 237, .22); }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
@@ -123,6 +125,10 @@
       linear-gradient(color-mix(in srgb, var(--c) 14%, var(--key)), color-mix(in srgb, var(--c) 14%, var(--key))) padding-box,
       conic-gradient(from var(--a), var(--a1), var(--a2), var(--a3), var(--a1)) border-box;
     animation: aurora 3s linear infinite, drift 5s ease-in-out infinite alternate; }
+  /* 서브 에이전트만 일하는 중: 보랏빛으로 흐름. 셸·예약만 남음(백그라운드): 청록으로 멈춰 있음 */
+  .tile.w-sub { --a1: var(--sub); --a2: var(--unread); --a3: var(--work); }
+  .tile.w-bg { border-color: color-mix(in srgb, var(--c) 50%, transparent); background: color-mix(in srgb, var(--c) 8%, var(--key)); }
+  .tile.w-bg .t-state { padding-right: 2.1em; gap: .4em; letter-spacing: -.03em; } /* 이름이 길어 시간까지 들어가게 */
   @keyframes aurora { to { --a: 360deg; } }
   @keyframes drift { from { --ax: 10%; } to { --ax: 90%; } }
   .tile.fresh { animation: flash .6s var(--ease) 3; }
@@ -818,9 +824,11 @@
   const pcLabel = (p) => p.name || (() => { try { const h = new URL(p.url).hostname; return /^[\d.]+$|:/.test(h) ? h : h.split('.')[0]; } catch { return p.url; } })();
   const H = { 'content-type': 'application/json', 'x-agentd-key': KEY };
 
-  const LABEL = Object.fromEntries(['needs_input', 'error', 'working', 'done', 'idle'].map((k) => [k, T(k)]));
-  const COLOR = { needs_input: 'var(--need)', error: 'var(--err)', working: 'var(--work)', done: 'var(--done)', idle: 'var(--idle)' };
-  const PRIORITY = { needs_input: 0, error: 1, working: 2, done: 3, idle: 4 };
+  const LABEL = Object.fromEntries(['needs_input', 'error', 'working', 'sub', 'bg', 'done', 'idle'].map((k) => [k, T(k)]));
+  const COLOR = { needs_input: 'var(--need)', error: 'var(--err)', working: 'var(--work)', sub: 'var(--sub)', bg: 'var(--back)', done: 'var(--done)', idle: 'var(--idle)' };
+  const PRIORITY = { needs_input: 0, error: 1, working: 2, sub: 2, bg: 2.5, done: 3, idle: 4 };
+  const look = (t) => (t.state === 'working' && LABEL[t.work] ? t.work : t.state); // 화면에 보일 상태: 작업 중은 sub·bg 로 나뉠 수 있다
+  const CLS = { sub: 'working w-sub', bg: 'w-bg' }; // 타일 클래스
   const STATUS = { todo: T('stTodo'), 'in-progress': T('stProgress'), 'in-review': T('stReview'), completed: T('stDone') };
   const MERGE_MS = 500; // 다른 타일 위에 이만큼 대고 있으면 폴더 만들기
 
@@ -900,7 +908,7 @@
   placeBar();
   const usage = Usage({ T, ls, ic });   // 사용량 한도 (public/usage.js)
   // 상태 점. "모양으로도 구분"을 켜면 점 대신 상태마다 다른 표시가 보인다
-  const SHAPE = { needs_input: '<path d="M7 8a5 5 0 1 1 7.5 4.3C12.8 13.300 12 14 12 15.500M12 21h.01"/>', error: '<path d="M5 5l14 14M19 5 5 19"/>', working: '<path d="M7 4l12 8-12 8z"/>', done: '<path d="m4 13 5 5L20 6"/>' };
+  const SHAPE = { needs_input: '<path d="M7 8a5 5 0 1 1 7.5 4.3C12.8 13.300 12 14 12 15.500M12 21h.01"/>', error: '<path d="M5 5l14 14M19 5 5 19"/>', working: '<path d="M7 4l12 8-12 8z"/>', sub: '<path d="M3 5l8 7-8 7zM13 5l8 7-8 7z"/>', bg: '<path d="M8 5v14M16 5v14"/>', done: '<path d="m4 13 5 5L20 6"/>' };
   const led = (s) => (SHAPE[s] ? `<i class="led mk" style="--c:${COLOR[s]};background:${COLOR[s]}"><svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[s]}</svg></i>` : `<i class="led" style="background:${COLOR[s]}"></i>`);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ago = (t, to = Date.now()) => {
@@ -922,7 +930,7 @@
     for (const [id, f] of Object.entries(board.folders)) for (const k of f.keys) if (!m.has(k)) m.set(k, id);
     return m;
   }
-  const worst = (tiles) => tiles.reduce((a, t) => (!a || PRIORITY[t.state] < PRIORITY[a.state] ? t : a), null);
+  const worst = (tiles) => tiles.reduce((a, t) => (!a || PRIORITY[look(t)] < PRIORITY[look(a)] ? t : a), null);
 
   /**
    * 지금 화면(맨 위 또는 열린 폴더)에 놓을 항목과 칸.
@@ -932,7 +940,7 @@
   function currentView() {
     const byKey = new Map(data.tiles.map((t) => [t.key, t]));
     if (S.sort === 'urgent' && !jiggle) {
-      const list = data.tiles.filter(shownTile).sort((a, b) => PRIORITY[a.state] - PRIORITY[b.state] || (b.since || 0) - (a.since || 0));
+      const list = data.tiles.filter(shownTile).sort((a, b) => PRIORITY[look(a)] - PRIORITY[look(b)] || (b.since || 0) - (a.since || 0));
       return { flat: true, cells: new Map(list.map((t, i) => [i, { id: t.key, tile: t }])), reserved: new Set(), slots: {} };
     }
     if (openFolder && !board.folders[openFolder]) openFolder = null;
@@ -1041,10 +1049,11 @@
     const tl = pick('title'), sl = pick('sub'), fl = pick('foot');
     const title = tl.map((x) => x.v).join(' · ') || t.name;
     const line = sl.map((x) => x.v).join(' · ');
-    const st = t.offline ? T('offline') : LABEL[t.state] + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
-    return `<section class="tile ${t.state} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[t.state]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
+    const lk = look(t);
+    const st = t.offline ? T('offline') : (lk === 'sub' && t.subs ? T('subN', { n: t.subs }) : LABEL[lk]) + (t.since && t.state !== 'idle' ? ` · ${ago(t.since)}` : '');
+    return `<section class="tile ${CLS[lk] || lk} ${t.unread ? 'unseen' : ''} ${t.active ? 'active' : ''} ${t.offline ? 'offline' : ''} ${extra} ${drag?.id === t.key ? 'placeholder' : ''}" style="--c:${COLOR[lk]}" data-id="${esc(t.key)}" data-key="${esc(t.key)}" ${slot != null ? `data-slot="${slot}"` : ''}>
       <button class="t-edit" data-edit="${esc(t.key)}" title="${T('editSession')}" aria-label="${T('editSession')}">${ic('edit')}</button>${sayOk(t) ? `<button class="t-edit t-say" data-say="${esc(t.key)}" title="${T('sayBtn')}" aria-label="${T('sayBtn')}">${ic('send')}</button>` : ''}
-      <div class="t-state">${led(t.state)}<span class="st">${esc(st)}</span></div>
+      <div class="t-state">${led(lk)}<span class="st">${esc(st)}</span></div>
       <div class="t-name" title="${esc(title)}">${esc(title)}</div>
       ${t.ask ? `<div class="t-line t-cmd">${esc(t.ask.text || askName(t.ask))}</div><button class="t-ask" data-ask="${esc(t.key)}">${T('askBtn')}</button></section>` : `${line ? `<div class="t-line">${esc(line)}</div>` : ''}
       <div class="t-foot">
@@ -1057,15 +1066,15 @@
 
   function folderHtml(f, id, slot) {
     const w = worst(f.shown);
-    const state = w ? w.state : 'idle';
-    const n = (s) => f.shown.filter((t) => t.state === s && !t.offline).length;
+    const state = w ? look(w) : 'idle';
+    const n = (s) => f.shown.filter((t) => look(t) === s && !t.offline).length;
     const sum = state === 'idle' ? T('resting') : `${LABEL[state]} ${n(state)}`;
     const active = f.all.some((t) => t.active), unread = f.shown.some((t) => t.unread);
-    return `<section class="tile folder ${state} ${unread ? 'unseen' : ''} ${active ? 'active' : ''} ${drag?.id === id ? 'placeholder' : ''}" style="--c:${COLOR[state]}" data-id="${esc(id)}" data-slot="${slot}">
+    return `<section class="tile folder ${CLS[state] || state} ${unread ? 'unseen' : ''} ${active ? 'active' : ''} ${drag?.id === id ? 'placeholder' : ''}" style="--c:${COLOR[state]}" data-id="${esc(id)}" data-slot="${slot}">
       <button class="t-edit" data-fedit="${esc(f.id)}" title="${T('editFolder')}" aria-label="${T('editFolder')}">${ic('edit')}</button>
       <div class="t-state">${led(state)}<span class="st">${esc(sum)}</span></div>
       <div class="t-name" title="${esc(f.name)}">${ic('folder')}${esc(f.name)}</div>
-      <div class="f-dots">${f.shown.slice(0, 16).map((t) => `<i style="background:${COLOR[t.state]}"></i>`).join('')}</div>
+      <div class="f-dots">${f.shown.slice(0, 16).map((t) => `<i style="background:${COLOR[look(t)]}"></i>`).join('')}</div>
       <div class="t-foot"><span class="t-now">${ic('eye')}${T('viewing')}</span><span class="meta">${T('folderCount', { n: f.all.length, shown: f.shown.length })}</span>${unread ? `<span class="unread" title="${T('unreadIn')}">!</span>` : ''}</div>
     </section>`;
   }
@@ -1538,7 +1547,7 @@
     $('dName').textContent = t.name;
     $('dSub').textContent = [t.repo, t.branch, data.hosts.length > 1 ? t.hostName : '', t.folder].filter(Boolean).join(' · ');
     $('dAgents').innerHTML = t.agents.length
-      ? t.agents.map((a) => `<div><i style="background:${COLOR[a.state]}"></i>${esc(a.type || 'agent')} · ${LABEL[a.state]}${a.since ? ' · ' + ago(a.since) : ''}${a.task ? ' · ' + esc(a.task) : ''}</div>`).join('')
+      ? t.agents.map((a) => `<div><i style="background:${COLOR[look(a)]}"></i>${esc(a.type || 'agent')} · ${LABEL[look(a)]}${a.since ? ' · ' + ago(a.since) : ''}${a.task ? ' · ' + esc(a.task) : ''}</div>`).join('')
       : `<div class="sub">${T('noAgent')}</div>`;
     if (t.siblings > 1) $('dAgents').innerHTML += `<div class="sub">${T('siblingNote', { n: t.siblings, nth: t.nth })}</div>`;
     $('dComment').value = t.comment || '';
@@ -1690,7 +1699,7 @@
       cols(x.c).map((v) => `<i style="background:color-mix(in srgb,${v} 18%,${x.c.key});border-color:${v}"></i>`).join('')}</span><em>${nm(x)}</em></button>`).join('');
     segSet('sThemes', THEMES.id);
     $('sShapes').checked = THEMES.shapes;
-    $('sMarks').innerHTML = ['needs_input', 'working', 'error', 'done'].map(led).join('');
+    $('sMarks').innerHTML = ['needs_input', 'working', 'sub', 'bg', 'error', 'done'].map(led).join('');
   }
   $('sThemes').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { THEMES.pick(v); paintThemes(); $('sThemes').querySelector('.on').focus(); } };
   $('sShapes').onchange = (e) => THEMES.pickShapes(e.target.checked);

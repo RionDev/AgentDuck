@@ -78,6 +78,7 @@ docs/images/        README 그림 (가짜 데모 데이터로 만든 캡처·GIF
 - 상태 매핑(`agentState`): `mainAgent.state ?? state`. `waiting`/`blocked` → needs_input, `working`(+interactivePrompt 에 questions/approval) → needs_input,
   서브 에이전트가 허락을 기다리면 `mainAgent` 는 working·done 이고 전체 `state` 만 waiting 이므로 둘 중 하나라도 waiting 이면 needs_input (실측 1.4.318),
   메인이 끝났어도 `state` 나 `programStatus.state` 가 `working` 이면 working (서브 에이전트·터미널이 아직 일함),
+  작업 중은 둘로 더 나눈다(`workKind`, 타일 `work`·`subs`, 사용자 결정 2026-12-28): 메인이 끝났고 서브 에이전트가 일하면 `sub`(보랏빛, 흐름), `workingMode: monitoring`(셸·예약만 남음, 둘은 구분 안 됨)이면 `bg`(청록, 멈춤). `state` 는 working 그대로라 알림은 안 바뀌고, 작업 중 개수에서는 `bg` 만 뺀다. 화면은 `look(t)`,
   `done`+`outcome: failure` → error, `done` → done, 그 외 idle. 타일 상태는 worktree 안 에이전트 중 가장 급한 것
 - 타일은 **에이전트 하나당 하나** (사용자 요구). 키 `<hostId>|<worktreeId>|<paneKey>`, 에이전트 없는 worktree 는 `<hostId>|<worktreeId>` 하나.
   `nth/siblings` 로 같은 세션의 몇 번째인지 표시. 메모·작업 상태는 worktree 단위라 형제 타일이 함께 바뀜.
